@@ -186,7 +186,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cliLinuxPrerequisite =>
-      'Linux also needs libdbus-1-dev and pkg-config. macOS uses Keychain.';
+      'Building from source on Linux also requires the ALSA and D-Bus development libraries and pkg-config. macOS uses Keychain.';
 
   @override
   String get cliSignIn =>
@@ -205,7 +205,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cliReleaseStatus =>
-      'No stable CLI release is published yet. The installer will report when a release becomes available.';
+      'The CLI is available. The installer selects the latest stable release for your platform.';
 
   @override
   String get androidInstallTitle => 'Cortex for Android';
@@ -995,6 +995,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loadMore => 'Load more';
+
+  @override
+  String get pagePrevious => 'Previous';
+
+  @override
+  String get pageNext => 'Next';
+
+  @override
+  String pageNumber(int page) {
+    return 'Page $page';
+  }
 
   @override
   String get loading => 'Loading';

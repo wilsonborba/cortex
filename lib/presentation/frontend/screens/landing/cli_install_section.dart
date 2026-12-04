@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../dal/remote/android_download_api.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/tokens.dart';
@@ -95,16 +96,74 @@ class CliInstallSection extends StatelessWidget {
   }
 }
 
-class AndroidInstallSection extends StatelessWidget {
-  const AndroidInstallSection({super.key});
+class AndroidInstallSection extends StatefulWidget {
+  const AndroidInstallSection({
+    super.key,
+    this.availabilityLoader,
+    this.launchDownload,
+  });
 
   static const androidHelpUrl =
       'https://support.google.com/android/answer/9457058?hl=en';
+
+  final Future<AndroidDownloadAvailability> Function()? availabilityLoader;
+  final Future<bool> Function(Uri uri)? launchDownload;
+
+  @override
+  State<AndroidInstallSection> createState() => _AndroidInstallSectionState();
+}
+
+class _AndroidInstallSectionState extends State<AndroidInstallSection> {
+  AndroidDownloadAvailability _availability =
+      const AndroidDownloadAvailability.unavailable();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAvailability();
+  }
+
+  @override
+  void didUpdateWidget(covariant AndroidInstallSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.availabilityLoader != oldWidget.availabilityLoader) {
+      _availability = const AndroidDownloadAvailability.unavailable();
+      _loadAvailability();
+    }
+  }
+
+  Future<void> _loadAvailability() async {
+    final loader =
+        widget.availabilityLoader ??
+        () => const HttpAndroidDownloadApi().fetchAvailability();
+    final result = await loader();
+    if (!mounted) return;
+    setState(() => _availability = result);
+  }
+
+  Future<void> _startDownload(Uri uri) async {
+    final launcher =
+        widget.launchDownload ??
+        (target) => launchUrl(target, mode: LaunchMode.externalApplication);
+    await launcher(uri);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final p = Palette.from(context);
+    final downloadUri = _availability.available
+        ? _availability.downloadUri
+        : null;
+    final statusParts = <String>[
+      if (_availability.version != null && _availability.version!.isNotEmpty)
+        'v${_availability.version}',
+      if (_availability.filename != null && _availability.filename!.isNotEmpty)
+        _availability.filename!,
+    ];
+    final statusText = downloadUri != null
+        ? (statusParts.isNotEmpty ? statusParts.join(' · ') : l.androidDownload)
+        : l.androidReleaseStatus;
     return AppCard(
       key: const Key('android-install-section'),
       radius: Radii.dialog,
@@ -122,10 +181,7 @@ class AndroidInstallSection extends StatelessWidget {
             style: TextStyles.body2.copyWith(color: p.text2),
           ),
           const SizedBox(height: Space.s12),
-          Text(
-            l.androidReleaseStatus,
-            style: TextStyles.body2.copyWith(color: p.muted),
-          ),
+          Text(statusText, style: TextStyles.body2.copyWith(color: p.muted)),
           const SizedBox(height: Space.s16),
           Wrap(
             spacing: Space.s8,
@@ -135,7 +191,9 @@ class AndroidInstallSection extends StatelessWidget {
                 key: const Key('android-download'),
                 label: l.androidDownload,
                 icon: AppIcons.file,
-                onPressed: null,
+                onPressed: downloadUri == null
+                    ? null
+                    : () => _startDownload(downloadUri),
               ),
               AppButton(
                 key: const Key('android-install-help'),
@@ -150,7 +208,7 @@ class AndroidInstallSection extends StatelessWidget {
                       TextButton(
                         key: const Key('android-official-help-link'),
                         onPressed: () => launchUrl(
-                          Uri.parse(androidHelpUrl),
+                          Uri.parse(AndroidInstallSection.androidHelpUrl),
                           mode: LaunchMode.externalApplication,
                         ),
                         child: Text(l.androidOfficialHelp),

@@ -35,6 +35,8 @@ for path in sorted(root.rglob('*.dart')):
                 and '.brandStroke1' in line
                 or name.endswith('/screens/memory/tiny_map.dart') and 'ring' in context
                 or name.endswith('/screens/usage/usage_screen.dart') and re.search(r'selected\s*\?', context))
+            # ReportsView chart series use the host brand data color, not a UI control state.
+            allowed = allowed or name.endswith('/screens/usage/reports_stats_adapter.dart')
             if not allowed:fail('Brand is reserved for the Fluent brand places (issue #59, section 2)')
 if errors:
     print('\n'.join(errors));sys.exit(1)

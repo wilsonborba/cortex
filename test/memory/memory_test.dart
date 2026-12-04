@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:cortex/dal/remote/auth_api_adapter.dart';
 import 'package:cortex/dal/remote/cortex_api.dart';
@@ -8,6 +9,7 @@ import 'package:cortex/l10n/generated/app_localizations.dart';
 import 'package:cortex/presentation/frontend/router.dart';
 import 'package:cortex/presentation/frontend/screens/memory/tiny_map.dart';
 import 'package:cortex/presentation/frontend/theme/theme.dart';
+import 'package:cortex/presentation/frontend/widgets/common/states.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -18,9 +20,55 @@ import 'package:http/testing.dart';
 /// chats, 2 files, 1 person, 4 topics, 13 memories titled "ola" in one chat
 /// (merged into one row) and one memory used in 2 answers. 19 memories.
 const memoryId = 'm-used';
+const memoryPage2Cursor = 'memory:v1/opaque-page:50';
+const memoryPage3Cursor = 'memory:v1/opaque-page:100';
+const memoryGroupPage2Cursor = 'group:v1/opaque-page:50';
+const memoryGroupPage3Cursor = 'group:v1/opaque-page:100';
 const chatA = '0190f000-0000-7000-8000-00000000000a';
 const chatB = '0190f000-0000-7000-8000-00000000000b';
 const chatC = '0190f000-0000-7000-8000-00000000000c';
+
+Finder _memoryScrollable() => find
+    .descendant(
+      of: find.byKey(const Key('memory-list')),
+      matching: find.byType(Scrollable),
+    )
+    .first;
+
+Future<void> _scrollMemoryTo(WidgetTester tester, Finder target) async {
+  final position = tester.state<ScrollableState>(_memoryScrollable()).position;
+  final first = target.evaluate().isEmpty ? null : target.evaluate().first;
+  final key = first?.widget.key;
+  final keyValue = key is ValueKey<String> ? key.value : '';
+  final towardEnd =
+      keyValue.startsWith('memory-page-') ||
+      target.evaluate().any(
+        (element) =>
+            element.widget is Text && (element.widget as Text).data == 'Retry',
+      );
+  if (towardEnd) {
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(target);
+  } else {
+    position.jumpTo(0);
+    await tester.pumpAndSettle();
+    if (target.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        target,
+        240,
+        scrollable: _memoryScrollable(),
+      );
+    }
+    await tester.ensureVisible(target);
+  }
+  await tester.pumpAndSettle();
+}
+
+Future<void> _scrollMemoryToTop(WidgetTester tester) async {
+  tester.state<ScrollableState>(_memoryScrollable()).position.jumpTo(0);
+  await tester.pumpAndSettle();
+}
 
 Map<String, dynamic> _item(
   String id,
@@ -279,6 +327,34 @@ Map<String, dynamic> _page(Map<String, String> q, {bool long = false}) {
   final group = q['group_id'];
   final text = (q['q'] ?? '').toLowerCase();
   if (['chat', 'file', 'person', 'topic'].contains(source) && group == null) {
+    final total = {'chat': 16, 'file': 2, 'person': 2, 'topic': 17}[source]!;
+    if (q['group_page'] == 'true' && long) {
+      final groups = [
+        for (var i = 0; i < 101; i++)
+          {
+            'kind': source,
+            'id': 'group-${i.toString().padLeft(3, '0')}',
+            'title': 'Synthetic group $i',
+            'count': 1,
+            'first_at': '2026-11-10T10:00:00Z',
+            'last_at': '2026-11-10T10:00:00Z',
+          },
+      ];
+      final start = switch (q['cursor']) {
+        memoryGroupPage2Cursor => 50,
+        memoryGroupPage3Cursor => 100,
+        _ => 0,
+      };
+      final limit = int.tryParse(q['limit'] ?? '') ?? 50;
+      return {
+        'items': [],
+        'groups': groups.skip(start).take(limit).toList(),
+        'next_cursor': start + limit < groups.length
+            ? (start == 0 ? memoryGroupPage2Cursor : memoryGroupPage3Cursor)
+            : null,
+        'total': total,
+      };
+    }
     return {
       'items': [],
       'groups': [
@@ -293,7 +369,7 @@ Map<String, dynamic> _page(Map<String, String> q, {bool long = false}) {
           },
       ],
       'next_cursor': null,
-      'total': _groups[source]!.length,
+      'total': total,
     };
   }
   final items = [
@@ -306,12 +382,18 @@ Map<String, dynamic> _page(Map<String, String> q, {bool long = false}) {
         i,
   ];
   final limit = int.tryParse(q['limit'] ?? '') ?? 50;
-  final start = int.tryParse(q['cursor'] ?? '') ?? 0;
+  final start = switch (q['cursor']) {
+    memoryPage2Cursor => 50,
+    memoryPage3Cursor => 100,
+    _ => 0,
+  };
   final page = items.skip(start).take(limit).toList();
   return {
     'items': page,
     'groups': [],
-    'next_cursor': start + limit < items.length ? '${start + limit}' : null,
+    'next_cursor': start + limit < items.length
+        ? (start == 0 ? memoryPage2Cursor : memoryPage3Cursor)
+        : null,
     'total': items.length,
   };
 }
@@ -461,17 +543,53 @@ class Api {
   final requests = <(String, Uri)>[];
   bool empty = false;
   bool long = false;
+  bool failDetail = false;
+  String? failItemsAtCursor;
+  String? emptyItemsAtCursor;
+  Completer<http.Response>? pendingItemsAtCursor;
+  Completer<http.Response>? pendingDetail;
   late final client = MockClient((r) async {
     requests.add((r.method, r.url));
     final path = r.url.path.replaceFirst('/apps/cortex/v1', '');
+    if (path == '/memory-graph/items' &&
+        r.url.queryParameters['cursor'] == memoryPage2Cursor &&
+        pendingItemsAtCursor != null) {
+      final pending = pendingItemsAtCursor!;
+      pendingItemsAtCursor = null;
+      return pending.future;
+    }
+    if (path == '/memory-graph/items' &&
+        failItemsAtCursor != null &&
+        r.url.queryParameters['cursor'] == failItemsAtCursor) {
+      failItemsAtCursor = null;
+      return response({'error_number': 1038}, 503);
+    }
     if (path == '/chats') return response([]);
+    if (path.startsWith('/memory-graph/nodes/')) {
+      if (pendingDetail != null) return pendingDetail!.future;
+      if (failDetail) {
+        throw http.ClientException('Synthetic detail read failure');
+      }
+    }
     final reply = memoryReply(
       r.url,
       method: r.method,
       long: long,
       empty: empty,
     );
-    if (reply != null) return response(reply.$2, reply.$1);
+    if (reply != null) {
+      if (path == '/memory-graph/items' &&
+          emptyItemsAtCursor != null &&
+          r.url.queryParameters['cursor'] == emptyItemsAtCursor) {
+        return response({
+          'items': [],
+          'groups': [],
+          'next_cursor': null,
+          'total': 170,
+        });
+      }
+      return response(reply.$2, reply.$1);
+    }
     return response({}, 404);
   });
   CortexApi get cortex =>
@@ -479,6 +597,60 @@ class Api {
   Iterable<Uri> get(String path) => requests
       .where((r) => r.$1 == 'GET' && r.$2.path.endsWith(path))
       .map((r) => r.$2);
+}
+
+void _registerDetailCloseStateTest({
+  required String layout,
+  required Size size,
+  required String state,
+}) {
+  testWidgets('$layout memory detail Close returns to list when $state', (
+    tester,
+  ) async {
+    final api = Api();
+    final nodeId = state == '404' ? 'memory-missing' : memoryId;
+    if (state == 'loading') api.pendingDetail = Completer<http.Response>();
+    if (state == 'read fails') api.failDetail = true;
+    final router = await pump(
+      tester,
+      api,
+      size: size,
+      path: '/v1/settings/memory/$nodeId',
+      settle: state != 'loading',
+    );
+
+    final close = find.byKey(const Key('memory-detail-close'));
+    expect(location(router), '/v1/settings/memory/$nodeId');
+    expect(api.get('/memory-graph/nodes/$nodeId'), hasLength(1));
+    expect(close, findsOneWidget);
+    expect(tester.widget<IconButton>(close).tooltip, isNotEmpty);
+    switch (state) {
+      case 'loading':
+        expect(find.byType(AppSpinner), findsOneWidget);
+        break;
+      case '404':
+      case 'read fails':
+        expect(find.byType(ErrorState), findsOneWidget);
+        break;
+      case 'loaded':
+        expect(find.byKey(const Key('memory-detail')), findsOneWidget);
+        break;
+    }
+
+    await tester.tap(close);
+    await tester.pumpAndSettle();
+    expect(location(router), '/v1/settings/memory');
+    expect(find.byKey(const Key('memory-summary')), findsOneWidget);
+    expect(find.byKey(const Key('memory-detail-close')), findsNothing);
+
+    if (state == 'loading') {
+      api.pendingDetail!.complete(response(memoryDetail(memoryId)!));
+      await tester.pumpAndSettle();
+      expect(location(router), '/v1/settings/memory');
+      expect(find.byKey(const Key('memory-detail-close')), findsNothing);
+      expect(tester.takeException(), isNull);
+    }
+  });
 }
 
 class Auth extends AuthService {
@@ -493,6 +665,7 @@ Future<GoRouter> pump(
   Size size = const Size(1500, 950),
   double scale = 1,
   Brightness brightness = Brightness.dark,
+  bool settle = true,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -502,6 +675,7 @@ Future<GoRouter> pump(
   );
   await session.refresh();
   final router = buildRouter(
+    isNativeApp: false,
     session: session,
     auth: Auth(),
     initialLocation: path,
@@ -524,11 +698,27 @@ Future<GoRouter> pump(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    // The pending detail fixture deliberately never completes here. Pump one
+    // bounded frame so the loading state can render without waiting for the
+    // continuously animated spinner to settle.
+    await tester.pump();
+  }
   return router;
 }
 
 String location(GoRouter r) => r.routeInformationProvider.value.uri.path;
+
+bool _pageActionEnabled(WidgetTester tester, String key) {
+  final button = find.descendant(
+    of: find.byKey(Key(key)),
+    matching: find.byType(FilledButton),
+  );
+  expect(button, findsOneWidget);
+  return tester.widget<FilledButton>(button).onPressed != null;
+}
 
 /// Every text on screen, for the "no raw names" check.
 List<String> texts(WidgetTester tester) => [
@@ -539,6 +729,19 @@ List<String> texts(WidgetTester tester) => [
 ];
 
 void main() {
+  for (final layout in [
+    (name: 'phone', size: const Size(390, 844)),
+    (name: 'drawer', size: const Size(900, 900)),
+  ]) {
+    for (final state in ['loading', '404', 'read fails', 'loaded']) {
+      _registerDetailCloseStateTest(
+        layout: layout.name,
+        size: layout.size,
+        state: state,
+      );
+    }
+  }
+
   testWidgets('summary, cards and 13 "ola" as one row with distinct lines', (
     tester,
   ) async {
@@ -612,11 +815,16 @@ void main() {
       api.get('/memory-graph/items').last.queryParameters['group_id'],
       chatA,
     );
+    expect(
+      api.get('/memory-graph/items').last.queryParameters['group_page'],
+      isNull,
+    );
     expect(find.text('Fix the Cloudflare deploy'), findsOneWidget);
     expect(find.byKey(const Key('active-filters')), findsOneWidget);
     await tester.tap(find.byKey(const Key('back-to-groups')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('group-$chatB')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('period-week')));
     await tester.tap(find.byKey(const Key('period-week')));
     await tester.pumpAndSettle();
     expect(api.get('/memory-graph/items').last.queryParameters['period'], '7d');
@@ -634,6 +842,252 @@ void main() {
     expect(api.get('/memory-graph/items').last.queryParameters['q'], 'train');
     expect(find.text('Train times to Chiang Mai'), findsOneWidget);
     expect(find.text('Books to read'), findsNothing);
+  });
+
+  testWidgets('group overview opts in, pages by opaque cursor, and resets', (
+    tester,
+  ) async {
+    final api = Api()..long = true;
+    await pump(tester, api);
+    await tester.tap(find.byKey(const Key('facet-chat')));
+    await tester.pumpAndSettle();
+    var query = api.get('/memory-graph/items').last.queryParameters;
+    expect(query['group_page'], 'true');
+    expect(query['limit'], '50');
+    expect(query['cursor'], isNull);
+    expect(find.byKey(const Key('group-group-000')), findsOneWidget);
+    expect(find.byKey(const Key('group-group-050')), findsNothing);
+    await _scrollMemoryTo(tester, find.byKey(const Key('memory-page-next')));
+    expect(find.text('Page 1'), findsOneWidget);
+
+    final next = find.byKey(const Key('memory-page-next'));
+    await _scrollMemoryTo(tester, next);
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    query = api.get('/memory-graph/items').last.queryParameters;
+    expect(query['group_page'], 'true');
+    expect(query['cursor'], memoryGroupPage2Cursor);
+    expect(find.byKey(const Key('group-group-000')), findsNothing);
+    await _scrollMemoryTo(tester, find.byKey(const Key('group-group-050')));
+    expect(find.byKey(const Key('group-group-050')), findsOneWidget);
+    await _scrollMemoryTo(tester, next);
+    expect(_pageActionEnabled(tester, 'memory-page-previous'), isTrue);
+    expect(_pageActionEnabled(tester, 'memory-page-next'), isTrue);
+
+    await _scrollMemoryTo(tester, next);
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    query = api.get('/memory-graph/items').last.queryParameters;
+    expect(query['cursor'], memoryGroupPage3Cursor);
+    await _scrollMemoryTo(tester, find.byKey(const Key('group-group-100')));
+    expect(find.byKey(const Key('group-group-100')), findsOneWidget);
+    await _scrollMemoryTo(tester, next);
+    expect(_pageActionEnabled(tester, 'memory-page-previous'), isTrue);
+    expect(_pageActionEnabled(tester, 'memory-page-next'), isFalse);
+
+    final previous = find.byKey(const Key('memory-page-previous'));
+    await _scrollMemoryTo(tester, previous);
+    await tester.tap(previous);
+    await tester.pumpAndSettle();
+    expect(
+      api.get('/memory-graph/items').last.queryParameters['cursor'],
+      memoryGroupPage2Cursor,
+    );
+    await _scrollMemoryTo(tester, next);
+    expect(_pageActionEnabled(tester, 'memory-page-previous'), isTrue);
+    expect(_pageActionEnabled(tester, 'memory-page-next'), isTrue);
+
+    await tester.ensureVisible(find.byKey(const Key('period-week')));
+    await tester.tap(find.byKey(const Key('period-week')));
+    await tester.pumpAndSettle();
+    query = api.get('/memory-graph/items').last.queryParameters;
+    expect(query['period'], '7d');
+    expect(query['group_page'], 'true');
+    expect(query['cursor'], isNull);
+    await _scrollMemoryTo(tester, find.byKey(const Key('group-group-000')));
+    expect(find.byKey(const Key('group-group-000')), findsOneWidget);
+    await _scrollMemoryTo(tester, next);
+    expect(find.text('Page 1'), findsOneWidget);
+  });
+
+  testWidgets('memory pages stay bounded, navigate back, and filter resets', (
+    tester,
+  ) async {
+    final api = Api()..long = true;
+    await pump(tester, api);
+    expect(api.get('/memory-graph/items').first.queryParameters['limit'], '50');
+    await _scrollMemoryTo(tester, find.byKey(const Key('memory-m-long-0')));
+    expect(find.byKey(const Key('memory-m-long-0')), findsOneWidget);
+    expect(find.byKey(const Key('memory-m-long-43')), findsNothing);
+
+    final next = find.byKey(const Key('memory-page-next'));
+    await _scrollMemoryTo(tester, next);
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    expect(
+      api.get('/memory-graph/items').last.queryParameters['cursor'],
+      memoryPage2Cursor,
+    );
+    expect(find.byKey(const Key('memory-m-long-0')), findsNothing);
+    await _scrollMemoryTo(tester, find.byKey(const Key('memory-m-long-43')));
+    expect(find.byKey(const Key('memory-m-long-43')), findsOneWidget);
+    await _scrollMemoryTo(tester, next);
+    expect(_pageActionEnabled(tester, 'memory-page-previous'), isTrue);
+    expect(_pageActionEnabled(tester, 'memory-page-next'), isTrue);
+
+    final previous = find.byKey(const Key('memory-page-previous'));
+    await _scrollMemoryTo(tester, previous);
+    await tester.tap(previous);
+    await tester.pumpAndSettle();
+    expect(
+      api.get('/memory-graph/items').last.queryParameters['cursor'],
+      isNull,
+    );
+    await _scrollMemoryTo(tester, find.byKey(const Key('memory-m-long-0')));
+    expect(find.byKey(const Key('memory-m-long-0')), findsOneWidget);
+    expect(find.byKey(const Key('memory-m-long-43')), findsNothing);
+
+    await _scrollMemoryToTop(tester);
+    await tester.tap(find.byKey(const Key('facet-note')));
+    await tester.pumpAndSettle();
+    final filtered = api.get('/memory-graph/items').last.queryParameters;
+    expect(filtered['source'], 'note');
+    expect(filtered['cursor'], isNull);
+    await _scrollMemoryTo(tester, next);
+    expect(find.text('Page 1'), findsOneWidget);
+  });
+
+  testWidgets('memory next-page failure retries the same server cursor', (
+    tester,
+  ) async {
+    final api = Api()..long = true;
+    await pump(tester, api);
+    api.failItemsAtCursor = memoryPage2Cursor;
+    final next = find.byKey(const Key('memory-page-next'));
+    await _scrollMemoryTo(tester, next);
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    expect(find.text('Telemetry data could not be loaded'), findsOneWidget);
+    await _scrollMemoryTo(tester, find.text('Retry'));
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(
+      api.get('/memory-graph/items').last.queryParameters['cursor'],
+      memoryPage2Cursor,
+    );
+    await _scrollMemoryTo(tester, find.byKey(const Key('memory-m-long-43')));
+    expect(find.byKey(const Key('memory-m-long-43')), findsOneWidget);
+    expect(find.byKey(const Key('memory-m-long-0')), findsNothing);
+  });
+
+  testWidgets('empty third page retries the failed second-page cursor', (
+    tester,
+  ) async {
+    final api = Api()
+      ..long = true
+      ..emptyItemsAtCursor = memoryPage3Cursor;
+    await pump(tester, api);
+    final next = find.byKey(const Key('memory-page-next'));
+    await _scrollMemoryTo(tester, next);
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    await _scrollMemoryTo(tester, next);
+    await _scrollMemoryTo(tester, find.byKey(const Key('memory-m-long-43')));
+    expect(find.byKey(const Key('memory-m-long-43')), findsOneWidget);
+    await _scrollMemoryTo(tester, next);
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('memory-m-long-0')), findsNothing);
+    await _scrollMemoryTo(
+      tester,
+      find.text('No memories match these filters.'),
+    );
+    expect(find.text('No memories match these filters.'), findsOneWidget);
+
+    api.failItemsAtCursor = memoryPage2Cursor;
+    final previous = find.byKey(const Key('memory-page-previous'));
+    await _scrollMemoryTo(tester, previous);
+    await tester.tap(previous);
+    await tester.pumpAndSettle();
+    expect(find.text('Telemetry data could not be loaded'), findsOneWidget);
+    await _scrollMemoryTo(tester, find.text('Retry'));
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(
+      api.get('/memory-graph/items').last.queryParameters['cursor'],
+      memoryPage2Cursor,
+    );
+    await _scrollMemoryTo(tester, find.byKey(const Key('memory-m-long-43')));
+    expect(find.byKey(const Key('memory-m-long-43')), findsOneWidget);
+    expect(find.byKey(const Key('memory-m-long-0')), findsNothing);
+    await _scrollMemoryTo(tester, next);
+    expect(_pageActionEnabled(tester, 'memory-page-previous'), isTrue);
+    expect(_pageActionEnabled(tester, 'memory-page-next'), isTrue);
+  });
+
+  testWidgets('pager fits narrow locales with accessible control targets', (
+    tester,
+  ) async {
+    for (final locale in [const Locale('pt', 'BR'), const Locale('th')]) {
+      for (final size in [const Size(320, 740), const Size(390, 844)]) {
+        final api = Api()..long = true;
+        await pump(tester, api, locale: locale, size: size, scale: 1.5);
+        final next = find.byKey(const Key('memory-page-next'));
+        await _scrollMemoryTo(tester, next);
+        expect(tester.getSize(next).height, greaterThanOrEqualTo(40));
+        expect(tester.getSize(next).width, lessThanOrEqualTo(size.width));
+        final previous = find.byKey(const Key('memory-page-previous'));
+        expect(_pageActionEnabled(tester, 'memory-page-previous'), isFalse);
+        expect(_pageActionEnabled(tester, 'memory-page-next'), isTrue);
+        expect(tester.takeException(), isNull, reason: '$locale $size');
+
+        await tester.tap(next);
+        await tester.pumpAndSettle();
+        await _scrollMemoryTo(tester, previous);
+        expect(tester.getSize(previous).height, greaterThanOrEqualTo(40));
+        expect(tester.takeException(), isNull, reason: '$locale $size page 2');
+        await tester.pumpWidget(const SizedBox());
+      }
+    }
+  });
+
+  testWidgets('stale memory cursor response cannot replace a newer filter', (
+    tester,
+  ) async {
+    final pending = Completer<http.Response>();
+    final api = Api()
+      ..long = true
+      ..pendingItemsAtCursor = pending;
+    await pump(tester, api);
+    final next = find.byKey(const Key('memory-page-next'));
+    await _scrollMemoryTo(tester, next);
+    await tester.tap(next);
+    await tester.pump();
+    expect(_pageActionEnabled(tester, 'memory-page-previous'), isFalse);
+    expect(_pageActionEnabled(tester, 'memory-page-next'), isFalse);
+    expect(tester.getSize(next).height, greaterThanOrEqualTo(40));
+
+    final noteFacet = find.byKey(const Key('facet-note'));
+    await _scrollMemoryToTop(tester);
+    await tester.tap(noteFacet);
+    await tester.pumpAndSettle();
+    expect(
+      api.get('/memory-graph/items').last.queryParameters['source'],
+      'note',
+    );
+    expect(
+      api.get('/memory-graph/items').last.queryParameters['cursor'],
+      isNull,
+    );
+    expect(find.byKey(const Key('memory-m-long-90')), findsNothing);
+
+    pending.complete(
+      response(_page({'cursor': memoryPage2Cursor}, long: true)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('memory-m-long-90')), findsNothing);
+    await _scrollMemoryTo(tester, next);
+    expect(find.text('Page 1'), findsOneWidget);
   });
 
   testWidgets('detail: facts, connections, usage, tiny map and delete', (

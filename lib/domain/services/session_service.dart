@@ -15,11 +15,12 @@ import '../models/session_status.dart';
 /// established. Checking that cookie's presence (via [readCsrfToken],
 /// already used for the CSRF header fix) is a live check against the actual
 /// browser cookie jar, not a cached local flag, so it correctly reflects
-/// logout/expiry instead of a memory of the last successful login.
+/// logout/expiry instead of a memory of the last successful login. Supported
+/// installed Cortex targets read their session pair from [NativeSessionStore].
 class SessionService {
-  /// [cookieReader] is injectable for tests only (VM widget tests have no
+  /// [cookieReader] is injectable for tests only (non-web widget tests have no
   /// real browser cookie jar to read, `readCsrfToken` always returns null
-  /// there): defaults to the real `csrf` cookie check used in production.
+  /// there): defaults to the real `csrf` cookie check used in web production.
   const SessionService({
     String? Function()? cookieReader,
     bool isNative = false,
