@@ -155,6 +155,7 @@ class CortexApi {
     String? query,
     String? cursor,
     int limit = 50,
+    bool groupPage = false,
   }) async => MemoryPage.fromJson(
     ((await _get('/memory-graph/items', {
               'app_id': appId,
@@ -164,6 +165,7 @@ class CortexApi {
               'q': ?(query == null || query.isEmpty ? null : query),
               'cursor': ?cursor,
               'limit': '$limit',
+              if (groupPage) 'group_page': 'true',
             }))['data']
             as Map)
         .cast(),

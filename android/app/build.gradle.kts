@@ -31,20 +31,20 @@ android {
 
     val keystorePath = System.getenv("CORTEX_RELEASE_KEYSTORE_PATH")
     val keystorePassword = System.getenv("CORTEX_RELEASE_KEYSTORE_PASSWORD")
-    val keyAlias = System.getenv("CORTEX_RELEASE_KEY_ALIAS")
-    val keyPassword = System.getenv("CORTEX_RELEASE_KEY_PASSWORD")
+    val releaseKeyAlias = System.getenv("CORTEX_RELEASE_KEY_ALIAS")
+    val releaseKeyPassword = System.getenv("CORTEX_RELEASE_KEY_PASSWORD")
     val hasReleaseSigning = !keystorePath.isNullOrBlank() &&
         !keystorePassword.isNullOrBlank() &&
-        !keyAlias.isNullOrBlank() &&
-        !keyPassword.isNullOrBlank()
+        !releaseKeyAlias.isNullOrBlank() &&
+        !releaseKeyPassword.isNullOrBlank()
 
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
                 storeFile = file(keystorePath!!)
                 storePassword = keystorePassword
-                keyAlias = keyAlias
-                keyPassword = keyPassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
             }
         }
     }

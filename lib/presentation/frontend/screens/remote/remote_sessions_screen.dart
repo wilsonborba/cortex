@@ -190,7 +190,9 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
             padding: EdgeInsets.all(Space.s16),
             child: LinearProgressIndicator(),
           ),
-        if (!remote.loadingSessions && remote.sessions.isEmpty)
+        if (!remote.loadingSessions &&
+            remote.sessions.isEmpty &&
+            remote.failure == null)
           Expanded(
             child: EmptyState(
               title: l.remoteNoSessionsTitle,
@@ -226,9 +228,22 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
 
   Widget _emptyDetail(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final noSessionsAvailable =
+        remote.sessions.isEmpty &&
+        !remote.loadingSessions &&
+        remote.failure == null;
+    final hasSessions = remote.sessions.isNotEmpty;
     return EmptyState(
-      title: l.remoteSelectSessionTitle,
-      message: l.remoteSelectSessionBody,
+      title: noSessionsAvailable
+          ? l.remoteNoSessionsTitle
+          : hasSessions
+          ? l.remoteSelectSessionTitle
+          : l.remoteSessionsTitle,
+      message: noSessionsAvailable
+          ? l.remoteNoSessionsBody
+          : hasSessions
+          ? l.remoteSelectSessionBody
+          : l.remoteSessionsDescription,
       icon: AppIcons.systemTheme,
     );
   }

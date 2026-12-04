@@ -4,7 +4,9 @@ import '../../domain/services/usage_controller.dart';
 import 'screens/usage/usage_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../dal/remote/android_download_api.dart';
 import '../../dal/remote/cortex_api.dart';
+import '../../dal/remote/reports_template_catalog_api.dart';
 import '../../domain/services/auth_service.dart';
 import '../../domain/services/session_controller.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -54,11 +56,15 @@ GoRouter buildRouter({
   DetailsController? details,
   Widget Function(BuildContext, String)? screen,
   String initialLocation = '/v1/home',
+  bool? isNativeApp,
   CortexApi? api,
   RemoteCliGateway? remoteGateway,
+  ReportsTemplateCatalog? reportsTemplates,
   Future<String?> Function()? emailLoader,
+  Future<AndroidDownloadAvailability> Function()? androidDownloadLoader,
 }) {
   final panel = details ?? DetailsController();
+  final useNativeEntry = isNativeApp ?? isNativeAppPlatform;
   final cortex = api ?? CortexApi();
   final chats = ChatListController(api: cortex);
   final memory = MemoryController(api: cortex);
@@ -94,6 +100,7 @@ GoRouter buildRouter({
           section: section,
           signedIn: session.signedIn,
           onSignIn: () => auth.signIn(returnPath: '/v1/chats'),
+          androidDownloadLoader: androidDownloadLoader,
           onOpenApp: () => GoRouter.of(c).go('/v1/chats'),
           onLogOut: signOut,
           emailLoader: emailLoader ?? auth.adapter.currentEmail,
@@ -108,7 +115,7 @@ GoRouter buildRouter({
       if (path == '/v1/entry' && session.signedIn) return '/v1/chats';
       if (isProtected(path) && !session.signedIn) {
         return Uri(
-          path: isAndroidPlatform ? '/v1/entry' : '/v1/login',
+          path: useNativeEntry ? '/v1/entry' : '/v1/login',
           queryParameters: {'from': state.uri.toString()},
         ).toString();
       }
@@ -317,7 +324,11 @@ GoRouter buildRouter({
               builder: (c, _) => screenPage(
                 c,
                 (l) => viewTitle(l, view),
-                () => UsageScreen(controller: usage, view: view),
+                () => UsageScreen(
+                  controller: usage,
+                  view: view,
+                  reportsTemplates: reportsTemplates,
+                ),
               ),
             ),
           GoRoute(

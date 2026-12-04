@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:cortex/app.dart';
+import 'package:cortex/core/settings.dart';
+import 'package:cortex/core/utils/platform.dart';
 import 'package:cortex/dal/local/native_session_store.dart';
 import 'package:cortex/dal/remote/auth_api_adapter.dart';
 import 'package:cortex/domain/models/session_status.dart';
@@ -11,8 +13,10 @@ import 'package:cortex/domain/services/session_service.dart';
 import 'package:cortex/l10n/generated/app_localizations.dart';
 import 'package:cortex/presentation/frontend/screens/native_entry.dart';
 import 'package:flutter/material.dart';
+import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -130,6 +134,278 @@ class DeleteBothFailureStorage extends FakeSecureStorage {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('Cortex installed native platform boundary', () {
+    test('maps only the four supported OS names', () {
+      expect(nativeAppPlatformForOperatingSystem('android'), 'android');
+      expect(nativeAppPlatformForOperatingSystem('ios'), 'ios');
+      expect(nativeAppPlatformForOperatingSystem('macos'), 'macos');
+      expect(nativeAppPlatformForOperatingSystem('linux'), 'linux');
+      expect(nativeAppPlatformForOperatingSystem('windows'), isNull);
+      expect(nativeAppPlatformForOperatingSystem('ipados'), isNull);
+      expect(nativeAppPlatformForOperatingSystem('unknown'), isNull);
+    });
+
+    test(
+      'native SSO context uses each actual supported platform label',
+      () async {
+        for (final platform in ['android', 'ios', 'macos', 'linux']) {
+          final store = NativeSessionStore(storage: FakeSecureStorage());
+          final adapter = AuthApiAdapter(
+            sessionStore: store,
+            nativePlatform: () => platform,
+          );
+          final attempt = await adapter.prepareNativeLogin();
+          final encryptedContext = attempt
+              .launchUri!
+              .queryParameters[AppSettings.appContextQueryParam]!;
+          final fernet = encrypt.Fernet(
+            encrypt.Key.fromBase64(AppSettings.appContextFernetKey),
+          );
+          final payload = encrypt.Encrypter(fernet).decrypt64(encryptedContext);
+          expect((jsonDecode(payload) as Map)['platform'], platform);
+        }
+      },
+    );
+
+    test('unsupported OS cannot create an Android native handoff', () async {
+      final store = NativeSessionStore(storage: FakeSecureStorage());
+      final adapter = AuthApiAdapter(
+        sessionStore: store,
+        nativePlatform: () => 'windows',
+      );
+
+      await expectLater(adapter.prepareNativeLogin(), throwsUnsupportedError);
+      expect(await store.readPendingHandoff(), isNull);
+    });
+
+    test(
+      'browser cookie session remains separate from the native vault',
+      () async {
+        final store = NativeSessionStore(storage: FakeSecureStorage());
+        await store.writeSession(sid: 'native-sid', csrf: 'native-csrf');
+
+        final noBrowserCookie = SessionService(
+          sessionStore: store,
+          cookieReader: () => null,
+        );
+        final browserCookie = SessionService(
+          sessionStore: store,
+          cookieReader: () => 'browser-csrf',
+        );
+
+        expect(await noBrowserCookie.currentStatus(), SessionStatus.none);
+        expect(
+          await browserCookie.currentStatus(),
+          SessionStatus.authenticated,
+        );
+      },
+    );
+
+    testWidgets(
+      'CortexApp wires Linux entry, handoff, protected route, and vault sign-out',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 1000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        final storage = FakeSecureStorage();
+        final store = NativeSessionStore(storage: storage);
+        await store.writePendingHandoff(
+          jsonEncode({
+            'handoff_id': 'synthetic-linux-handoff',
+            'secret': 'synthetic-linux-secret',
+            'challenge': base64UrlEncode(
+              List<int>.generate(32, (index) => index),
+            ).replaceAll('=', ''),
+            'created_at': DateTime.now().toUtc().toIso8601String(),
+          }),
+        );
+        var statusChecks = 0;
+        var finishCalls = 0;
+        var logoutCalls = 0;
+        final requests = <http.Request>[];
+        final client = MockClient((request) async {
+          requests.add(request);
+          if (request.url.path.endsWith('/apps/api/v1/exchange')) {
+            final body = (jsonDecode(request.body) as Map)
+                .cast<String, dynamic>();
+            if (body['status'] == true) {
+              statusChecks++;
+              return http.Response(
+                jsonEncode({
+                  'status': 'success',
+                  'data': {'status': 'done'},
+                }),
+                200,
+              );
+            }
+            finishCalls++;
+            return http.Response(
+              jsonEncode({
+                'status': 'success',
+                'data': {
+                  'session_id': 'synthetic-linux-sid',
+                  'csrf_token': 'synthetic-linux-csrf',
+                },
+              }),
+              200,
+            );
+          }
+          if (request.url.path.endsWith('/user/info/v1/')) {
+            return http.Response(
+              jsonEncode({
+                'data': {'email': 'native-test@example.test'},
+              }),
+              200,
+            );
+          }
+          if (request.url.path.endsWith('/user/sync/v1/log-out')) {
+            logoutCalls++;
+            return http.Response('{}', 200);
+          }
+          return http.Response('{}', 599);
+        });
+        final adapter = AuthApiAdapter(
+          httpClient: client,
+          sessionStore: store,
+          nativePlatform: () => 'linux',
+        );
+
+        await tester.pumpWidget(
+          CortexApp(
+            nativePlatformForTesting: () => 'linux',
+            nativeSessionStoreForTesting: store,
+            authApiAdapterForTesting: adapter,
+            routerScreenForTesting: (_, title) =>
+                Scaffold(body: Text('controlled route: $title')),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // No initialLocation or manually-built SessionService is supplied:
+        // this exercises CortexApp's actual OS-to-route/session wiring.
+        expect(find.byType(NativeEntryPage), findsOneWidget);
+        expect(statusChecks, 1);
+        await tester.tap(find.text('Finish login'));
+        await tester.pumpAndSettle();
+
+        final materialApp = tester.widget<MaterialApp>(
+          find.byType(MaterialApp),
+        );
+        final router = materialApp.routerConfig! as GoRouter;
+        expect(finishCalls, 1);
+        expect(await store.readSessionId(), 'synthetic-linux-sid');
+        expect(await store.readCsrfToken(), 'synthetic-linux-csrf');
+        expect(router.routeInformationProvider.value.uri.path, '/v1/chats');
+
+        router.go('/v1/remote');
+        await tester.pumpAndSettle();
+        expect(router.routeInformationProvider.value.uri.path, '/v1/remote');
+        expect(find.textContaining('controlled route:'), findsOneWidget);
+
+        // Login confirmation temporarily covers the account footer. Let the
+        // real notification finish before interacting with that control.
+        final confirmation = find.byType(SnackBar);
+        expect(confirmation, findsOneWidget);
+        await tester.pump(tester.widget<SnackBar>(confirmation).duration);
+        await tester.pumpAndSettle();
+        expect(confirmation, findsNothing);
+        final accountButton = find
+            .byKey(const Key('account-button'))
+            .hitTestable();
+        expect(accountButton, findsOneWidget);
+        await tester.tap(accountButton);
+        await tester.pumpAndSettle();
+        final localizations = AppLocalizations.of(
+          tester.element(find.byKey(const Key('account-button'))),
+        );
+        await tester.tap(find.text(localizations.logOut));
+        await tester.pumpAndSettle();
+
+        expect(logoutCalls, 1);
+        expect(await store.readSessionId(), isNull);
+        expect(await store.readCsrfToken(), isNull);
+        expect(find.byType(NativeEntryPage), findsOneWidget);
+        expect(
+          requests.every((request) => request.url.host == 'api.asodya.com'),
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets(
+      'CortexApp restores a preseeded native session and protects signed-out routes',
+      (tester) async {
+        final signedInStorage = FakeSecureStorage();
+        final signedInStore = NativeSessionStore(storage: signedInStorage);
+        await signedInStore.writeSession(
+          sid: 'synthetic-startup-sid',
+          csrf: 'synthetic-startup-csrf',
+        );
+        final signedInAdapter = AuthApiAdapter(
+          httpClient: MockClient((_) async => http.Response('{}', 599)),
+          sessionStore: signedInStore,
+          nativePlatform: () => 'linux',
+        );
+
+        await tester.pumpWidget(
+          CortexApp(
+            initialLocation: '/v1/remote',
+            nativePlatformForTesting: () => 'linux',
+            nativeSessionStoreForTesting: signedInStore,
+            authApiAdapterForTesting: signedInAdapter,
+            routerScreenForTesting: (_, title) =>
+                Scaffold(body: Text('controlled route: $title')),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final signedInApp = tester.widget<MaterialApp>(
+          find.byType(MaterialApp),
+        );
+        final signedInRouter = signedInApp.routerConfig! as GoRouter;
+        expect(
+          signedInRouter.routeInformationProvider.value.uri.path,
+          '/v1/remote',
+        );
+        expect(find.textContaining('controlled route:'), findsOneWidget);
+        expect(find.byType(NativeEntryPage), findsNothing);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+
+        final signedOutStore = NativeSessionStore(storage: FakeSecureStorage());
+        final signedOutAdapter = AuthApiAdapter(
+          httpClient: MockClient((_) async => http.Response('{}', 599)),
+          sessionStore: signedOutStore,
+          nativePlatform: () => 'linux',
+        );
+        await tester.pumpWidget(
+          CortexApp(
+            initialLocation: '/v1/remote',
+            nativePlatformForTesting: () => 'linux',
+            nativeSessionStoreForTesting: signedOutStore,
+            authApiAdapterForTesting: signedOutAdapter,
+            routerScreenForTesting: (_, title) =>
+                Scaffold(body: Text('controlled route: $title')),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final signedOutApp = tester.widget<MaterialApp>(
+          find.byType(MaterialApp),
+        );
+        final signedOutRouter = signedOutApp.routerConfig! as GoRouter;
+        expect(
+          signedOutRouter.routeInformationProvider.value.uri.path,
+          '/v1/entry',
+        );
+        expect(find.byType(NativeEntryPage), findsOneWidget);
+        expect(find.textContaining('controlled route:'), findsNothing);
+      },
+    );
+  });
 
   group('Cortex #85 Android Release Manifest', () {
     test('Release AndroidManifest.xml includes INTERNET permission', () {

@@ -24,20 +24,26 @@ class _Gateway implements RemoteCliGateway {
   final approvals = <({String id, bool approved})>[];
   Completer<void>? promptGate;
   Object? sessionsError;
+  bool failFirstSessionCall = false;
   int sessionCalls = 0;
   int cancelCount = 0;
   final cancelledTurnIds = <String?>[];
   final artifactRequests = <String>[];
   final artifactErrors = <String, Object>{};
+  List<RemoteCliSession>? sessionsOverride;
 
   @override
   Future<List<RemoteCliSession>> sessions() async {
     sessionCalls++;
-    if (sessionsError != null && sessionCalls > 1) throw sessionsError!;
-    return [
-      _session('linux-session', 'Linux laptop', online: true),
-      _session('offline-session', 'Office workstation', online: false),
-    ];
+    if (sessionsError != null &&
+        (failFirstSessionCall ? sessionCalls == 1 : sessionCalls > 1)) {
+      throw sessionsError!;
+    }
+    return sessionsOverride ??
+        [
+          _session('linux-session', 'Linux laptop', online: true),
+          _session('offline-session', 'Office workstation', online: false),
+        ];
   }
 
   @override
@@ -598,6 +604,116 @@ void main() {
     expect(find.text('Linux laptop'), findsOneWidget);
     expect(find.text('Select a CLI session'), findsOneWidget);
   });
+
+  testWidgets('empty desktop list explains remote setup in the detail pane', (
+    tester,
+  ) async {
+    final gateway = _Gateway()..sessionsOverride = [];
+    final controller = RemoteCliController(gateway: gateway);
+    addTearDown(gateway.dispose);
+    addTearDown(controller.dispose);
+    await _pump(
+      tester,
+      controller,
+      size: const Size(1440, 1000),
+      brightness: Brightness.light,
+    );
+
+    expect(find.text('No CLI sessions yet'), findsNWidgets(2));
+    expect(find.text('Select a CLI session'), findsNothing);
+    await expectLater(
+      find.byType(RemoteSessionsScreen),
+      matchesGoldenFile('goldens/remote-sessions-empty-desktop-en-light.png'),
+    );
+  });
+
+  testWidgets('initial session load failure does not claim the list is empty', (
+    tester,
+  ) async {
+    final gateway = _Gateway()
+      ..sessionsError = const RemoteCliFailure(503, 'fixture failure')
+      ..failFirstSessionCall = true;
+    final controller = RemoteCliController(gateway: gateway);
+    addTearDown(gateway.dispose);
+    addTearDown(controller.dispose);
+
+    await _pump(tester, controller, size: const Size(390, 844));
+
+    expect(
+      find.text('The request failed. Check your connection and try again.'),
+      findsOneWidget,
+    );
+    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('No CLI sessions yet'), findsNothing);
+  });
+
+  testWidgets('successful empty session load still explains remote setup', (
+    tester,
+  ) async {
+    final gateway = _Gateway()..sessionsOverride = [];
+    final controller = RemoteCliController(gateway: gateway);
+    addTearDown(gateway.dispose);
+    addTearDown(controller.dispose);
+
+    await _pump(tester, controller, size: const Size(390, 844));
+
+    expect(controller.failure, isNull);
+    expect(find.text('No CLI sessions yet'), findsOneWidget);
+    expect(
+      find.text('The request failed. Check your connection and try again.'),
+      findsNothing,
+    );
+  });
+
+  testWidgets('retry after initial session failure shows the recovered list', (
+    tester,
+  ) async {
+    final gateway = _Gateway()
+      ..sessionsError = const RemoteCliFailure(503, 'fixture failure')
+      ..failFirstSessionCall = true;
+    final controller = RemoteCliController(gateway: gateway);
+    addTearDown(gateway.dispose);
+    addTearDown(controller.dispose);
+
+    await _pump(tester, controller, size: const Size(390, 844));
+    expect(find.text('No CLI sessions yet'), findsNothing);
+
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(gateway.sessionCalls, 2);
+    expect(controller.failure, isNull);
+    expect(find.text('Linux laptop'), findsOneWidget);
+    expect(find.text('No CLI sessions yet'), findsNothing);
+    expect(
+      find.text('The request failed. Check your connection and try again.'),
+      findsNothing,
+    );
+  });
+
+  testWidgets(
+    'refresh failure retains cached sessions without an empty claim',
+    (tester) async {
+      final gateway = _Gateway();
+      final controller = RemoteCliController(gateway: gateway);
+      addTearDown(gateway.dispose);
+      addTearDown(controller.dispose);
+
+      await _pump(tester, controller, size: const Size(390, 844));
+      expect(find.text('Linux laptop'), findsOneWidget);
+      gateway.sessionsError = const RemoteCliFailure(503, 'fixture failure');
+
+      await controller.refreshSessions();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Linux laptop'), findsOneWidget);
+      expect(
+        find.text('The request failed. Check your connection and try again.'),
+        findsOneWidget,
+      );
+      expect(find.text('No CLI sessions yet'), findsNothing);
+    },
+  );
 
   testWidgets(
     'a completed picker cannot upload into a newly selected session',

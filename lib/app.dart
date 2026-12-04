@@ -1,13 +1,14 @@
 import 'presentation/frontend/widgets/common/connection_banner.dart';
 import 'presentation/frontend/widgets/common/states.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'dal/remote/auth_api_adapter.dart';
 import 'domain/services/auth_service.dart';
 import 'domain/services/session_controller.dart';
 import 'domain/services/session_service.dart';
+import 'dal/local/native_session_store.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'presentation/frontend/preferences.dart';
 import 'presentation/frontend/router.dart';
@@ -15,22 +16,62 @@ import 'presentation/frontend/theme/theme.dart';
 import 'core/utils/platform.dart';
 
 class CortexApp extends StatefulWidget {
-  const CortexApp({super.key, this.session, this.auth, this.initialLocation});
+  const CortexApp({
+    super.key,
+    this.session,
+    this.auth,
+    this.initialLocation,
+    this.nativePlatformForTesting,
+    this.nativeSessionStoreForTesting,
+    this.authApiAdapterForTesting,
+    this.routerScreenForTesting,
+  });
   final SessionController? session;
   final AuthService? auth;
   final String? initialLocation;
+
+  /// Allows the production app wiring to be exercised at the OS boundary.
+  /// It accepts only a real supported OS label; unknown values stay unsupported.
+  @visibleForTesting
+  final String? Function()? nativePlatformForTesting;
+
+  @visibleForTesting
+  final NativeSessionStore? nativeSessionStoreForTesting;
+
+  @visibleForTesting
+  final AuthApiAdapter? authApiAdapterForTesting;
+
+  @visibleForTesting
+  final Widget Function(BuildContext, String)? routerScreenForTesting;
+
   @override
   State<CortexApp> createState() => _CortexAppState();
 }
 
 class _CortexAppState extends State<CortexApp> {
+  late final String? _nativePlatform = widget.nativePlatformForTesting == null
+      ? nativeAppPlatform
+      : nativeAppPlatformForOperatingSystem(
+          widget.nativePlatformForTesting!.call(),
+        );
+  late final NativeSessionStore _nativeSessionStore =
+      widget.nativeSessionStoreForTesting ?? const NativeSessionStore();
   late final SessionService _sessionService = SessionService(
-    isNative: isAndroidPlatform,
+    isNative: _nativePlatform != null,
+    sessionStore: _nativeSessionStore,
   );
   late final SessionController _session =
       widget.session ?? SessionController(service: _sessionService);
   late final AuthService _auth =
-      widget.auth ?? AuthService(AuthApiAdapter(), session: _sessionService);
+      widget.auth ??
+      AuthService(
+        widget.authApiAdapterForTesting ??
+            AuthApiAdapter(
+              sessionStore: _nativeSessionStore,
+              nativePlatform: () => _nativePlatform,
+            ),
+        session: _sessionService,
+      );
   GoRouter? _router;
   final _preferences = Preferences();
 
@@ -43,7 +84,7 @@ class _CortexAppState extends State<CortexApp> {
         widget.initialLocation ??
         (kIsWeb
             ? '${browserUri.path}${browserUri.hasQuery ? '?${browserUri.query}' : ''}'
-            : isAndroidPlatform
+            : _nativePlatform != null
             ? '/v1/entry'
             : WidgetsBinding.instance.platformDispatcher.defaultRouteName);
     // The first redirect needs the real session state.
@@ -54,6 +95,8 @@ class _CortexAppState extends State<CortexApp> {
           session: _session,
           auth: _auth,
           initialLocation: initialLocation,
+          isNativeApp: _nativePlatform != null,
+          screen: widget.routerScreenForTesting,
         );
       });
     });

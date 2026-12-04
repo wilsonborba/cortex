@@ -1,7 +1,7 @@
 name: cortex
 description: Cortex AI chat workspace application for Android, web, and desktop.
 publish_to: none
-version: 2.3.2+1
+version: 2.4.0+1
 environment:
   sdk: ^3.11.1
 dependencies:
@@ -24,6 +24,7 @@ dependencies:
   fetch_client: any
   flutter_markdown_plus: any
   fl_chart: any
+  reports_view: ^0.3.0
   flutter_svg: any
   file_picker: 8.3.7
   syntax_highlight: ^0.5.0
