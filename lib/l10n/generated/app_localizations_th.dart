@@ -185,7 +185,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get cliLinuxPrerequisite =>
-      'Linux ต้องมี libdbus-1-dev และ pkg-config ด้วย ส่วน macOS ใช้ Keychain';
+      'การคอมไพล์จากซอร์สบน Linux ต้องมีไลบรารีสำหรับพัฒนา ALSA และ D-Bus พร้อม pkg-config ส่วน macOS ใช้ Keychain';
 
   @override
   String get cliSignIn =>
@@ -204,7 +204,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get cliReleaseStatus =>
-      'ยังไม่มีการเผยแพร่ CLI รุ่นเสถียร ตัวติดตั้งจะแจ้งเมื่อมีรุ่นพร้อมใช้งาน';
+      'CLI พร้อมใช้งานแล้ว ตัวติดตั้งจะเลือกรุ่นเสถียรล่าสุดสำหรับแพลตฟอร์มของคุณ';
 
   @override
   String get androidInstallTitle => 'Cortex สำหรับ Android';
@@ -988,6 +988,17 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get loadMore => 'โหลดเพิ่ม';
+
+  @override
+  String get pagePrevious => 'ก่อนหน้า';
+
+  @override
+  String get pageNext => 'ถัดไป';
+
+  @override
+  String pageNumber(int page) {
+    return 'หน้า $page';
+  }
 
   @override
   String get loading => 'กำลังโหลด';

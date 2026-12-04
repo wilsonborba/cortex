@@ -56,12 +56,12 @@
   "cliIntro": "Use o Cortex no Linux ou macOS. Os alvos compatíveis são x86_64 e ARM64.",
   "cliSourceTitle": "Compile a partir do código-fonte",
   "cliSourceDetail": "Requer Rust 1.91.1 ou mais recente com Cargo. Estes comandos instalam o cortex a partir do repositório.",
-  "cliLinuxPrerequisite": "No Linux, também são necessários libdbus-1-dev e pkg-config. O macOS usa o Keychain.",
+  "cliLinuxPrerequisite": "Para compilar no Linux, instale também as bibliotecas de desenvolvimento ALSA e D-Bus e o pkg-config. O macOS usa o Keychain.",
   "cliSignIn": "Entre na sua conta Asodya pelo navegador com cortex login.",
   "cliProviderNote": "Entrar na Asodya não dá acesso a provedores externos de IA. As credenciais de cada provedor são configuradas separadamente.",
   "cliInstallTitle": "Instale pelo instalador da versão",
   "cliInstallDetail": "Para Linux e macOS em x86_64 ou ARM64. Este comando instala a versão estável mais recente.",
-  "cliReleaseStatus": "Ainda não há uma versão estável da CLI publicada. O instalador informará quando ela estiver disponível.",
+  "cliReleaseStatus": "A CLI está disponível. O instalador seleciona a versão estável mais recente para sua plataforma.",
   "androidInstallTitle": "Cortex para Android",
   "androidInstallDetail": "Instale o Cortex em celulares e tablets Android.",
   "androidReleaseStatus": "O aplicativo Android assinado ainda não está disponível para download.",
@@ -327,6 +327,16 @@
     }
   },
   "loadMore": "Carregar mais",
+  "pagePrevious": "Anterior",
+  "pageNext": "Próxima",
+  "pageNumber": "Página {page}",
+  "@pageNumber": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
   "loading": "Carregando",
   "process1001": "A rota não foi encontrada.",
   "process1002": "O método não é permitido.",

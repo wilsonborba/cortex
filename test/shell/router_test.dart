@@ -88,6 +88,7 @@ Future<(GoRouter, FakeAuth, DetailsController)> pump(
   final auth = FakeAuth();
   final details = DetailsController();
   final router = buildRouter(
+    isNativeApp: false,
     session: session,
     auth: auth,
     details: details,

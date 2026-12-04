@@ -186,7 +186,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get cliLinuxPrerequisite =>
-      'No Linux, também são necessários libdbus-1-dev e pkg-config. O macOS usa o Keychain.';
+      'Para compilar no Linux, instale também as bibliotecas de desenvolvimento ALSA e D-Bus e o pkg-config. O macOS usa o Keychain.';
 
   @override
   String get cliSignIn =>
@@ -205,7 +205,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get cliReleaseStatus =>
-      'Ainda não há uma versão estável da CLI publicada. O instalador informará quando ela estiver disponível.';
+      'A CLI está disponível. O instalador seleciona a versão estável mais recente para sua plataforma.';
 
   @override
   String get androidInstallTitle => 'Cortex para Android';
@@ -1003,6 +1003,17 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get loadMore => 'Carregar mais';
+
+  @override
+  String get pagePrevious => 'Anterior';
+
+  @override
+  String get pageNext => 'Próxima';
+
+  @override
+  String pageNumber(int page) {
+    return 'Página $page';
+  }
 
   @override
   String get loading => 'Carregando';
