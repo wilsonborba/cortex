@@ -439,7 +439,7 @@ abstract class AppLocalizations {
   /// No description provided for @cliLinuxPrerequisite.
   ///
   /// In en, this message translates to:
-  /// **'Linux also needs libdbus-1-dev and pkg-config. macOS uses Keychain.'**
+  /// **'Building from source on Linux also requires the ALSA and D-Bus development libraries and pkg-config. macOS uses Keychain.'**
   String get cliLinuxPrerequisite;
 
   /// No description provided for @cliSignIn.
@@ -469,7 +469,7 @@ abstract class AppLocalizations {
   /// No description provided for @cliReleaseStatus.
   ///
   /// In en, this message translates to:
-  /// **'No stable CLI release is published yet. The installer will report when a release becomes available.'**
+  /// **'The CLI is available. The installer selects the latest stable release for your platform.'**
   String get cliReleaseStatus;
 
   /// No description provided for @androidInstallTitle.
@@ -1917,6 +1917,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Load more'**
   String get loadMore;
+
+  /// No description provided for @pagePrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get pagePrevious;
+
+  /// No description provided for @pageNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get pageNext;
+
+  /// No description provided for @pageNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String pageNumber(int page);
 
   /// No description provided for @loading.
   ///

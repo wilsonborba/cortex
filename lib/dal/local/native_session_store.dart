@@ -1,8 +1,8 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/services.dart';
 
-/// Secrets used by the Android installed-app login and gateway session.
-/// flutter_secure_storage protects these values with the Android Keystore.
+/// Secrets used by the supported installed-app login and gateway session.
+/// flutter_secure_storage delegates protection to each supported OS store.
 class NativeSessionStore {
   const NativeSessionStore({
     FlutterSecureStorage storage = const FlutterSecureStorage(),

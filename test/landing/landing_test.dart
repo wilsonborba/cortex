@@ -45,6 +45,7 @@ Future<(GoRouter, FakeAuth)> pump(
   await session.refresh();
   final auth = FakeAuth();
   final router = buildRouter(
+    isNativeApp: false,
     session: session,
     auth: auth,
     initialLocation: location,

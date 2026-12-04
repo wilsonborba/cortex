@@ -56,12 +56,12 @@
   "cliIntro": "Use Cortex from Linux or macOS. Supported targets are x86_64 and ARM64.",
   "cliSourceTitle": "Build from source",
   "cliSourceDetail": "Requires Rust 1.91.1 or newer with Cargo. These commands install cortex from its source checkout.",
-  "cliLinuxPrerequisite": "Linux also needs libdbus-1-dev and pkg-config. macOS uses Keychain.",
+  "cliLinuxPrerequisite": "Building from source on Linux also requires the ALSA and D-Bus development libraries and pkg-config. macOS uses Keychain.",
   "cliSignIn": "Sign in to Asodya in your browser with cortex login.",
   "cliProviderNote": "Asodya sign-in does not provide external AI provider access. Provider credentials are configured separately.",
   "cliInstallTitle": "Install with the release installer",
   "cliInstallDetail": "For Linux and macOS on x86_64 or ARM64. This command installs the latest stable release.",
-  "cliReleaseStatus": "No stable CLI release is published yet. The installer will report when a release becomes available.",
+  "cliReleaseStatus": "The CLI is available. The installer selects the latest stable release for your platform.",
   "androidInstallTitle": "Cortex for Android",
   "androidInstallDetail": "Install Cortex on Android phones and tablets.",
   "androidReleaseStatus": "The signed Android app is not available for download yet.",
@@ -422,6 +422,16 @@
     }
   },
   "loadMore": "Load more",
+  "pagePrevious": "Previous",
+  "pageNext": "Next",
+  "pageNumber": "Page {page}",
+  "@pageNumber": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
   "loading": "Loading",
   "process1001": "The route was not found",
   "process1002": "The method is not allowed",

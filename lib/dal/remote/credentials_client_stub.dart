@@ -4,7 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 const _secureStorage = FlutterSecureStorage();
 
 /// Native requests carry the gateway session obtained from the installed-app
-/// handoff. The values are read from Android Keystore-backed storage for each
+/// handoff. The values are read from OS-backed storage for each
 /// request and are never copied into preferences or logs.
 class _NativeCredentialsClient extends http.BaseClient {
   _NativeCredentialsClient(this._inner);

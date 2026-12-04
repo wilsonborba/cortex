@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 
 import '../../core/logs.dart';
 import '../../core/settings.dart';
+import '../../core/utils/platform.dart';
 import '../local/native_session_store.dart';
 import 'credentials_client.dart';
 import '../../core/utils/csrf.dart';
@@ -32,15 +33,18 @@ class AuthApiAdapter {
     http.Client? httpClient,
     NativeSessionStore sessionStore = const NativeSessionStore(),
     DateTime Function()? clock,
+    String? Function()? nativePlatform,
   }) : _httpClient = httpClient ?? createCredentialsClient(),
        _sessionStore = sessionStore,
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now,
+       _nativePlatform = nativePlatform ?? (() => nativeAppPlatform);
 
   final String ssoAuthBaseUrl;
   final String apiForAppsBaseUrl;
   final http.Client _httpClient;
   final NativeSessionStore _sessionStore;
   final DateTime Function() _clock;
+  final String? Function() _nativePlatform;
 
   /// Builds the URL Cortex should redirect the browser to in order to start
   /// an `auth_apps` login/signup, carrying an encrypted `app_context` that
@@ -118,6 +122,12 @@ class AuthApiAdapter {
   /// secret and pending handoff remain in OS secure storage while the user
   /// signs in through the system browser.
   Future<NativeLoginAttempt> prepareNativeLogin() async {
+    final platform = nativeAppPlatformForOperatingSystem(_nativePlatform());
+    if (platform == null) {
+      throw UnsupportedError(
+        'Native Cortex sign-in is unavailable on this platform.',
+      );
+    }
     final random = Random.secure();
     final handoffId = _base64Url(
       List<int>.generate(32, (_) => random.nextInt(256)),
@@ -142,13 +152,15 @@ class AuthApiAdapter {
         'created_at': now.toIso8601String(),
       }),
     );
-    return pending.copyWith(launchUri: _nativeSsoUri(pending));
+    return pending.copyWith(
+      launchUri: _nativeSsoUri(pending, platform: platform),
+    );
   }
 
-  Uri _nativeSsoUri(NativeLoginAttempt attempt) {
+  Uri _nativeSsoUri(NativeLoginAttempt attempt, {required String platform}) {
     final context = <String, dynamic>{
       'name': 'cortex',
-      'platform': 'android',
+      'platform': platform,
       'handoff_id': attempt.handoffId,
       'challenge': attempt.challenge,
     };
