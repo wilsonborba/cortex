@@ -308,15 +308,18 @@ class RemoteCliController extends ChangeNotifier {
     final ready = Completer<bool>();
     _resumeCapability = ready;
     void changed() {
-      if (ready.isCompleted) return;
+      if (ready.isCompleted) {
+        return;
+      }
       if (!isCurrentSession(device.id, generation)) {
         ready.complete(false);
-      } else if (_catalogReceived)
+      } else if (_catalogReceived) {
         ready.complete(
           commands.any(
             (command) => command.name == '/resume' && command.remoteSafe,
           ),
         );
+      }
     }
 
     addListener(changed);
