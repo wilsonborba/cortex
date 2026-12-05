@@ -2415,4 +2415,55 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get voiceTranscriptReady =>
       'Voice added to your draft. Review it before sending.';
+
+  @override
+  String get remoteHistoryTitle => 'CLI conversations';
+
+  @override
+  String get remoteActiveSessions => 'Devices';
+
+  @override
+  String get remoteHistoryOlder => 'Load earlier messages';
+
+  @override
+  String get remoteHistoryFailed => 'Could not load conversation history.';
+
+  @override
+  String get remoteHistoryReadOnly =>
+      'Start or resume this conversation in Cortex CLI to control it from this device.';
+
+  @override
+  String get remoteCopyResumeCommand => 'Copy resume command';
+
+  @override
+  String get remoteHistoryLoading => 'Loading conversation…';
+
+  @override
+  String get remoteTranscriptUnavailable =>
+      'Live answer unavailable. Retry to reconnect.';
+
+  @override
+  String get remotePromptStatusUnknown =>
+      'Could not confirm delivery. Check the conversation before sending again.';
+
+  @override
+  String get remoteChooseConversation => 'Choose a conversation';
+
+  @override
+  String get remoteChooseConversationBody =>
+      'Open a saved CLI conversation or a connected device.';
+
+  @override
+  String get remoteResumeOnDevice => 'Resume on a device';
+
+  @override
+  String get remoteResuming => 'Resuming conversation…';
+
+  @override
+  String get remoteResumeUnsupported =>
+      'Update Cortex CLI on this device to resume from your phone.';
+
+  @override
+  String get remoteResumeBusy =>
+      'This CLI is working. Wait for the current turn before resuming another conversation.';
 }
