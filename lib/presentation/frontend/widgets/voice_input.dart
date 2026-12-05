@@ -147,7 +147,7 @@ class _VoiceInputState extends State<VoiceInput> with WidgetsBindingObserver {
             padding: EdgeInsets.zero,
             icon: const Icon(AppIcons.retry),
           ),
-        if (!working)
+        if (!working && !voice.canRetry)
           IconButton(
             key: const Key('voice-record'),
             constraints: const BoxConstraints.tightFor(width: 44, height: 44),
