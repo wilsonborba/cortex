@@ -79,6 +79,7 @@ class RemoteCliCommand {
 
   static List<RemoteCliCommand> parseCatalog(Object? value) {
     if (value is! Map ||
+        value['version'] is! int ||
         value['version'] != 1 ||
         value.keys.any((key) => key != 'version' && key != 'commands')) {
       return const [];
@@ -101,7 +102,7 @@ class RemoteCliCommand {
       }
       final name = item['name'] as String;
       final description = item['description'] as String;
-      if (!RegExp(r'^/[a-z][a-z0-9_-]{0,31}$').hasMatch(name) ||
+      if (RegExp(r'^/[a-z][a-z0-9_-]{0,31}$').stringMatch(name) != name ||
           !names.add(name) ||
           description.trim().isEmpty ||
           utf8.encode(description).length > 256 ||

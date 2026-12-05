@@ -77,7 +77,7 @@ class RemoteCliController extends ChangeNotifier {
   final events = <RemoteCliEvent>[];
   final attachments = <RemoteCliAttachment>[];
   List<RemoteCliCommand> commands = const [];
-  final _pendingCommandResults = <int, RemoteCliEvent>{};
+  bool _commandReplayTruncated = false;
   final answeringApprovals = <String>{};
   final answeredApprovals = <String>{};
 
@@ -252,9 +252,6 @@ class RemoteCliController extends ChangeNotifier {
     final turn = turns.where((turn) => turn.commandId == id).firstOrNull;
     if (turn != null) {
       _finishCliCommand(turn, event);
-    } else if (sendingPrompt && _pendingCommandResults.length < 16) {
-      // SSE can arrive before the sendPrompt HTTP response supplies its ID.
-      _pendingCommandResults.putIfAbsent(id, () => event);
     }
     return true;
   }
@@ -383,7 +380,7 @@ class RemoteCliController extends ChangeNotifier {
     _turnsByRemoteId.clear();
     _turnsByEventId.clear();
     _expiredCommandIds.clear();
-    _pendingCommandResults.clear();
+    _commandReplayTruncated = false;
     commands = const [];
     _legacyTurnSequence = 0;
     _activeTurn = null;
@@ -393,6 +390,12 @@ class RemoteCliController extends ChangeNotifier {
     events.add(event);
     while (events.length > maxStoredEvents) {
       final removed = events.removeAt(0);
+      if (sendingPrompt &&
+          _activeTurn?.commandId == null &&
+          removed.kind == 'progress' &&
+          removed.payload['stage'] == 'cli_command_result_v1') {
+        _commandReplayTruncated = true;
+      }
       final turn = _turnsByEventId.remove(removed.id);
       turn?.events.removeWhere((item) => item.id == removed.id);
     }
@@ -530,8 +533,32 @@ class RemoteCliController extends ChangeNotifier {
       );
       if (!isCurrentSession(session.id, generation)) return false;
       turn.commandId = commandId;
-      final commandResult = _pendingCommandResults.remove(commandId);
-      if (commandResult != null) _finishCliCommand(turn, commandResult);
+      // Reuse bounded durable replay history rather than a second short buffer.
+      // A result can precede the HTTP response which supplies its command ID.
+      final commandResult = events.reversed
+          .where(
+            (event) =>
+                event.kind == 'progress' &&
+                event.payload['stage'] == 'cli_command_result_v1' &&
+                event.payload['command_id'] == commandId &&
+                const {
+                  'completed',
+                  'failed',
+                  'unsupported',
+                }.contains(event.payload['status']),
+          )
+          .firstOrNull;
+      if (commandResult != null) {
+        _finishCliCommand(turn, commandResult);
+      } else if (_commandReplayTruncated &&
+          text.startsWith('/') &&
+          turn.active) {
+        // Lost history means unknown completion, not a fabricated failure or
+        // indefinite awaiting state. The UI reports incomplete status.
+        turn.status = RemoteCliTurnStatus.incomplete;
+        if (identical(_activeTurn, turn)) _activeTurn = null;
+        commandStatus = RemoteCliCommandStatus.turnIncomplete;
+      }
       if (commandId != null && _expiredCommandIds.remove(commandId)) {
         turn.status = RemoteCliTurnStatus.failed;
         if (identical(_activeTurn, turn)) _activeTurn = null;
@@ -555,7 +582,7 @@ class RemoteCliController extends ChangeNotifier {
     } finally {
       if (isCurrentSession(session.id, generation)) {
         sendingPrompt = false;
-        _pendingCommandResults.clear();
+        _commandReplayTruncated = false;
         _notify();
       }
     }

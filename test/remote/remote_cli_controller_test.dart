@@ -218,6 +218,82 @@ void main() {
   );
 
   test(
+    'replayed results cannot crowd out the current result before HTTP ACK',
+    () async {
+      final gateway = _Gateway()..promptGate = Completer<void>();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      final sent = controller.sendPrompt('/stats');
+      for (var id = 1; id <= 40; id++) {
+        gateway.stream.add(
+          _event(id, 'progress', {
+            'stage': 'cli_command_result_v1',
+            'command_id': 1000 + id,
+            'status': 'completed',
+            'message': 'historical',
+          }),
+        );
+      }
+      gateway.stream.add(
+        _event(41, 'progress', {
+          'stage': 'cli_command_result_v1',
+          'command_id': 1,
+          'status': 'completed',
+          'message': 'current stats',
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      gateway.promptGate!.complete();
+      await sent;
+      expect(controller.turns.single.status, RemoteCliTurnStatus.complete);
+      expect(
+        controller.turns.single.events.single.payload['message'],
+        'current stats',
+      );
+      expect(controller.promptAwaitingStart, isFalse);
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
+
+  test(
+    'history loss before HTTP ACK reports incomplete instead of waiting forever',
+    () async {
+      final gateway = _Gateway()..promptGate = Completer<void>();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      final sent = controller.sendPrompt('/stats');
+      gateway.stream.add(
+        _event(1, 'progress', {
+          'stage': 'cli_command_result_v1',
+          'command_id': 1,
+          'status': 'completed',
+          'message': 'evicted current result',
+        }),
+      );
+      for (var id = 2; id <= 510; id++) {
+        gateway.stream.add(
+          _event(id, 'progress', {
+            'stage': 'cli_command_result_v1',
+            'command_id': 1000 + id,
+            'status': 'completed',
+            'message': 'later result',
+          }),
+        );
+      }
+      await Future<void>.delayed(Duration.zero);
+      gateway.promptGate!.complete();
+      await sent;
+      expect(controller.events.length, RemoteCliController.maxStoredEvents);
+      expect(controller.turns.single.status, RemoteCliTurnStatus.incomplete);
+      expect(controller.promptAwaitingStart, isFalse);
+      expect(controller.commandStatus, RemoteCliCommandStatus.turnIncomplete);
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
+
+  test(
     'catalog rejects duplicate, unbounded, malformed and unknown schemas',
     () {
       Map<String, dynamic> catalog(List<Object> commands) => {
