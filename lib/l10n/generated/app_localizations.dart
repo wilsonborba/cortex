@@ -1054,6 +1054,12 @@ abstract class AppLocalizations {
   /// **'Attach files'**
   String get attach;
 
+  /// No description provided for @attachmentPickerError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the file picker. Please try again.'**
+  String get attachmentPickerError;
+
   /// No description provided for @webLabel.
   ///
   /// In en, this message translates to:
