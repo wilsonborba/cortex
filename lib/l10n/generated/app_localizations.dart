@@ -4233,6 +4233,12 @@ abstract class AppLocalizations {
   /// **'Could not finish login. Check your connection and try again.'**
   String get nativeLoginError;
 
+  /// No description provided for @nativeLoginStartError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open sign-in. Please try again.'**
+  String get nativeLoginStartError;
+
   /// No description provided for @nativeLoggedIn.
   ///
   /// In en, this message translates to:

@@ -1,6 +1,14 @@
 # Changelog
 
 
+## v2.4.2 - 2026-12-05
+
+
+### Bug Fixes
+
+- Ensure native plugins register for sign-in (#85)
+
+
 ## v2.4.1 - 2026-12-05
 
 

@@ -732,6 +732,7 @@
   "nativeLoginCancelled": "Esta entrada foi cancelada. Comece novamente quando quiser.",
   "nativeLoginUsed": "Esta entrada não pode ser usada novamente. Comece outra.",
   "nativeLoginError": "Não foi possível concluir a entrada. Verifique a conexão e tente novamente.",
+  "nativeLoginStartError": "Não foi possível abrir o início de sessão. Tente novamente.",
   "nativeLoggedIn": "Conectado",
   "nativeLoggedInFrom": "Conectado de {location}",
   "@nativeLoggedInFrom": {

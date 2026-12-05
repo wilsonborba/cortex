@@ -2334,6 +2334,10 @@ class AppLocalizationsTh extends AppLocalizations {
       'เข้าสู่ระบบไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง';
 
   @override
+  String get nativeLoginStartError =>
+      'ไม่สามารถเปิดการลงชื่อเข้าใช้ได้ โปรดลองอีกครั้ง';
+
+  @override
   String get nativeLoggedIn => 'เข้าสู่ระบบแล้ว';
 
   @override
