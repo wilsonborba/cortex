@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.cortex"
+    namespace = "com.asodya.cortex"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -20,8 +20,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.cortex"
+        applicationId = "com.asodya.cortex"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -30,11 +29,46 @@ android {
         versionName = flutter.versionName
     }
 
+    val keystorePath = System.getenv("CORTEX_RELEASE_KEYSTORE_PATH")
+    val keystorePassword = System.getenv("CORTEX_RELEASE_KEYSTORE_PASSWORD")
+    val releaseKeyAlias = System.getenv("CORTEX_RELEASE_KEY_ALIAS")
+    val releaseKeyPassword = System.getenv("CORTEX_RELEASE_KEY_PASSWORD")
+    val hasReleaseSigning = !keystorePath.isNullOrBlank() &&
+        !keystorePassword.isNullOrBlank() &&
+        !releaseKeyAlias.isNullOrBlank() &&
+        !releaseKeyPassword.isNullOrBlank()
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(keystorePath!!)
+                storePassword = keystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                signingConfig = null
+                tasks.matching {
+                    it.name.contains("Release", ignoreCase = true) &&
+                        (it.name.startsWith("assemble") || it.name.startsWith("bundle"))
+                }.configureEach {
+                    doFirst {
+                        throw GradleException(
+                            "Release build requires CORTEX_RELEASE_KEYSTORE_PATH, " +
+                                "CORTEX_RELEASE_KEYSTORE_PASSWORD, CORTEX_RELEASE_KEY_ALIAS, " +
+                                "and CORTEX_RELEASE_KEY_PASSWORD environment variables. " +
+                                "Silent debug signing for release builds is forbidden."
+                        )
+                    }
+                }
+            }
         }
     }
 }

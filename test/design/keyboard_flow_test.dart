@@ -116,6 +116,7 @@ void main() {
       );
       final prefs = Preferences(store: Store());
       final router = buildRouter(
+        isNativeApp: false,
         session: session,
         auth: _Auth(() async {
           loggedOut = true;
