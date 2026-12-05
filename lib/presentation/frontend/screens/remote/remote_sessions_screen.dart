@@ -469,6 +469,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
     RemoteCliCommandStatus.turnFailed => l.remoteTurnFailed,
     RemoteCliCommandStatus.turnIncomplete => l.remoteTurnIncomplete,
     RemoteCliCommandStatus.turnNotActive => l.remoteTurnNotActive,
+    RemoteCliCommandStatus.cancelStatusUnknown => l.remoteCancelStatusUnknown,
   };
 
   Widget _composer(BuildContext context, RemoteCliSession session) {

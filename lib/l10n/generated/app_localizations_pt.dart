@@ -2309,6 +2309,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'O CLI não está mais executando este turno. O resultado final não está disponível.';
 
   @override
+  String get remoteCancelStatusUnknown =>
+      'Não foi possível confirmar o cancelamento. Tente cancelar novamente.';
+
+  @override
   String get remoteTurnFailed => 'O CLI não conseguiu concluir esta execução.';
 
   @override

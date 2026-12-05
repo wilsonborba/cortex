@@ -710,6 +710,7 @@
   "remoteTurnComplete": "เสร็จสมบูรณ์",
   "remoteTurnIncomplete": "สตรีมจาก CLI จบก่อนแจ้งผลลัพธ์",
   "remoteTurnNotActive": "CLI ไม่ได้ทำงานในรอบนี้แล้ว แต่ไม่พบผลลัพธ์สุดท้าย",
+  "remoteCancelStatusUnknown": "ไม่สามารถยืนยันการยกเลิกได้ โปรดลองยกเลิกอีกครั้ง",
   "remoteTurnFailed": "CLI ทำงานนี้ไม่สำเร็จ",
   "remoteTurnProgressNotice": "ประกาศ {number}",
   "@remoteTurnProgressNotice": { "placeholders": { "number": { "type": "int" } } },

@@ -2261,6 +2261,10 @@ class AppLocalizationsTh extends AppLocalizations {
       'CLI ไม่ได้ทำงานในรอบนี้แล้ว แต่ไม่พบผลลัพธ์สุดท้าย';
 
   @override
+  String get remoteCancelStatusUnknown =>
+      'ไม่สามารถยืนยันการยกเลิกได้ โปรดลองยกเลิกอีกครั้ง';
+
+  @override
   String get remoteTurnFailed => 'CLI ทำงานนี้ไม่สำเร็จ';
 
   @override
