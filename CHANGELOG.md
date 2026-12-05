@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.5.0 - 2026-12-06
+
+### Features
+
+- Restore complete saved CLI conversations in Remote, with chronological history pagination and canonical output replay.
+- Resume an explicitly shared conversation on a compatible connected CLI, keeping private CLI history separate.
+
+### Bug Fixes
+
+- Correlate phone prompts and cancellation by command/output IDs without matching repeated message text.
+- Fence stale history, device selection and binding responses; replace terminal snapshots without duplicating streamed answers.
+- Reconcile completed answers while preserving explicitly active child execution.
+
+
 
 ## v2.4.6 - 2026-12-05
 

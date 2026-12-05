@@ -8,6 +8,7 @@ class RemoteCliSession {
     required this.platform,
     required this.lastSeen,
     required this.online,
+    this.chatSessionId,
   });
 
   final String id;
@@ -15,6 +16,7 @@ class RemoteCliSession {
   final String platform;
   final DateTime lastSeen;
   final bool online;
+  final String? chatSessionId;
 
   factory RemoteCliSession.fromJson(Map<String, dynamic> json) =>
       RemoteCliSession(
@@ -25,6 +27,7 @@ class RemoteCliSession {
           (json['last_seen_ms'] as num?)?.toInt() ?? 0,
         ),
         online: json['online'] == true,
+        chatSessionId: json['chat_session_id'] as String?,
       );
 }
 
