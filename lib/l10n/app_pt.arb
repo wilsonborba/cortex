@@ -709,6 +709,9 @@
   "remoteTurnRunning": "Em andamento",
   "remoteTurnComplete": "Concluído",
   "remoteTurnIncomplete": "O fluxo do CLI terminou antes de informar um resultado.",
+  "remoteTurnNotActive": "O CLI não está mais executando este turno. O resultado final não está disponível.",
+  "remoteCancelStatusUnknown": "Não foi possível confirmar o cancelamento. Tente cancelar novamente.",
+  "remoteTurnStatusUnknown": "Status desconhecido",
   "remoteTurnFailed": "O CLI não conseguiu concluir esta execução.",
   "remoteTurnProgressNotice": "Aviso {number}",
   "@remoteTurnProgressNotice": { "placeholders": { "number": { "type": "int" } } },
@@ -742,5 +745,15 @@
         "type": "String"
       }
     }
-  }
+  },
+  "voiceStart": "Ditar uma mensagem",
+  "voiceStop": "Parar gravação",
+  "voiceCancel": "Cancelar entrada de voz",
+  "voiceRecording": "Gravando",
+  "voiceTranscribing": "Transcrevendo",
+  "voicePermission": "Permita o acesso ao microfone para gravar sua voz.",
+  "voiceSettings": "Permita o acesso ao microfone nas configurações do Android.",
+  "voiceCaptureFailed": "Não foi possível gravar o áudio. Tente novamente.",
+  "voiceTranscriptionFailed": "Não foi possível transcrever esta gravação. Tente novamente ou grave outro áudio.",
+  "voiceTranscriptReady": "Voz adicionada ao rascunho. Revise antes de enviar."
 }
