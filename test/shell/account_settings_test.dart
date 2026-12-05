@@ -167,6 +167,8 @@ void main() {
       expect(find.byKey(const Key('account-email')), findsOneWidget);
       expect(find.byKey(const Key('theme-switch')), findsOneWidget);
       expect(find.byKey(const Key('language-switch')), findsOneWidget);
+      expect(find.byKey(const Key('menu-terms-of-service')), findsOneWidget);
+      expect(find.byKey(const Key('menu-privacy-policy')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
