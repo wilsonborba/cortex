@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/utils/file_picker.dart';
 import '../../../../dal/remote/cortex_api.dart';
 import '../../../../domain/services/chat_controller.dart';
+import '../../../../domain/services/chat_list_controller.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../shell/details_panel.dart';
 import '../../theme/tokens.dart';
@@ -27,6 +28,7 @@ class ChatScreen extends StatefulWidget {
     this.sessionId,
     this.temporary = false,
     this.controller,
+    this.chats,
     this.picker,
     this.now,
   });
@@ -38,6 +40,9 @@ class ChatScreen extends StatefulWidget {
 
   /// Injected in tests.
   final ChatController? controller;
+
+  /// Shared sidebar controller for keeping an open chat synchronized.
+  final ChatListController? chats;
 
   /// File picker; the browser dialog by default.
   final Future<List<PickedFile>> Function()? picker;
@@ -69,6 +74,7 @@ class _ChatScreenState extends State<ChatScreen> {
   void initState() {
     super.initState();
     chat.addListener(_changed);
+    widget.chats?.addListener(_sharedChatChanged);
     _scroll.addListener(_onScroll);
     chat.open();
   }
@@ -76,6 +82,7 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void dispose() {
     chat.removeListener(_changed);
+    widget.chats?.removeListener(_sharedChatChanged);
     if (widget.controller == null) chat.dispose();
     _scroll.dispose();
     _title.dispose();
@@ -133,6 +140,19 @@ class _ChatScreenState extends State<ChatScreen> {
     setState(() {});
   }
 
+  void _sharedChatChanged() {
+    final id = chat.sessionId;
+    if (id == null) return;
+    final summary = widget.chats?.chats
+        .where((item) => '${item['session_id']}' == id)
+        .firstOrNull;
+    if (summary == null) return;
+    final current = chat.chat;
+    if (summary.entries.any((entry) => current?[entry.key] != entry.value)) {
+      chat.applyChatSummary(summary);
+    }
+  }
+
   void _jump() {
     if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
   }
@@ -170,7 +190,10 @@ class _ChatScreenState extends State<ChatScreen> {
     final value = _title.text.trim();
     setState(() => _editing = false);
     if (value.isEmpty || value == '${chat.chat?['title'] ?? ''}') return;
-    await runApiAction(context, () => chat.rename(value));
+    await runApiAction(context, () async {
+      final changed = await chat.rename(value);
+      widget.chats?.applyChatMutation(changed);
+    });
   }
 
   Future<void> _delete() async {
@@ -186,6 +209,10 @@ class _ChatScreenState extends State<ChatScreen> {
       if (!mounted) return;
       await runApiAction(context, () async {
         await chat.delete();
+        final session = chat.sessionId;
+        if (session != null) {
+          widget.chats?.removeDeletedChat(session);
+        }
         if (mounted) GoRouter.maybeOf(context)?.go('/v1/chats');
       });
     }
