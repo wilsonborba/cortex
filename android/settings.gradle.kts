@@ -23,4 +23,39 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.2.20" apply false
 }
 
+// Flutter's `--no-pub` skips generation of this file. The Flutter Gradle
+// plugin otherwise treats an absent file as an empty plugin list and can
+// produce an APK whose platform channels fail only at runtime.
+val flutterPluginMetadataFile = file("../.flutter-plugins-dependencies")
+check(flutterPluginMetadataFile.isFile) {
+    "Flutter plugin metadata is missing. Run `flutter pub get --offline --enforce-lockfile` before building Android."
+}
+val flutterPluginMetadata = groovy.json.JsonSlurper()
+    .parseText(flutterPluginMetadataFile.readText()) as? Map<*, *>
+val androidPluginNames = (((flutterPluginMetadata?.get("plugins") as? Map<*, *>)
+    ?.get("android") as? List<*>) ?: emptyList<Any>())
+    .mapNotNull { (it as? Map<*, *>)?.get("name") as? String }
+    .toSet()
+val requiredAndroidPlugins = setOf("flutter_secure_storage", "url_launcher_android")
+val missingAndroidPlugins = requiredAndroidPlugins - androidPluginNames
+check(missingAndroidPlugins.isEmpty()) {
+    "Flutter Android plugin metadata is incomplete: ${missingAndroidPlugins.sorted().joinToString()}. Run `flutter pub get --offline --enforce-lockfile` before building Android."
+}
+val generatedPluginRegistrantFile = file(
+    "app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java",
+)
+check(generatedPluginRegistrantFile.isFile) {
+    "Flutter Android plugin registrant is missing. Run `flutter pub get --offline --enforce-lockfile` before building Android."
+}
+val generatedPluginRegistrant = generatedPluginRegistrantFile.readText()
+val requiredRegistrations = setOf(
+    "com.it_nomads.fluttersecurestorage.FlutterSecureStoragePlugin",
+    "io.flutter.plugins.urllauncher.UrlLauncherPlugin",
+    "com.mr.flutter.plugin.filepicker.FilePickerPlugin",
+)
+val missingRegistrations = requiredRegistrations.filterNot(generatedPluginRegistrant::contains)
+check(missingRegistrations.isEmpty()) {
+    "Flutter Android plugin registrant is incomplete: ${missingRegistrations.sorted().joinToString()}. Run `flutter pub get --offline --enforce-lockfile` before building Android."
+}
+
 include(":app")
