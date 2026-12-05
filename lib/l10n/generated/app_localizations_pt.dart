@@ -539,6 +539,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get attach => 'Anexar arquivos';
 
   @override
+  String get attachmentPickerError =>
+      'Não foi possível abrir o seletor de arquivos. Tente novamente.';
+
+  @override
   String get webLabel => 'Web';
 
   @override
