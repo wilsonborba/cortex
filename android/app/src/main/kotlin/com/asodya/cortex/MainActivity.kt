@@ -6,8 +6,21 @@ import io.flutter.plugin.common.MethodChannel
 import java.util.Locale
 
 class MainActivity : FlutterActivity() {
+    private var voice: NativeVoiceRecorder? = null
+
+    override fun onResume() { super.onResume(); voice?.setForeground(true) }
+    override fun onPause() { voice?.setForeground(false); super.onPause() }
+    override fun onDestroy() { voice?.dispose(); voice = null; super.onDestroy() }
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (voice?.permissionResult(requestCode, grantResults) != true) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        voice?.dispose()
+        voice = NativeVoiceRecorder(this, flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.asodya.cortex/native")
             .setMethodCallHandler { call, result ->
                 if (call.method == "localizedCountryName") {

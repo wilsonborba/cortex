@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/utils/file_picker.dart';
 import '../../../../domain/models/output.dart';
+import '../../../../domain/models/voice.dart';
 import '../../../../domain/services/chat_controller.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../handlers/api_action.dart';
@@ -10,11 +11,18 @@ import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/common/surfaces.dart';
+import '../../widgets/voice_input.dart';
 import '../../widgets/common/progress.dart';
 
 class Composer extends StatefulWidget {
-  const Composer({super.key, required this.chat, this.picker = pickFiles});
+  const Composer({
+    super.key,
+    required this.chat,
+    this.picker = pickFiles,
+    this.voiceRecorder,
+  });
   final ChatController chat;
+  final VoiceRecorder? voiceRecorder;
   final Future<List<PickedFile>> Function() picker;
   @override
   State<Composer> createState() => ComposerState();
@@ -25,6 +33,7 @@ class ComposerState extends State<Composer> {
   final _topic = TextEditingController();
   final _focus = FocusNode();
   final _optionsFocus = FocusNode();
+  bool _voiceBusy = false;
   String? _pendingText;
   String? _pickerError;
   OutputView? _pendingOutput;
@@ -57,6 +66,7 @@ class ComposerState extends State<Composer> {
       _pendingOutput = null;
       _pendingText = null;
       _pickerError = null;
+      _voiceBusy = false;
     }
   }
 
@@ -98,6 +108,7 @@ class ComposerState extends State<Composer> {
         (value.isEmpty && chat.files.isEmpty) ||
         chat.overLimit(raw) ||
         chat.running != null ||
+        _voiceBusy ||
         chat.hasUnreadyFiles) {
       return;
     }
@@ -510,7 +521,7 @@ class ComposerState extends State<Composer> {
         style: style,
         onPressed: running
             ? () => runApiAction(context, widget.chat.stop)
-            : reason == null
+            : reason == null && !_voiceBusy
             ? _send
             : null,
         child: Icon(
@@ -706,13 +717,39 @@ class ComposerState extends State<Composer> {
                                     AppIcons.attach,
                                     size: IconSizes.action,
                                   ),
-                                  onPressed: running || !canAttachImages
+                                  onPressed:
+                                      running || _voiceBusy || !canAttachImages
                                       ? null
                                       : _attach,
                                 ),
+                                VoiceInput(
+                                  key: ObjectKey(chat),
+                                  recorder: widget.voiceRecorder,
+                                  enabled: !running,
+                                  onBusyChanged: (busy) =>
+                                      setState(() => _voiceBusy = busy),
+                                  transcribe: chat.api.transcribeVoice,
+                                  onText: (recognized) {
+                                    final draft = text.text;
+                                    text.value = TextEditingValue(
+                                      text: draft.isEmpty
+                                          ? recognized
+                                          : '$draft $recognized',
+                                      selection: TextSelection.collapsed(
+                                        offset: draft.isEmpty
+                                            ? recognized.length
+                                            : draft.length +
+                                                  1 +
+                                                  recognized.length,
+                                      ),
+                                    );
+                                  },
+                                ),
                                 const SizedBox(width: Space.s4),
                                 Expanded(
-                                  child: compact
+                                  child: _voiceBusy
+                                      ? const SizedBox.shrink()
+                                      : compact
                                       ? Align(
                                           alignment: Alignment.centerLeft,
                                           child: _options(l),
