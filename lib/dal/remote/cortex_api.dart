@@ -17,13 +17,18 @@ import 'stream_client.dart';
 class CortexApi {
   static const maxFileContentBytes = 5 * 1024 * 1024;
   static const maxFileErrorResponseBytes = 64 * 1024;
-  CortexApi({String? baseUrl, http.Client? client, http.Client? streamClient})
-    : base = baseUrl ?? AppSettings.cortexApiBaseUrl,
-      _client = client ?? createCredentialsClient(),
-      _stream = streamClient ?? client ?? createStreamClient();
+  CortexApi({
+    String? baseUrl,
+    http.Client? client,
+    http.Client? streamClient,
+    this.onMissingSession,
+  }) : base = baseUrl ?? AppSettings.cortexApiBaseUrl,
+       _client = client ?? createCredentialsClient(),
+       _stream = streamClient ?? client ?? createStreamClient();
   final String base;
   final http.Client _client;
   final http.Client _stream;
+  Future<void> Function()? onMissingSession;
   static const appId = AppSettings.appIdentifier;
 
   Map<String, String> _headers({bool json = true}) {
@@ -48,7 +53,7 @@ class CortexApi {
       throw ApiError(
         r.statusCode,
         (data['error_number'] as num?)?.toInt(),
-        '${body['message'] ?? r.reasonPhrase}',
+        '${body['message'] ?? body['detail'] ?? r.reasonPhrase}',
         fieldErrors: {
           for (final error in data['errors'] as List? ?? const [])
             if (error is Map)
@@ -62,8 +67,34 @@ class CortexApi {
   Future<Map<String, dynamic>> _get(
     String path, [
     Map<String, String>? q,
-  ]) async =>
-      _body(await _client.get(_uri(path, q), headers: _headers(json: false)));
+  ]) async => _checkedBody(
+    await _client.get(_uri(path, q), headers: _headers(json: false)),
+  );
+
+  Future<Map<String, dynamic>> _checkedBody(http.Response response) async {
+    try {
+      return _body(response);
+    } on ApiError {
+      if (_isMissingSessionRejection(response)) {
+        await onMissingSession?.call();
+      }
+      rethrow;
+    }
+  }
+
+  bool _isMissingSessionRejection(http.Response response) {
+    if (response.statusCode != 403) return false;
+    try {
+      final body = jsonDecode(utf8.decode(response.bodyBytes));
+      if (body is! Map) return false;
+      final detail = body['detail'] ?? body['message'];
+      return detail is String &&
+          detail.trim() == 'Missing Authentications Parameters...';
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<Map<String, dynamic>> _send(
     String method,
     String path,
@@ -73,7 +104,9 @@ class CortexApi {
     final request = http.Request(method, _uri(path, q))
       ..headers.addAll(_headers());
     if (body != null) request.body = jsonEncode(body);
-    return _body(await http.Response.fromStream(await _client.send(request)));
+    return _checkedBody(
+      await http.Response.fromStream(await _client.send(request)),
+    );
   }
 
   Future<AnswerInspectionData> answerInspection(
@@ -277,9 +310,9 @@ class CortexApi {
       );
     if (temporary) request.fields['temporary'] = 'true';
     final data =
-        (_body(
+        ((await _checkedBody(
               await http.Response.fromStream(await _client.send(request)),
-            )['data']
+            ))['data']
             as Map?) ??
         const {};
     return UploadResult(
@@ -325,7 +358,7 @@ class CortexApi {
           'File error response is too large to preview.',
         );
       }
-      _body(errorResponse);
+      await _checkedBody(errorResponse);
     }
     final declaredLength = response.contentLength;
     if (declaredLength != null && declaredLength > maxBytes) {
@@ -423,7 +456,7 @@ class CortexApi {
     if (body != null) request.body = jsonEncode(body);
     final response = await _stream.send(request);
     if (response.statusCode >= 400) {
-      _body(await http.Response.fromStream(response));
+      await _checkedBody(await http.Response.fromStream(response));
     }
     var buffer = '';
     await for (final chunk in response.stream.transform(utf8.decoder)) {

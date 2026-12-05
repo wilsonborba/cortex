@@ -23,6 +23,7 @@ class RemoteCliApi implements RemoteCliGateway {
     http.Client? client,
     http.Client? streamClient,
     CortexApi? filesApi,
+    this.onMissingSession,
   }) : base = baseUrl ?? AppSettings.cortexApiBaseUrl,
        _client = client ?? createCredentialsClient(),
        _stream = streamClient ?? client ?? createStreamClient(),
@@ -32,6 +33,7 @@ class RemoteCliApi implements RemoteCliGateway {
   final http.Client _client;
   final http.Client _stream;
   final CortexApi _filesApi;
+  Future<void> Function()? onMissingSession;
 
   Uri _uri(String path, [Map<String, String>? query]) =>
       Uri.parse('$base$path').replace(queryParameters: query);
@@ -55,17 +57,41 @@ class RemoteCliApi implements RemoteCliGateway {
       final data = (body['data'] as Map?) ?? const {};
       throw RemoteCliFailure(
         response.statusCode,
-        '${body['message'] ?? response.reasonPhrase ?? 'Remote session request failed'}',
+        '${body['message'] ?? body['detail'] ?? response.reasonPhrase ?? 'Remote session request failed'}',
         number: (data['error_number'] as num?)?.toInt(),
       );
     }
     return body;
   }
 
+  Future<Map<String, dynamic>> _checkedDecode(http.Response response) async {
+    try {
+      return _decode(response);
+    } on RemoteCliFailure {
+      if (_isMissingSessionRejection(response)) {
+        await onMissingSession?.call();
+      }
+      rethrow;
+    }
+  }
+
+  bool _isMissingSessionRejection(http.Response response) {
+    if (response.statusCode != 403) return false;
+    try {
+      final body = jsonDecode(utf8.decode(response.bodyBytes));
+      if (body is! Map) return false;
+      final detail = body['detail'] ?? body['message'];
+      return detail is String &&
+          detail.trim() == 'Missing Authentications Parameters...';
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<Map<String, dynamic>> _get(
     String path, [
     Map<String, String>? query,
-  ]) async => _decode(
+  ]) async => _checkedDecode(
     await _client
         .get(_uri(path, query), headers: _headers(json: false))
         .timeout(requestTimeout),
@@ -79,7 +105,7 @@ class RemoteCliApi implements RemoteCliGateway {
     final response = await _client
         .post(_uri(path, query), headers: _headers(), body: jsonEncode(body))
         .timeout(requestTimeout);
-    return _decode(response);
+    return _checkedDecode(response);
   }
 
   String _sessionPath(String sessionId) =>
@@ -103,7 +129,9 @@ class RemoteCliApi implements RemoteCliGateway {
     request.headers['Accept'] = 'text/event-stream';
     final response = await _stream.send(request).timeout(requestTimeout);
     if (response.statusCode >= 400) {
-      _decode(await http.Response.fromStream(response).timeout(requestTimeout));
+      await _checkedDecode(
+        await http.Response.fromStream(response).timeout(requestTimeout),
+      );
     }
     String? id;
     final data = StringBuffer();

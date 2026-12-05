@@ -1,7 +1,20 @@
 # Changelog
 
 
-## Unreleased
+## v2.4.1 - 2026-12-05
+
+
+### Chores
+
+- Synchronize Cortex 2.4.0 release metadata
+
+
+### Features
+
+- Add legal acceptance and stale session recovery
+
+
+## v2.4.0 - 2026-12-05
 
 
 ### Bug Fixes
@@ -63,6 +76,8 @@
 
 ### Chores
 
+- Merge v2.3.2 back to development
+
 - Merge v2.3.2 back to feature/main
 
 - Forward align with accepted feature/main 965078f
@@ -70,6 +85,14 @@
 - Pin exact locked versions for crypto 3.0.7 and flutter_secure_storage 10.3.4 (#85)
 
 - Include exact native session dependency pins (#85)
+
+- Integrate reviewed Cortex 2.4.0 delivery
+
+- Prepare Cortex 2.4.0 changelog
+
+- Prepare Cortex 2.4.0 stable release
+
+- Release Cortex v2.4.0
 
 
 ### Documentation
@@ -85,6 +108,8 @@
 - Record reviewed history metadata recovery
 
 - Record reviewed native entry and branding (#85)
+
+- Record reviewed remote conversation (#86)
 
 
 ### Features
@@ -118,6 +143,8 @@
 - Isolate remote CLI turns and preview images
 
 - Reshape session conversation and composer
+
+- Prepare Cortex v2.4.0 web and Android delivery
 
 
 ### Tests
@@ -159,6 +186,7 @@
 ### style
 
 - Format dart files in native session and auth (#85)
+
 
 ## v2.3.2 - 2026-11-16
 
@@ -786,3 +814,5 @@ only), full test suite (35 tests) passes.
 - Feature/6-chat-features into feature/main
 
 - Feature/7-resilience-features into feature/main
+
+
