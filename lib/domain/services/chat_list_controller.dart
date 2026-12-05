@@ -55,6 +55,9 @@ class ChatListController extends ChangeNotifier {
         'is_pinned': chat['is_pinned'] != true,
       }),
     );
+    // Pinning changes the API-defined list order. Keep the successful PATCH
+    // visible immediately, then restore the server's authoritative order.
+    await refresh();
   }
 
   /// Apply an authoritative PATCH response while retaining client-only fields
