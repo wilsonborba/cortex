@@ -1,15 +1,20 @@
-import '../../handlers/process_messages.dart';
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:reports_view/reports_view.dart' as reports;
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../domain/models/telemetry.dart';
+import '../../../../domain/models/usage_stats_metric.dart';
 import '../../../../domain/services/usage_controller.dart';
+import '../../../../dal/remote/reports_template_catalog_api.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../handlers/process_messages.dart';
+import '../../theme/app_icons.dart';
 import '../../theme/tokens.dart';
-import '../../widgets/common/buttons.dart';
+import '../../widgets/common/page_controls.dart';
 import '../../widgets/common/states.dart';
 import '../../widgets/common/surfaces.dart';
+import 'reports_stats_adapter.dart';
 
 String viewTitle(AppLocalizations l, UsageView view) => switch (view) {
   UsageView.usage => l.usage,
@@ -30,16 +35,21 @@ String seconds(AppLocalizations l, num value) =>
     l.usageSeconds(number(l, value));
 
 class UsageScreen extends StatefulWidget {
-  const UsageScreen({super.key, required this.controller, required this.view});
+  const UsageScreen({
+    super.key,
+    required this.controller,
+    required this.view,
+    this.reportsTemplates,
+  });
   final UsageController controller;
   final UsageView view;
+  final ReportsTemplateCatalog? reportsTemplates;
   @override
   State<UsageScreen> createState() => _UsageScreenState();
 }
 
 class _UsageScreenState extends State<UsageScreen> {
   UsageController get usage => widget.controller;
-  bool retryMore = false;
   @override
   void initState() {
     super.initState();
@@ -55,7 +65,6 @@ class _UsageScreenState extends State<UsageScreen> {
 
   void schedule() => WidgetsBinding.instance.addPostFrameCallback((_) {
     if (mounted) {
-      retryMore = false;
       usage.load(widget.view);
     }
   });
@@ -117,7 +126,7 @@ class _UsageScreenState extends State<UsageScreen> {
             child: ErrorState(
               message: apiFailure(l, error),
               retryLabel: l.retry,
-              onRetry: () => usage.load(widget.view, more: retryMore),
+              onRetry: usage.retryCurrent,
             ),
           ),
         if (loading)
@@ -132,15 +141,18 @@ class _UsageScreenState extends State<UsageScreen> {
               child: switch (widget.view) {
                 UsageView.usage => UsageSummary(data: usage.usage!),
                 UsageView.timing => TimingTable(rows: usage.timing!),
-                UsageView.stats => StatsChart(rows: usage.stats!),
+                UsageView.stats => StatsChart(
+                  rows: usage.stats!,
+                  catalog: widget.reportsTemplates,
+                ),
                 UsageView.events => EventsTable(
                   rows: usage.events!,
-                  hasMore: usage.hasMore,
+                  canPrevious: usage.canGoPrevious,
+                  canNext: usage.canGoNext,
+                  page: usage.eventPageNumber,
                   loading: loading,
-                  more: () {
-                    retryMore = true;
-                    usage.load(UsageView.events, more: true);
-                  },
+                  previous: usage.loadPreviousEventsPage,
+                  next: usage.loadNextEventsPage,
                 ),
               },
             ),
@@ -500,64 +512,87 @@ class TimingTable extends StatelessWidget {
   }
 }
 
-const metrics = [
-  'total_runs',
-  'avg_latency_ms',
-  'avg_input_tokens',
-  'avg_output_tokens',
-  'avg_total_tokens',
-  'success_rate',
-];
-String metricTitle(AppLocalizations l, String metric) => switch (metric) {
-  'total_runs' => l.usageRuns,
-  'avg_latency_ms' => l.usageAverageTime,
-  'avg_input_tokens' => l.usageAverageInput,
-  'avg_output_tokens' => l.usageAverageOutput,
-  'avg_total_tokens' => l.usageAverageTotal,
-  _ => l.usageSuccessRate,
-};
-num metricValue(GroupStats row, String metric) {
-  final value = row.values[metric] ?? 0;
-  return metric == 'avg_latency_ms'
-      ? value / 1000
-      : metric == 'success_rate'
-      ? value * 100
-      : value;
-}
+String metricTitle(AppLocalizations l, UsageStatsMetric metric) =>
+    switch (metric) {
+      UsageStatsMetric.totalRuns => l.usageRuns,
+      UsageStatsMetric.averageLatency => l.usageAverageTime,
+      UsageStatsMetric.averageInputTokens => l.usageAverageInput,
+      UsageStatsMetric.averageOutputTokens => l.usageAverageOutput,
+      UsageStatsMetric.averageTotalTokens => l.usageAverageTotal,
+      UsageStatsMetric.successRate => l.usageSuccessRate,
+    };
 
-String metricText(AppLocalizations l, GroupStats row, String metric) {
-  final value = metricValue(row, metric);
-  return metric == 'avg_latency_ms'
-      ? seconds(l, value)
-      : metric == 'success_rate'
-      ? NumberFormat.percentPattern(l.localeName).format(value / 100)
-      : number(l, value);
+String metricText(AppLocalizations l, GroupStats row, UsageStatsMetric metric) {
+  final value = metric.valueFor(row);
+  if (value == null) return l.notAvailableYet;
+  return switch (metric) {
+    UsageStatsMetric.averageLatency => seconds(l, value),
+    UsageStatsMetric.successRate => NumberFormat.percentPattern(
+      l.localeName,
+    ).format(value / 100),
+    _ => number(l, value),
+  };
 }
 
 class StatsChart extends StatefulWidget {
-  const StatsChart({super.key, required this.rows});
+  const StatsChart({super.key, required this.rows, this.catalog});
   final List<GroupStats> rows;
+  final ReportsTemplateCatalog? catalog;
   @override
   State<StatsChart> createState() => _StatsChartState();
 }
 
 class _StatsChartState extends State<StatsChart> {
-  String metric = metrics.first;
+  UsageStatsMetric metric = UsageStatsMetric.values.first;
+  String? _language;
+  Future<reports.VisualTemplate>? _template;
+
+  ReportsTemplateCatalog get _catalog =>
+      widget.catalog ?? const ReportsTemplateCatalogApi();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final language = AppLocalizations.of(context).localeName;
+    if (_language != language) {
+      _language = language;
+      _template = null;
+    }
+  }
+
+  Future<reports.VisualTemplate> _requestTemplate() =>
+      _catalog.groupedBar(language: _language ?? 'en');
+
+  void _loadTemplate() {
+    setState(() {
+      _template = null;
+    });
+  }
+
+  @override
+  void didUpdateWidget(StatsChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.rows.isNotEmpty &&
+        (oldWidget.catalog != widget.catalog || oldWidget.rows.isEmpty)) {
+      _template = null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final p = Palette.from(context);
     if (widget.rows.isEmpty) return EmptyState(title: l.usageEmpty);
+    final template = _template ??= _requestTemplate();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DropdownButtonFormField<String>(
+        DropdownButtonFormField<UsageStatsMetric>(
           key: const Key('stats-metric'),
           initialValue: metric,
           isExpanded: true,
           decoration: InputDecoration(labelText: l.usageMetric),
           items: [
-            for (final item in metrics)
+            for (final item in UsageStatsMetric.values)
               DropdownMenuItem(
                 value: item,
                 child: Text(
@@ -566,192 +601,229 @@ class _StatsChartState extends State<StatsChart> {
                 ),
               ),
           ],
-          onChanged: (value) => setState(() => metric = value!),
+          onChanged: (value) {
+            if (value != null) setState(() => metric = value);
+          },
         ),
         const SizedBox(height: Space.s16),
-        // One series at a time keeps this chart monochrome (Asodya chart
-        // rules). The frame is a Fluent card (#67). The table rows are also
-        // available to screen readers and at large text sizes.
-        AppCard(
-          key: const Key('stats-card'),
-          padding: const EdgeInsets.all(Space.s16),
-          child: ExcludeSemantics(
-            child: SizedBox(
-              height: 240,
-              child: BarChart(
-                BarChartData(
-                  minY: 0,
-                  gridData: FlGridData(
-                    show: true,
-                    drawVerticalLine: false,
-                    getDrawingHorizontalLine: (_) =>
-                        FlLine(color: p.divider, strokeWidth: Strokes.thin),
-                  ),
-                  borderData: FlBorderData(show: false),
-                  titlesData: FlTitlesData(
-                    leftTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                    rightTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                    topTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                    bottomTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 24,
-                        getTitlesWidget: (value, meta) => Text(
-                          '${value.toInt() + 1}',
-                          style: TextStyles.caption1.copyWith(color: p.muted),
-                        ),
-                      ),
-                    ),
-                  ),
-                  barTouchData: BarTouchData(
-                    touchTooltipData: BarTouchTooltipData(
-                      getTooltipColor: (_) =>
-                          Theme.of(context).brightness == Brightness.dark
-                          ? p.raised
-                          : p.background,
-                      tooltipBorderRadius: BorderRadius.circular(Radii.control),
-                      tooltipPadding: const EdgeInsets.fromLTRB(
-                        Space.s10 + Strokes.thin,
-                        Space.s4,
-                        Space.s10 + Strokes.thin,
-                        Space.s6,
-                      ),
-                      getTooltipItem: (group, _, rod, _) => BarTooltipItem(
-                        metricText(l, widget.rows[group.x], metric),
-                        TextStyles.caption1.copyWith(color: p.text),
-                      ),
-                    ),
-                  ),
-                  barGroups: [
-                    for (var i = 0; i < widget.rows.length; i++)
-                      BarChartGroupData(
-                        x: i,
-                        barRods: [
-                          BarChartRodData(
-                            toY: metricValue(widget.rows[i], metric).toDouble(),
-                            color: p.text,
-                            width: 24,
-                            borderRadius: BorderRadius.zero,
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : MotionDurations.fast,
-              ),
-            ),
+        FutureBuilder<reports.VisualTemplate>(
+          future: template,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const SkeletonBox(height: 280);
+            }
+            if (snapshot.hasError) {
+              return ErrorState(
+                message: l.notAvailableYet,
+                retryLabel: l.retry,
+                onRetry: _loadTemplate,
+              );
+            }
+            final template = snapshot.data;
+            if (template == null) return const SkeletonBox(height: 280);
+            return _buildTemplate(context, l, template);
+          },
+        ),
+        const SizedBox(height: Space.s8),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: () => launchUrl(Uri.parse('https://reports.asodya.com')),
+            icon: const Icon(AppIcons.externalLink),
+            label: const Text('reports.asodya.com'),
           ),
-        ),
-        const SizedBox(height: Space.s16),
-        FluentTable(
-          columns: [
-            const TableColumnSpec('#', numeric: true, width: 48),
-            TableColumnSpec(l.usageKindColumn, width: 260),
-            TableColumnSpec(metricTitle(l, metric), numeric: true, width: 160),
-          ],
-          rows: [
-            for (var i = 0; i < widget.rows.length; i++)
-              [
-                Text('${i + 1}'),
-                Text(kindTitle(l, widget.rows[i].kind)),
-                Text(
-                  metricText(l, widget.rows[i], metric),
-                  key: Key('stats-value-$i'),
-                ),
-              ],
-          ],
         ),
       ],
     );
   }
+
+  Widget _buildTemplate(
+    BuildContext context,
+    AppLocalizations localizations,
+    reports.VisualTemplate template,
+  ) {
+    if (!ReportsStatsAdapter.hasCompleteValues(widget.rows, metric)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(localizations.notAvailableYet),
+          const SizedBox(height: Space.s12),
+          _unknownValuesTable(localizations),
+        ],
+      );
+    }
+    final page = ReportsStatsAdapter.page(
+      rows: widget.rows,
+      metric: metric,
+      template: template,
+      categoryLabel: localizations.usageKindColumn,
+      metricLabel: metricTitle(localizations, metric),
+      kindLabel: (kind) => kindTitle(localizations, kind),
+    );
+    final palette = ReportsStatsAdapter.palette(Palette.from(context));
+    final currentTheme = Theme.of(context);
+    final extensions = currentTheme.extensions.values
+        .where((extension) => extension is! reports.ReportPalette)
+        .toList(growable: true);
+    extensions.add(palette);
+    final visualBinding = page.visual!;
+    final validation = reports.TemplateValidator.validate(
+      template,
+      visualBinding,
+      page.descriptor,
+    );
+    if (!validation.isValid) {
+      return reports.ChartFrame(
+        page: page,
+        mode: reports.ChartFrameMode.card,
+        state: reports.ChartFrameState.error,
+        errorMessage: validation.error,
+        title: metricTitle(localizations, metric),
+        subtitle: ReportsStatsAdapter.valueRange(
+          widget.rows,
+          metric,
+          localizations.localeName,
+        ),
+        showAxisTitles: true,
+        axisDimensionName: 'kind',
+        axisMeasureName: 'value',
+        child: const SizedBox.shrink(),
+      );
+    }
+    final dimension = page.descriptor.field('kind')!;
+    final measure = page.descriptor.field('value')!;
+    return KeyedSubtree(
+      key: const Key('stats-card'),
+      child: Theme(
+        data: currentTheme.copyWith(extensions: extensions),
+        child: reports.ChartFrame(
+          page: page,
+          title: metricTitle(localizations, metric),
+          subtitle: ReportsStatsAdapter.valueRange(
+            widget.rows,
+            metric,
+            localizations.localeName,
+          ),
+          mode: reports.ChartFrameMode.card,
+          axisDimensionName: dimension.name,
+          axisMeasureName: measure.name,
+          showAxisTitles: true,
+          child: reports.VerticalBarChart(
+            page: page,
+            x: dimension,
+            measure: measure,
+            height: 260,
+            color: palette.seriesAt(0),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _unknownValuesTable(AppLocalizations localizations) => FluentTable(
+    rows: [
+      for (var index = 0; index < widget.rows.length; index++)
+        [
+          Text(kindTitle(localizations, widget.rows[index].kind)),
+          Text(
+            metricText(localizations, widget.rows[index], metric),
+            key: Key('stats-value-$index'),
+          ),
+        ],
+    ],
+    columns: [
+      TableColumnSpec(localizations.usageKindColumn, width: 260),
+      TableColumnSpec(
+        metricTitle(localizations, metric),
+        numeric: true,
+        width: 160,
+      ),
+    ],
+  );
 }
 
 class EventsTable extends StatelessWidget {
   const EventsTable({
     super.key,
     required this.rows,
-    required this.hasMore,
+    required this.canPrevious,
+    required this.canNext,
+    required this.page,
     required this.loading,
-    required this.more,
+    required this.previous,
+    required this.next,
   });
   final List<CallEvent> rows;
-  final bool hasMore, loading;
-  final VoidCallback more;
+  final bool canPrevious, canNext, loading;
+  final int page;
+  final VoidCallback previous, next;
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    if (rows.isEmpty) return EmptyState(title: l.usageEmpty);
     final admin = rows.any((row) => row.user != null);
     String time(DateTime value) =>
         DateFormat.yMMMd(l.localeName).add_Hms().format(value.toLocal());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        FluentTable(
-          key: const Key('events-table'),
-          columns: [
-            TableColumnSpec(l.usageRequest, width: 200),
-            TableColumnSpec(l.usageOutput, width: 200),
-            if (admin) TableColumnSpec(l.usageUser, width: 140),
-            TableColumnSpec(l.usageModel, width: 180),
-            TableColumnSpec(l.usageRole, width: 110),
-            TableColumnSpec(l.usageInputTokens, numeric: true, width: 120),
-            TableColumnSpec(l.usageOutputTokens, numeric: true, width: 120),
-            TableColumnSpec(l.usageTotalTokens, numeric: true, width: 120),
-            TableColumnSpec(l.usageStarted, width: 190),
-            TableColumnSpec(l.usageFinished, width: 190),
-          ],
-          rows: [
-            for (final row in rows)
-              [
-                SelectableText(
-                  row.cursor,
-                  maxLines: 1,
-                  style: TextStyles.code.copyWith(
-                    color: Palette.from(context).text,
+        if (rows.isEmpty)
+          EmptyState(title: l.usageEmpty)
+        else
+          FluentTable(
+            key: const Key('events-table'),
+            columns: [
+              TableColumnSpec(l.usageRequest, width: 200),
+              TableColumnSpec(l.usageOutput, width: 200),
+              if (admin) TableColumnSpec(l.usageUser, width: 140),
+              TableColumnSpec(l.usageModel, width: 180),
+              TableColumnSpec(l.usageRole, width: 110),
+              TableColumnSpec(l.usageInputTokens, numeric: true, width: 120),
+              TableColumnSpec(l.usageOutputTokens, numeric: true, width: 120),
+              TableColumnSpec(l.usageTotalTokens, numeric: true, width: 120),
+              TableColumnSpec(l.usageStarted, width: 190),
+              TableColumnSpec(l.usageFinished, width: 190),
+            ],
+            rows: [
+              for (final row in rows)
+                [
+                  SelectableText(
+                    row.cursor,
+                    maxLines: 1,
+                    style: TextStyles.code.copyWith(
+                      color: Palette.from(context).text,
+                    ),
                   ),
-                ),
-                SelectableText(
-                  row.output,
-                  maxLines: 1,
-                  style: TextStyles.code.copyWith(
-                    color: Palette.from(context).text,
+                  SelectableText(
+                    row.output,
+                    maxLines: 1,
+                    style: TextStyles.code.copyWith(
+                      color: Palette.from(context).text,
+                    ),
                   ),
-                ),
-                if (admin)
-                  Text(
-                    row.user?.isNotEmpty == true ? row.user! : l.usageNoUser,
-                  ),
-                Text(row.model, overflow: TextOverflow.ellipsis),
-                Text(row.role),
-                Text(number(l, row.input)),
-                Text(number(l, row.outputTokens)),
-                Text(number(l, row.total)),
-                Text(time(row.started)),
-                Text(time(row.finished)),
-              ],
-          ],
-        ),
-        if (hasMore)
-          Padding(
-            padding: const EdgeInsets.only(top: Space.s16),
-            // "Load more": secondary, centered under the table (#67).
-            child: Center(
-              child: AppButton(
-                key: const Key('events-more'),
-                label: l.loadMore,
-                busy: loading,
-                onPressed: more,
-              ),
-            ),
+                  if (admin)
+                    Text(
+                      row.user?.isNotEmpty == true ? row.user! : l.usageNoUser,
+                    ),
+                  Text(row.model, overflow: TextOverflow.ellipsis),
+                  Text(row.role),
+                  Text(number(l, row.input)),
+                  Text(number(l, row.outputTokens)),
+                  Text(number(l, row.total)),
+                  Text(time(row.started)),
+                  Text(time(row.finished)),
+                ],
+            ],
+          ),
+        if (canPrevious || canNext)
+          PageControls(
+            key: const Key('events-pagination'),
+            keyPrefix: 'events-page',
+            page: page,
+            canPrevious: canPrevious,
+            canNext: canNext,
+            loading: loading,
+            onPrevious: previous,
+            onNext: next,
           ),
       ],
     );

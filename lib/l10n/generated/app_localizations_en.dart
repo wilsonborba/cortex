@@ -171,6 +171,79 @@ class AppLocalizationsEn extends AppLocalizations {
   String get whatTitle => 'What it does';
 
   @override
+  String get cliTitle => 'Cortex CLI';
+
+  @override
+  String get cliIntro =>
+      'Use Cortex from Linux or macOS. Supported targets are x86_64 and ARM64.';
+
+  @override
+  String get cliSourceTitle => 'Build from source';
+
+  @override
+  String get cliSourceDetail =>
+      'Requires Rust 1.91.1 or newer with Cargo. These commands install cortex from its source checkout.';
+
+  @override
+  String get cliLinuxPrerequisite =>
+      'Building from source on Linux also requires the ALSA and D-Bus development libraries and pkg-config. macOS uses Keychain.';
+
+  @override
+  String get cliSignIn =>
+      'Sign in to Asodya in your browser with cortex login.';
+
+  @override
+  String get cliProviderNote =>
+      'Asodya sign-in does not provide external AI provider access. Provider credentials are configured separately.';
+
+  @override
+  String get cliInstallTitle => 'Install with the release installer';
+
+  @override
+  String get cliInstallDetail =>
+      'For Linux and macOS on x86_64 or ARM64. This command installs the latest stable release.';
+
+  @override
+  String get cliReleaseStatus =>
+      'The CLI is available. The installer selects the latest stable release for your platform.';
+
+  @override
+  String get androidInstallTitle => 'Cortex for Android';
+
+  @override
+  String get androidInstallDetail =>
+      'Install Cortex on Android phones and tablets.';
+
+  @override
+  String get androidReleaseStatus =>
+      'The signed Android app is not available for download yet.';
+
+  @override
+  String get androidDownload => 'Download for Android';
+
+  @override
+  String get androidInstallHelp => 'Installation help';
+
+  @override
+  String get androidHelpTitle => 'Install Cortex on Android';
+
+  @override
+  String get androidHelpDetail =>
+      'When the signed app is released, download it only from this Asodya page. Open the downloaded file and follow Android\'s prompts. Keep Google Play Protect on. If Android asks to allow installs from your browser or files app, allow only the trusted app you used to download Cortex.';
+
+  @override
+  String get androidOfficialHelp => 'Android safety and install help';
+
+  @override
+  String get cliCopy => 'Copy commands';
+
+  @override
+  String get cliReadme => 'CLI README';
+
+  @override
+  String get cliReleases => 'Releases';
+
+  @override
   String get whatMemory => 'Chat with memory';
 
   @override
@@ -546,6 +619,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String statsTimingLine(String time, String s) {
+    return '$time · $s s';
+  }
+
+  @override
+  String statsDurationLine(Object s) {
+    return 'Duration: $s s';
+  }
+
+  @override
   String get cancelledLine => 'Stopped';
 
   @override
@@ -914,6 +997,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loadMore => 'Load more';
 
   @override
+  String get pagePrevious => 'Previous';
+
+  @override
+  String get pageNext => 'Next';
+
+  @override
+  String pageNumber(int page) {
+    return 'Page $page';
+  }
+
+  @override
   String get loading => 'Loading';
 
   @override
@@ -1168,6 +1262,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get composerOptions => 'Options';
+
+  @override
+  String get modelPicker => 'Model';
+
+  @override
+  String modelChoice(String name) {
+    return 'Model · $name';
+  }
+
+  @override
+  String modelUnavailableSelection(String id) {
+    return 'Unavailable profile: $id';
+  }
+
+  @override
+  String get modelUnavailableMessage =>
+      'The selected model is unavailable. Choose an available profile to continue.';
+
+  @override
+  String get modelCatalogUnavailable =>
+      'Model profiles could not be loaded. Try again before sending.';
+
+  @override
+  String get modelVisionPrepass =>
+      'Cortex vision summarizes images before this text profile responds.';
+
+  @override
+  String get modelNoVision =>
+      'This profile does not support image attachments.';
 
   @override
   String get composerEmptyReason => 'Write a message before sending.';
@@ -1965,9 +2088,241 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get remoteSessionsTitle => 'Remote sessions';
+
+  @override
+  String get remoteSessionsDescription =>
+      'Control CLI sessions connected to your Asodya account.';
+
+  @override
+  String get remoteRefresh => 'Refresh sessions';
+
+  @override
+  String get remoteNoSessionsTitle => 'No CLI sessions yet';
+
+  @override
+  String get remoteNoSessionsBody =>
+      'Turn on remote control in Cortex CLI to see a session here.';
+
+  @override
+  String get remoteSelectSessionTitle => 'Select a CLI session';
+
+  @override
+  String get remoteSelectSessionBody =>
+      'Choose a session on the left to view progress and send prompts.';
+
+  @override
+  String get remoteOpenSession => 'Open session';
+
+  @override
+  String get remoteOnline => 'Online';
+
+  @override
+  String get remoteOffline => 'Offline';
+
+  @override
+  String remoteLastSeen(String time) {
+    return 'Last seen $time';
+  }
+
+  @override
+  String get remoteBackToSessions => 'All sessions';
+
+  @override
+  String get remoteProgress => 'Progress';
+
+  @override
+  String get remoteAnswer => 'Answer';
+
+  @override
+  String get remoteApprovals => 'Approval requests';
+
+  @override
+  String get remoteApprovalDescription =>
+      'Choose whether the CLI may continue with this action.';
+
+  @override
+  String get remoteApprove => 'Approve';
+
+  @override
+  String get remoteDeny => 'Deny';
+
+  @override
+  String get remoteNoApprovals => 'No pending approvals';
+
+  @override
+  String get remotePromptHint => 'Message this session';
+
+  @override
+  String get remoteSendPrompt => 'Send prompt';
+
+  @override
+  String get remoteAttachImage => 'Attach image';
+
+  @override
+  String remoteRemoveAttachment(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String get remoteCancelTurn => 'Cancel turn';
+
+  @override
+  String get remoteCancelPending =>
+      'Cancellation requested; waiting for CLI status.';
+
+  @override
+  String get remoteCancelled => 'Turn cancelled.';
+
+  @override
+  String get remotePromptSent => 'Prompt sent to the CLI session.';
+
+  @override
+  String get remotePromptQueued => 'Prompt queued. The CLI session is offline.';
+
+  @override
+  String get remoteCommandExpired =>
+      'The command expired before the CLI received it.';
+
+  @override
+  String get remoteReconnecting => 'Reconnecting to the event stream…';
+
+  @override
+  String get remoteSessionExpired => 'This session is no longer available.';
+
+  @override
+  String get remoteRequestFailed =>
+      'The request failed. Check your connection and try again.';
+
+  @override
+  String get remotePreparingImage => 'Uploading selected image…';
+
+  @override
+  String get remoteNoEvents => 'Progress and answers will appear here.';
+
+  @override
+  String remoteArtifact(String name) {
+    return 'Session file: $name';
+  }
+
+  @override
+  String get remoteArtifactPreview => 'Preview image';
+
+  @override
+  String get remoteArtifactExpand => 'View image larger';
+
+  @override
+  String get remoteArtifactExpired => 'This file is no longer available.';
+
+  @override
+  String get remoteArtifactMissingFile =>
+      'Image preview is unavailable because this event has no saved file reference.';
+
+  @override
+  String get remoteArtifactNotImage => 'This file is not a supported image.';
+
+  @override
+  String get remoteArtifactTooLarge => 'This image is too large to preview.';
+
+  @override
+  String get remoteTurnWaiting => 'Waiting for the CLI';
+
+  @override
+  String get remoteTurnPrompt => 'Prompt';
+
+  @override
+  String get remoteTurnRunning => 'Working';
+
+  @override
+  String get remoteTurnComplete => 'Completed';
+
+  @override
+  String get remoteTurnIncomplete =>
+      'The CLI stream ended before it reported a result.';
+
+  @override
+  String get remoteTurnFailed => 'The CLI could not complete this turn.';
+
+  @override
+  String remoteTurnProgressNotice(int number) {
+    return 'Notice $number';
+  }
+
+  @override
+  String get remoteProgressCommandReceived => 'The CLI received the command.';
+
+  @override
+  String get remoteProgressActionCancelled => 'An action was cancelled.';
+
+  @override
+  String get remoteProgressCancelRequested => 'Cancellation requested.';
+
+  @override
+  String get remoteProgressCancelFailed => 'Cancellation failed.';
+
+  @override
+  String get remoteProgressCancelPending => 'Cancellation is pending.';
+
+  @override
   String get heroDemoLabel => 'Recorded example: real model data, no live call';
 
   @override
   String get heroDemoQuestion =>
       'Write a two-sentence story about a girl named Mira who finds an old map under a fig tree.';
+
+  @override
+  String get nativeWelcomeTitle => 'Welcome to Cortex';
+
+  @override
+  String get nativeWelcomeBody =>
+      'Chat and work with your memory and personas in one workspace.';
+
+  @override
+  String get nativeSignIn => 'Sign in with your Asodya account';
+
+  @override
+  String get nativeMatchCode => 'Confirm this code on the browser sign-in page';
+
+  @override
+  String get nativeBrowserOpened =>
+      'Finish signing in in your browser, then return here.';
+
+  @override
+  String get nativeFinishLogin => 'Finish login';
+
+  @override
+  String get nativeCancelLogin => 'Cancel login';
+
+  @override
+  String get nativeLoginChecking => 'Checking login status…';
+
+  @override
+  String get nativeLoginNotFinished =>
+      'Login is not finished yet. Complete it in the browser, then check again.';
+
+  @override
+  String get nativeLoginExpired => 'This login expired. Start again.';
+
+  @override
+  String get nativeLoginRefused =>
+      'Login refused because the browser and app are on different networks. Start again on the same network.';
+
+  @override
+  String get nativeLoginCancelled =>
+      'This login was cancelled. Start again when ready.';
+
+  @override
+  String get nativeLoginUsed => 'This login cannot be used again. Start again.';
+
+  @override
+  String get nativeLoginError =>
+      'Could not finish login. Check your connection and try again.';
+
+  @override
+  String get nativeLoggedIn => 'Logged in';
+
+  @override
+  String nativeLoggedInFrom(String location) {
+    return 'Logged in from $location';
+  }
 }

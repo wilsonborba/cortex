@@ -7,7 +7,12 @@ void main() {
   testWidgets('the public landing shows login and the build version', (
     tester,
   ) async {
-    await tester.pumpWidget(const CortexApp(initialLocation: '/v1/home'));
+    await tester.pumpWidget(
+      CortexApp(
+        initialLocation: '/v1/home',
+        nativePlatformForTesting: () => 'web',
+      ),
+    );
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
