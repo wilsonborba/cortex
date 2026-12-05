@@ -2284,6 +2284,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'The CLI stream ended before it reported a result.';
 
   @override
+  String get remoteTurnNotActive =>
+      'The CLI is no longer running this turn. Its final result is unavailable.';
+
+  @override
+  String get remoteCancelStatusUnknown =>
+      'Could not confirm cancellation. Try cancelling again.';
+
+  @override
+  String get remoteTurnStatusUnknown => 'Status unknown';
+
+  @override
   String get remoteTurnFailed => 'The CLI could not complete this turn.';
 
   @override
@@ -2372,4 +2383,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String nativeLoggedInFrom(String location) {
     return 'Logged in from $location';
   }
+
+  @override
+  String get voiceStart => 'Dictate a message';
+
+  @override
+  String get voiceStop => 'Stop recording';
+
+  @override
+  String get voiceCancel => 'Cancel voice input';
+
+  @override
+  String get voiceRecording => 'Recording';
+
+  @override
+  String get voiceTranscribing => 'Transcribing';
+
+  @override
+  String get voicePermission => 'Allow microphone access to record your voice.';
+
+  @override
+  String get voiceSettings => 'Allow microphone access in Android Settings.';
+
+  @override
+  String get voiceCaptureFailed => 'Could not record audio. Try again.';
+
+  @override
+  String get voiceTranscriptionFailed =>
+      'Could not transcribe this recording. Retry or record again.';
+
+  @override
+  String get voiceTranscriptReady =>
+      'Voice added to your draft. Review it before sending.';
 }
