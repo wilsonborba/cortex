@@ -717,7 +717,8 @@ class ComposerState extends State<Composer> {
                                     AppIcons.attach,
                                     size: IconSizes.action,
                                   ),
-                                  onPressed: running || !canAttachImages
+                                  onPressed:
+                                      running || _voiceBusy || !canAttachImages
                                       ? null
                                       : _attach,
                                 ),
@@ -746,7 +747,9 @@ class ComposerState extends State<Composer> {
                                 ),
                                 const SizedBox(width: Space.s4),
                                 Expanded(
-                                  child: compact
+                                  child: _voiceBusy
+                                      ? const SizedBox.shrink()
+                                      : compact
                                       ? Align(
                                           alignment: Alignment.centerLeft,
                                           child: _options(l),
