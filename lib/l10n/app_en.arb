@@ -1100,6 +1100,7 @@
   "nativeLoginCancelled": "This login was cancelled. Start again when ready.",
   "nativeLoginUsed": "This login cannot be used again. Start again.",
   "nativeLoginError": "Could not finish login. Check your connection and try again.",
+  "nativeLoginStartError": "Could not open sign-in. Please try again.",
   "nativeLoggedIn": "Logged in",
   "nativeLoggedInFrom": "Logged in from {location}",
   "@nativeLoggedInFrom": {
