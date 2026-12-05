@@ -58,6 +58,8 @@ class Api {
   bool keepOpen = false;
   bool failModels = false;
   bool rejectLegacyModelId = false;
+  bool fileNotSaved = false;
+  Completer<void>? fileUploadGate;
   int maxTokens = 5120;
   Map<String, dynamic> modelFields = const {};
   List<Map<String, dynamic>> personas = [];
@@ -121,6 +123,13 @@ class Api {
     }
     if (path == '/personas') return json({'message': '', 'data': personas});
     if (path == '/files') {
+      await fileUploadGate?.future;
+      if (fileNotSaved) {
+        return json({
+          'message': 'File was not saved',
+          'data': {'notice_number': 1040},
+        });
+      }
       return json({
         'message': 'File saved',
         'data': {'file_id': 'r-1'},
@@ -1032,6 +1041,160 @@ void main() {
             )
             as Map;
     expect(body['file_ids'], ['r-1']);
+  });
+
+  testWidgets('a saved file can be sent without a text prompt', (tester) async {
+    final (chat, api) = await pump(
+      tester,
+      files: [
+        (name: 'photo.png', contentType: 'image/png', bytes: [1, 2, 3]),
+      ],
+    );
+    await tester.tap(find.byKey(const Key('attach')));
+    await tester.pump(const Duration(milliseconds: 50));
+    final sendButton = tester.widget<FilledButton>(
+      find.descendant(
+        of: find.byKey(const Key('send')),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(sendButton.onPressed, isNotNull);
+
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final body =
+        jsonDecode(
+              api.requests
+                  .firstWhere(
+                    (request) => request.$1 == 'POST' && request.$2 == '/chats',
+                  )
+                  .$3,
+            )
+            as Map;
+    expect(body['text'], '');
+    expect(body['file_ids'], ['r-1']);
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets('failed file upload blocks text send and can be retried', (
+    tester,
+  ) async {
+    final api = Api()..fileNotSaved = true;
+    final (chat, _) = await pump(
+      tester,
+      api: api,
+      files: [
+        (name: 'plan.pdf', contentType: 'application/pdf', bytes: [1, 2, 3]),
+      ],
+    );
+    await tester.tap(find.byKey(const Key('attach')));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(const Key('attachment-upload-error')), findsOneWidget);
+    expect(find.text('The file was not saved'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('composer-text')),
+      'Read the attached plan',
+    );
+    await tester.pump();
+    final sendButton = tester.widget<FilledButton>(
+      find.descendant(
+        of: find.byKey(const Key('send')),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(sendButton.onPressed, isNull);
+    await chat.send('Read the attached plan');
+    expect(
+      api.requests.where(
+        (request) => request.$1 == 'POST' && request.$2 == '/chats',
+      ),
+      isEmpty,
+    );
+
+    api.fileNotSaved = false;
+    await tester.tap(find.byKey(const Key('attachment-retry')));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(const Key('attachment-upload-error')), findsNothing);
+    expect(chat.files.single.fileId, 'r-1');
+
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pump(const Duration(milliseconds: 50));
+    final body =
+        jsonDecode(
+              api.requests
+                  .firstWhere(
+                    (request) => request.$1 == 'POST' && request.$2 == '/chats',
+                  )
+                  .$3,
+            )
+            as Map;
+    expect(body['text'], 'Read the attached plan');
+    expect(body['file_ids'], ['r-1']);
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets('failed file can be removed before sending text', (tester) async {
+    final api = Api()..fileNotSaved = true;
+    final (chat, _) = await pump(
+      tester,
+      api: api,
+      files: [
+        (name: 'plan.pdf', contentType: 'application/pdf', bytes: [1, 2, 3]),
+      ],
+    );
+    await tester.tap(find.byKey(const Key('attach')));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.enterText(
+      find.byKey(const Key('composer-text')),
+      'A question without an attachment',
+    );
+    await tester.pump();
+
+    await tester.tap(find.byKey(const Key('remove-file-plan.pdf')));
+    await tester.pump();
+    expect(chat.files, isEmpty);
+    expect(find.byKey(const Key('attachment-upload-error')), findsNothing);
+    final sendButton = tester.widget<FilledButton>(
+      find.descendant(
+        of: find.byKey(const Key('send')),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(sendButton.onPressed, isNotNull);
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets('send is blocked while an attachment upload is in flight', (
+    tester,
+  ) async {
+    final api = Api()..fileUploadGate = Completer<void>();
+    final (chat, _) = await pump(tester, api: api);
+    final upload = chat.attach(
+      AttachedFile('in-flight.pdf', 3, 'application/pdf', [1, 2, 3]),
+    );
+    await tester.pump();
+
+    await chat.send('A question');
+    expect(
+      api.requests.where(
+        (request) => request.$1 == 'POST' && request.$2 == '/chats',
+      ),
+      isEmpty,
+    );
+
+    api.fileUploadGate!.complete();
+    await upload;
+    await chat.send('A question');
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(
+      api.requests.where(
+        (request) => request.$1 == 'POST' && request.$2 == '/chats',
+      ),
+      hasLength(1),
+    );
+    await stopReconnecting(tester, chat);
   });
 
   testWidgets('picker failures show a safe localized message', (tester) async {
