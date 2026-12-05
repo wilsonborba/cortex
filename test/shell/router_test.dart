@@ -36,7 +36,7 @@ class _RemoteGateway implements RemoteCliGateway {
     required bool approved,
   }) async {}
   @override
-  Future<void> cancel(String sessionId, {String? turnId}) async {}
+  Future<int> cancel(String sessionId, {String? turnId}) async => 41;
   @override
   Future<String> uploadImage({
     required String name,

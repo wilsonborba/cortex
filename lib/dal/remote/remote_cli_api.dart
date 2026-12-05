@@ -246,8 +246,18 @@ class RemoteCliApi implements RemoteCliGateway {
   }
 
   @override
-  Future<void> cancel(String sessionId, {String? turnId}) async {
-    await _post('${_sessionPath(sessionId)}/cancel', {'turn_id': turnId});
+  Future<int> cancel(String sessionId, {String? turnId}) async {
+    final response = await _post('${_sessionPath(sessionId)}/cancel', {
+      'turn_id': turnId,
+    });
+    final data = response['data'];
+    final id = data is Map ? data['id'] : null;
+    if (id is! int || id <= 0) {
+      throw const FormatException(
+        'Cancellation response is missing its command ID.',
+      );
+    }
+    return id;
   }
 
   @override
