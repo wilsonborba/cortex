@@ -197,6 +197,7 @@ class ChatController extends ChangeNotifier {
 
   /// Files go first through POST /files, then file_ids in the input (30.3).
   Future<void> attach(AttachedFile file) async {
+    if (_disposed) return;
     files.add(file);
     await _uploadFile(file);
   }
@@ -215,7 +216,12 @@ class ChatController extends ChangeNotifier {
   }
 
   Future<void> _uploadFile(AttachedFile file) async {
-    if (!files.contains(file) || file.uploading) return;
+    if (_disposed ||
+        !files.contains(file) ||
+        file.uploading ||
+        (file.fileId?.trim().isNotEmpty ?? false)) {
+      return;
+    }
     file
       ..fileId = null
       ..errorNumber = null
@@ -229,6 +235,7 @@ class ChatController extends ChangeNotifier {
         file.contentType,
         temporary: temporary,
       );
+      if (_disposed || !files.contains(file)) return;
       file.fileId = result.fileId;
       file.errorNumber = result.noticeNumber;
     } on ApiError catch (e) {
@@ -237,6 +244,7 @@ class ChatController extends ChangeNotifier {
     } catch (_) {
       file.errorMessage = '';
     }
+    if (_disposed || !files.contains(file)) return;
     file.uploading = false;
     _notify();
   }

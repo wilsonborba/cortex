@@ -60,6 +60,7 @@ class Api {
   bool rejectLegacyModelId = false;
   bool fileNotSaved = false;
   Completer<void>? fileUploadGate;
+  final fileUploadGates = <String, Completer<void>>{};
   int maxTokens = 5120;
   Map<String, dynamic> modelFields = const {};
   List<Map<String, dynamic>> personas = [];
@@ -123,6 +124,8 @@ class Api {
     }
     if (path == '/personas') return json({'message': '', 'data': personas});
     if (path == '/files') {
+      final fileName = RegExp(r'filename="([^"]+)"').firstMatch(text)?.group(1);
+      await fileUploadGates[fileName]?.future;
       await fileUploadGate?.future;
       if (fileNotSaved) {
         return json({
@@ -1195,6 +1198,128 @@ void main() {
       hasLength(1),
     );
     await stopReconnecting(tester, chat);
+  });
+
+  testWidgets(
+    'overlapping retries skip a file already saved by the other retry',
+    (tester) async {
+      final api = Api()..fileNotSaved = true;
+      final (chat, _) = await pump(tester, api: api);
+      final firstFile = AttachedFile('first.pdf', 3, 'application/pdf', [
+        1,
+        2,
+        3,
+      ]);
+      final secondFile = AttachedFile('second.pdf', 3, 'application/pdf', [
+        4,
+        5,
+        6,
+      ]);
+      await Future.wait([chat.attach(firstFile), chat.attach(secondFile)]);
+      expect(chat.hasUnreadyFiles, isTrue);
+
+      api.fileNotSaved = false;
+      final firstGate = Completer<void>();
+      final secondGate = Completer<void>();
+      api.fileUploadGates
+        ..['first.pdf'] = firstGate
+        ..['second.pdf'] = secondGate;
+      final firstRetry = chat.retryFailedUploads();
+      await tester.pump();
+      expect(
+        api.requests.where(
+          (request) =>
+              request.$2 == '/files' &&
+              request.$3.contains('filename="first.pdf"'),
+        ),
+        hasLength(2),
+      );
+
+      final secondRetry = chat.retryFailedUploads();
+      await tester.pump();
+      expect(
+        api.requests.where(
+          (request) =>
+              request.$2 == '/files' &&
+              request.$3.contains('filename="second.pdf"'),
+        ),
+        hasLength(2),
+      );
+      secondGate.complete();
+      await tester.pump();
+      await secondRetry;
+      expect(secondFile.fileId, 'r-1');
+
+      firstGate.complete();
+      await tester.pump();
+      await firstRetry;
+      expect(firstFile.fileId, 'r-1');
+      expect(secondFile.fileId, 'r-1');
+      expect(
+        api.requests.where(
+          (request) =>
+              request.$2 == '/files' &&
+              request.$3.contains('filename="second.pdf"'),
+        ),
+        hasLength(2),
+      );
+      await stopReconnecting(tester, chat);
+    },
+  );
+
+  testWidgets('disposing a retry batch prevents later file uploads', (
+    tester,
+  ) async {
+    final api = Api()..fileNotSaved = true;
+    final (chat, _) = await pump(tester, api: api);
+    final firstFile = AttachedFile('first.pdf', 3, 'application/pdf', [
+      1,
+      2,
+      3,
+    ]);
+    final secondFile = AttachedFile('second.pdf', 3, 'application/pdf', [
+      4,
+      5,
+      6,
+    ]);
+    await Future.wait([chat.attach(firstFile), chat.attach(secondFile)]);
+
+    api.fileNotSaved = false;
+    final firstGate = Completer<void>();
+    api.fileUploadGates['first.pdf'] = firstGate;
+    final retry = chat.retryFailedUploads();
+    await tester.pump();
+    expect(
+      api.requests.where(
+        (request) =>
+            request.$2 == '/files' &&
+            request.$3.contains('filename="first.pdf"'),
+      ),
+      hasLength(2),
+    );
+    expect(
+      api.requests.where(
+        (request) =>
+            request.$2 == '/files' &&
+            request.$3.contains('filename="second.pdf"'),
+      ),
+      hasLength(1),
+    );
+
+    await tester.pumpWidget(const SizedBox());
+    chat.dispose();
+    firstGate.complete();
+    await tester.pump();
+    await retry;
+
+    expect(
+      api.requests.where(
+        (request) =>
+            request.$2 == '/files' &&
+            request.$3.contains('filename="second.pdf"'),
+      ),
+      hasLength(1),
+    );
   });
 
   testWidgets('picker failures show a safe localized message', (tester) async {
