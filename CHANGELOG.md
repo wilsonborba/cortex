@@ -1,6 +1,19 @@
 # Changelog
 
 
+## v2.4.1 - 2026-12-05
+
+
+### Chores
+
+- Synchronize Cortex 2.4.0 release metadata
+
+
+### Features
+
+- Add legal acceptance and stale session recovery
+
+
 ## v2.4.0 - 2026-12-05
 
 
@@ -74,6 +87,12 @@
 - Include exact native session dependency pins (#85)
 
 - Integrate reviewed Cortex 2.4.0 delivery
+
+- Prepare Cortex 2.4.0 changelog
+
+- Prepare Cortex 2.4.0 stable release
+
+- Release Cortex v2.4.0
 
 
 ### Documentation
