@@ -109,9 +109,11 @@ class _VoiceInputState extends State<VoiceInput> with WidgetsBindingObserver {
         if (recording) ...[
           Semantics(
             label: l.voiceRecording,
-            child: CustomPaint(
-              size: const Size(32, 24),
-              painter: _Waveform(List.of(voice.levels), p.text2),
+            child: ClipRect(
+              child: CustomPaint(
+                size: const Size(32, 24),
+                painter: _Waveform(List.of(voice.levels), p.text2),
+              ),
             ),
           ),
           const SizedBox(width: 6),
@@ -183,8 +185,9 @@ class _Waveform extends CustomPainter {
       ..color = color
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round;
+    final maxBars = (size.width / 4).floor().clamp(1, 48);
     final visible = levels
-        .skip((levels.length - 16).clamp(0, levels.length))
+        .skip((levels.length - maxBars).clamp(0, levels.length))
         .toList();
     for (var i = 0; i < visible.length; i++) {
       final height = 1 + visible[i] * (size.height - 2);
