@@ -6,6 +6,7 @@ import 'package:cortex/core/settings.dart';
 import 'package:cortex/core/utils/platform.dart';
 import 'package:cortex/dal/local/native_session_store.dart';
 import 'package:cortex/dal/remote/auth_api_adapter.dart';
+import 'package:cortex/dal/remote/legal_api_adapter.dart';
 import 'package:cortex/domain/models/session_status.dart';
 import 'package:cortex/domain/services/auth_service.dart';
 import 'package:cortex/domain/services/session_controller.dart';
@@ -19,6 +20,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+
+LegalApiAdapter _legalFixture({bool pending = false}) => LegalApiAdapter(
+  baseUrl: 'https://fixture.test',
+  client: MockClient(
+    (_) async => http.Response(
+      jsonEncode({
+        'message': 'Synthetic legal status',
+        'data': {
+          for (final type in ['terms_of_service', 'privacy_policy'])
+            type: {
+              'accepted': !pending,
+              'version': pending ? null : '2026-09-14',
+              'accepted_at': pending ? null : '2026-09-15T10:00:00Z',
+              'current_version': '2026-09-14',
+            },
+        },
+      }),
+      200,
+      headers: const {'content-type': 'application/json'},
+    ),
+  ),
+);
 
 class FakeSecureStorage extends FlutterSecureStorage {
   final Map<String, String> values = {};
@@ -277,6 +300,7 @@ void main() {
             nativePlatformForTesting: () => 'linux',
             nativeSessionStoreForTesting: store,
             authApiAdapterForTesting: adapter,
+            legalApiForTesting: _legalFixture(),
             routerScreenForTesting: (_, title) =>
                 Scaffold(body: Text('controlled route: $title')),
           ),
@@ -355,6 +379,7 @@ void main() {
             nativePlatformForTesting: () => 'linux',
             nativeSessionStoreForTesting: signedInStore,
             authApiAdapterForTesting: signedInAdapter,
+            legalApiForTesting: _legalFixture(pending: true),
             routerScreenForTesting: (_, title) =>
                 Scaffold(body: Text('controlled route: $title')),
           ),
@@ -370,6 +395,14 @@ void main() {
           '/v1/remote',
         );
         expect(find.textContaining('controlled route:'), findsOneWidget);
+        expect(
+          find.byKey(const Key('legal-accept-terms_of_service')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('legal-accept-privacy_policy')),
+          findsOneWidget,
+        );
         expect(find.byType(NativeEntryPage), findsNothing);
 
         await tester.pumpWidget(const SizedBox.shrink());
@@ -387,6 +420,7 @@ void main() {
             nativePlatformForTesting: () => 'linux',
             nativeSessionStoreForTesting: signedOutStore,
             authApiAdapterForTesting: signedOutAdapter,
+            legalApiForTesting: _legalFixture(),
             routerScreenForTesting: (_, title) =>
                 Scaffold(body: Text('controlled route: $title')),
           ),
@@ -403,6 +437,10 @@ void main() {
         );
         expect(find.byType(NativeEntryPage), findsOneWidget);
         expect(find.textContaining('controlled route:'), findsNothing);
+        expect(
+          find.byKey(const Key('legal-accept-terms_of_service')),
+          findsNothing,
+        );
       },
     );
   });
@@ -565,7 +603,12 @@ void main() {
           session: sessionService,
         );
         await tester.pumpWidget(
-          CortexApp(session: session, auth: auth, initialLocation: '/v1/entry'),
+          CortexApp(
+            session: session,
+            auth: auth,
+            initialLocation: '/v1/entry',
+            legalApiForTesting: _legalFixture(),
+          ),
         );
         await tester.pump(const Duration(milliseconds: 100));
         final app = tester.widget<MaterialApp>(find.byType(MaterialApp));

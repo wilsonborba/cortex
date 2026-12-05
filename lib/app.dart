@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'dal/remote/auth_api_adapter.dart';
+import 'dal/remote/legal_api_adapter.dart';
 import 'domain/services/auth_service.dart';
 import 'domain/services/session_controller.dart';
 import 'domain/services/session_service.dart';
@@ -24,6 +25,7 @@ class CortexApp extends StatefulWidget {
     this.nativePlatformForTesting,
     this.nativeSessionStoreForTesting,
     this.authApiAdapterForTesting,
+    this.legalApiForTesting,
     this.routerScreenForTesting,
   });
   final SessionController? session;
@@ -40,6 +42,9 @@ class CortexApp extends StatefulWidget {
 
   @visibleForTesting
   final AuthApiAdapter? authApiAdapterForTesting;
+
+  @visibleForTesting
+  final LegalApiAdapter? legalApiForTesting;
 
   @visibleForTesting
   final Widget Function(BuildContext, String)? routerScreenForTesting;
@@ -97,6 +102,8 @@ class _CortexAppState extends State<CortexApp> {
           initialLocation: initialLocation,
           isNativeApp: _nativePlatform != null,
           screen: widget.routerScreenForTesting,
+          enableLegalAcceptance: true,
+          legalApi: widget.legalApiForTesting,
         );
       });
     });

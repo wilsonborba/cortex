@@ -59,4 +59,8 @@ class AuthService {
     await session.clear();
     reloadPage();
   }
+
+  /// Returns false only when the gateway's read-only session check proves the
+  /// current session is missing. Unknown results preserve the local state.
+  Future<bool?> validateSession() => adapter.validateSession();
 }
