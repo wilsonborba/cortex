@@ -62,9 +62,17 @@ class Api {
     );
     if (path == '/chats' && request.method == 'GET') {
       final running = request.url.queryParameters['status'] == 'running';
+      final orderedChats = [...chats]
+        ..sort((left, right) {
+          final pinned = (right['is_pinned'] == true ? 1 : 0).compareTo(
+            left['is_pinned'] == true ? 1 : 0,
+          );
+          if (pinned != 0) return pinned;
+          return '${right['updated_at']}'.compareTo('${left['updated_at']}');
+        });
       final responseChats = running
-          ? chats.where((x) => x['session_id'] == b).toList()
-          : List<Map<String, dynamic>>.of(chats);
+          ? orderedChats.where((x) => x['session_id'] == b).toList()
+          : orderedChats;
       if (!running && chatListGate != null) {
         chatListStarted?.complete();
         await chatListGate!.future;
@@ -118,7 +126,10 @@ class Api {
         }, 503);
       }
       chats.removeWhere((x) => x['session_id'] == id);
-      return json({'message': 'Chat deleted', 'data': {}});
+      return json({
+        'message': 'Chat deleted',
+        'data': {'session_id': id},
+      });
     }
     return json({'message': 'no route', 'data': {}}, 404);
   });
@@ -222,11 +233,13 @@ void main() {
       api.requests,
       contains(('PATCH', '/chats/$b', '{"is_pinned":true}')),
     );
-    await menu(tester, a, 'Unpin');
+    expect(titles(tester), ['Beta recent', 'Zeta pinned', 'Renamed']);
+    await menu(tester, b, 'Unpin');
     expect(
       api.requests,
-      contains(('PATCH', '/chats/$a', '{"is_pinned":false}')),
+      contains(('PATCH', '/chats/$b', '{"is_pinned":false}')),
     );
+    expect(titles(tester), ['Zeta pinned', 'Beta recent', 'Renamed']);
   });
 
   testWidgets(
