@@ -352,12 +352,16 @@ class _ChatScreenState extends State<ChatScreen> {
                           ): () =>
                               setState(() => _editing = false),
                         },
-                        child: AppInput(
-                          key: const Key('rename-title'),
-                          controller: _title,
-                          autofocus: true,
+                        child: Semantics(
                           label: l.rename,
-                          onSubmitted: (_) => _saveTitle(),
+                          textField: true,
+                          child: AppInput(
+                            key: const Key('rename-title'),
+                            controller: _title,
+                            autofocus: true,
+                            hint: l.rename,
+                            onSubmitted: (_) => _saveTitle(),
+                          ),
                         ),
                       )
                     : Align(
