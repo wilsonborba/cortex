@@ -175,6 +175,7 @@
   "chatGreeting": "What do you want to know?",
   "composerHint": "Message Cortex",
   "attach": "Attach files",
+  "attachmentPickerError": "Couldn't open the file picker. Please try again.",
   "webLabel": "Web",
   "webOff": "Off",
   "memoryToggle": "Memory",
