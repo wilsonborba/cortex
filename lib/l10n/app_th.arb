@@ -755,5 +755,20 @@
   "voiceSettings": "อนุญาตให้เข้าถึงไมโครโฟนในการตั้งค่า Android",
   "voiceCaptureFailed": "บันทึกเสียงไม่ได้ โปรดลองอีกครั้ง",
   "voiceTranscriptionFailed": "ถอดเสียงนี้ไม่ได้ ลองอีกครั้งหรือบันทึกเสียงใหม่",
-  "voiceTranscriptReady": "เพิ่มข้อความจากเสียงในฉบับร่างแล้ว โปรดตรวจสอบก่อนส่ง"
+  "voiceTranscriptReady": "เพิ่มข้อความจากเสียงในฉบับร่างแล้ว โปรดตรวจสอบก่อนส่ง",
+  "remoteHistoryTitle": "การสนทนา CLI",
+  "remoteActiveSessions": "อุปกรณ์",
+  "remoteHistoryOlder": "โหลดข้อความก่อนหน้า",
+  "remoteHistoryFailed": "ไม่สามารถโหลดประวัติการสนทนาได้",
+  "remoteHistoryReadOnly": "เริ่มหรือดำเนินการสนทนานี้ต่อใน Cortex CLI เพื่อควบคุมจากอุปกรณ์นี้",
+  "remoteCopyResumeCommand": "คัดลอกคำสั่งเพื่อดำเนินการต่อ",
+  "remoteHistoryLoading": "กำลังโหลดการสนทนา…",
+  "remoteTranscriptUnavailable": "คำตอบสดไม่พร้อมใช้งาน ลองเชื่อมต่ออีกครั้ง",
+  "remotePromptStatusUnknown": "ไม่สามารถยืนยันการส่งได้ ตรวจสอบการสนทนาก่อนส่งอีกครั้ง",
+  "remoteChooseConversation": "เลือกการสนทนา",
+  "remoteChooseConversationBody": "เปิดการสนทนา CLI ที่บันทึกไว้หรืออุปกรณ์ที่เชื่อมต่อ",
+  "remoteResumeOnDevice": "ดำเนินการต่อบนอุปกรณ์",
+  "remoteResuming": "กำลังดำเนินการสนทนาต่อ…",
+  "remoteResumeUnsupported": "อัปเดต Cortex CLI บนอุปกรณ์นี้เพื่อดำเนินการต่อจากโทรศัพท์",
+  "remoteResumeBusy": "CLI นี้กำลังทำงาน โปรดรอให้รอบปัจจุบันเสร็จก่อนดำเนินการสนทนาอื่นต่อ"
 }
