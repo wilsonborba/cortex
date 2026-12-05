@@ -685,8 +685,9 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
         selected == null ||
         !identical(widget.controller, initiatingController) ||
         initiatingController.operationEpoch != epoch ||
-        initiatingController.browsedConversation?.id != conversation.id)
+        initiatingController.browsedConversation?.id != conversation.id) {
       return;
+    }
     await initiatingController.resumeOnDevice(conversation, selected);
   }
 
