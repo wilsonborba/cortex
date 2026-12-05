@@ -161,6 +161,7 @@
   "chatGreeting": "O que você quer saber?",
   "composerHint": "Mensagem para o Cortex",
   "attach": "Anexar arquivos",
+  "attachmentPickerError": "Não foi possível abrir o seletor de arquivos. Tente novamente.",
   "webLabel": "Web",
   "webOff": "Desligada",
   "memoryToggle": "Memória",
