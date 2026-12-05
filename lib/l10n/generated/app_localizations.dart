@@ -4334,6 +4334,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Voice added to your draft. Review it before sending.'**
   String get voiceTranscriptReady;
+
+  /// No description provided for @remoteHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'CLI conversations'**
+  String get remoteHistoryTitle;
+
+  /// No description provided for @remoteActiveSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices'**
+  String get remoteActiveSessions;
+
+  /// No description provided for @remoteHistoryOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Load earlier messages'**
+  String get remoteHistoryOlder;
+
+  /// No description provided for @remoteHistoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load conversation history.'**
+  String get remoteHistoryFailed;
+
+  /// No description provided for @remoteHistoryReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Start or resume this conversation in Cortex CLI to control it from this device.'**
+  String get remoteHistoryReadOnly;
+
+  /// No description provided for @remoteCopyResumeCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy resume command'**
+  String get remoteCopyResumeCommand;
+
+  /// No description provided for @remoteHistoryLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading conversation…'**
+  String get remoteHistoryLoading;
+
+  /// No description provided for @remoteTranscriptUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Live answer unavailable. Retry to reconnect.'**
+  String get remoteTranscriptUnavailable;
+
+  /// No description provided for @remotePromptStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not confirm delivery. Check the conversation before sending again.'**
+  String get remotePromptStatusUnknown;
+
+  /// No description provided for @remoteChooseConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a conversation'**
+  String get remoteChooseConversation;
+
+  /// No description provided for @remoteChooseConversationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a saved CLI conversation or a connected device.'**
+  String get remoteChooseConversationBody;
+
+  /// No description provided for @remoteResumeOnDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume on a device'**
+  String get remoteResumeOnDevice;
+
+  /// No description provided for @remoteResuming.
+  ///
+  /// In en, this message translates to:
+  /// **'Resuming conversation…'**
+  String get remoteResuming;
+
+  /// No description provided for @remoteResumeUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Cortex CLI on this device to resume from your phone.'**
+  String get remoteResumeUnsupported;
+
+  /// No description provided for @remoteResumeBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'This CLI is working. Wait for the current turn before resuming another conversation.'**
+  String get remoteResumeBusy;
 }
 
 class _AppLocalizationsDelegate
