@@ -1,6 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:cortex/dal/remote/auth_api_adapter.dart';
+import 'package:cortex/domain/services/auth_service.dart';
+import 'package:cortex/domain/services/session_controller.dart';
+import 'package:cortex/domain/services/session_service.dart';
+import 'package:cortex/presentation/frontend/router.dart';
 import 'package:cortex/presentation/frontend/theme/app_icons.dart';
 import 'package:cortex/dal/remote/cortex_api.dart';
 import 'package:cortex/domain/services/chat_list_controller.dart';
@@ -192,6 +197,82 @@ Future<void> menu(WidgetTester tester, String id, String item) async {
 }
 
 void main() {
+  for (final width in [390.0, 1200.0]) {
+    testWidgets(
+      'real router keeps mutations current and leaves deleted chat at $width',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final api = Api();
+        final session = SessionController(
+          service: SessionService(cookieReader: () => 'test-csrf'),
+        );
+        await session.refresh();
+        final router = buildRouter(
+          session: session,
+          auth: AuthService(AuthApiAdapter(httpClient: api.client)),
+          api: api.cortex,
+          initialLocation: '/v1/chats/$a',
+          isNativeApp: true,
+          emailLoader: () async => null,
+        );
+        await tester.pumpWidget(
+          MaterialApp.router(
+            routerConfig: router,
+            theme: cortexTheme(Brightness.dark),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        );
+        await settle(tester);
+        await tester.tap(find.byKey(const Key('chat-actions')));
+        await settle(tester);
+        await tester.tap(find.text('Rename').last);
+        await settle(tester);
+        await tester.enterText(
+          find.byKey(const Key('rename-title')),
+          'Routed title',
+        );
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await settle(tester);
+        if (width < 600) {
+          await tester.tap(find.byKey(const Key('drawer-button')));
+          await settle(tester);
+        }
+        expect(
+          tester.widget<Text>(find.byKey(const Key('chat-title-$a'))).data,
+          'Routed title',
+        );
+        if (width < 600) {
+          await tester.tap(find.byKey(const Key('sidebar-toggle')));
+          await settle(tester);
+        }
+        await tester.tap(find.byKey(const Key('chat-actions')));
+        await settle(tester);
+        await tester.tap(find.text('Delete').last);
+        await settle(tester);
+        await tester.tap(find.widgetWithText(FilledButton, 'Delete').last);
+        await settle(tester);
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          '/v1/chats',
+        );
+        if (width < 600) {
+          await tester.tap(find.byKey(const Key('drawer-button')));
+          await settle(tester);
+        }
+        expect(find.byKey(const Key('chat-title-$a')), findsNothing);
+        expect(
+          api.requests.where((request) => request.$1 == 'DELETE').length,
+          1,
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+        router.dispose();
+        session.dispose();
+      },
+    );
+  }
   testWidgets(
     'rows keep the API order with relative time and the running dot',
     (tester) async {
