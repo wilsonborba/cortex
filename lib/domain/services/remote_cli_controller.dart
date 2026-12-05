@@ -76,6 +76,8 @@ class RemoteCliController extends ChangeNotifier {
   final sessions = <RemoteCliSession>[];
   final events = <RemoteCliEvent>[];
   final attachments = <RemoteCliAttachment>[];
+  List<RemoteCliCommand> commands = const [];
+  final _pendingCommandResults = <int, RemoteCliEvent>{};
   final answeringApprovals = <String>{};
   final answeredApprovals = <String>{};
 
@@ -198,8 +200,10 @@ class RemoteCliController extends ChangeNotifier {
           final event = iterator.current;
           if (event.id <= lastEventId) continue;
           lastEventId = event.id;
-          _recordAnswer(event);
-          _observe(event);
+          if (!_observeCliControl(event)) {
+            _recordAnswer(event);
+            _observe(event);
+          }
           _retainEvent(event);
           reconnecting = false;
           failure = null;
@@ -225,6 +229,51 @@ class RemoteCliController extends ChangeNotifier {
         await iterator.cancel();
       }
       await Future<void>.delayed(reconnectDelay);
+    }
+  }
+
+  bool _observeCliControl(RemoteCliEvent event) {
+    if (event.kind != 'progress') return false;
+    final stage = event.payload['stage'];
+    if (stage == 'cli_commands_v1') {
+      commands = RemoteCliCommand.parseCatalog(
+        event.payload['command_catalog'],
+      );
+      return true;
+    }
+    if (stage != 'cli_command_result_v1') return false;
+    final id = event.payload['command_id'];
+    final status = event.payload['status'];
+    if (id is! int ||
+        id <= 0 ||
+        !const {'completed', 'failed', 'unsupported'}.contains(status)) {
+      return true;
+    }
+    final turn = turns.where((turn) => turn.commandId == id).firstOrNull;
+    if (turn != null) {
+      _finishCliCommand(turn, event);
+    } else if (sendingPrompt && _pendingCommandResults.length < 16) {
+      // SSE can arrive before the sendPrompt HTTP response supplies its ID.
+      _pendingCommandResults.putIfAbsent(id, () => event);
+    }
+    return true;
+  }
+
+  void _finishCliCommand(RemoteCliTurn turn, RemoteCliEvent event) {
+    if (!turn.active || !turn.prompt.startsWith('/')) return;
+    turn.events.add(event);
+    _turnsByEventId[event.id] = turn;
+    final success = event.payload['status'] == 'completed';
+    turn.status = success
+        ? RemoteCliTurnStatus.complete
+        : RemoteCliTurnStatus.failed;
+    turn.cancelPending = false;
+    if (identical(_activeTurn, turn)) {
+      _activeTurn = null;
+      cancelQueued = false;
+      commandStatus = success
+          ? RemoteCliCommandStatus.none
+          : RemoteCliCommandStatus.turnFailed;
     }
   }
 
@@ -334,6 +383,8 @@ class RemoteCliController extends ChangeNotifier {
     _turnsByRemoteId.clear();
     _turnsByEventId.clear();
     _expiredCommandIds.clear();
+    _pendingCommandResults.clear();
+    commands = const [];
     _legacyTurnSequence = 0;
     _activeTurn = null;
   }
@@ -479,6 +530,8 @@ class RemoteCliController extends ChangeNotifier {
       );
       if (!isCurrentSession(session.id, generation)) return false;
       turn.commandId = commandId;
+      final commandResult = _pendingCommandResults.remove(commandId);
+      if (commandResult != null) _finishCliCommand(turn, commandResult);
       if (commandId != null && _expiredCommandIds.remove(commandId)) {
         turn.status = RemoteCliTurnStatus.failed;
         if (identical(_activeTurn, turn)) _activeTurn = null;
@@ -502,6 +555,7 @@ class RemoteCliController extends ChangeNotifier {
     } finally {
       if (isCurrentSession(session.id, generation)) {
         sendingPrompt = false;
+        _pendingCommandResults.clear();
         _notify();
       }
     }

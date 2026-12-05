@@ -159,6 +159,81 @@ Future<void> _pump(
 
 void main() {
   testWidgets(
+    'slash suggestions use only current CLI capabilities and color exact commands',
+    (tester) async {
+      final gateway = _Gateway();
+      final controller = RemoteCliController(gateway: gateway);
+      await _pump(tester, controller, size: const Size(390, 844));
+      await tester.tap(find.byKey(const Key('remote-session-linux-session')));
+      await tester.pumpAndSettle();
+      gateway.incoming.add(
+        _event(1, 'progress', {
+          'stage': 'cli_commands_v1',
+          'command_catalog': {
+            'version': 1,
+            'commands': [
+              {
+                'name': '/model',
+                'description': 'Choose a Cortex model',
+                'remote_safe': true,
+              },
+              {
+                'name': '/stats',
+                'description': 'Show actual usage',
+                'remote_safe': true,
+              },
+              {
+                'name': '/quit',
+                'description': 'Exit locally',
+                'remote_safe': false,
+              },
+            ],
+          },
+        }),
+      );
+      await tester.pump();
+      await tester.pump();
+      final input = find.byKey(const Key('remote-prompt'));
+      await tester.enterText(input, '/');
+      await tester.pump();
+      expect(find.text('/model'), findsOneWidget);
+      expect(find.text('/stats'), findsOneWidget);
+      expect(find.text('/quit'), findsNothing);
+      await tester.enterText(input, '/mo');
+      await tester.pump();
+      expect(find.text('/model'), findsOneWidget);
+      expect(find.text('/stats'), findsNothing);
+      await tester.tap(find.text('/model'));
+      await tester.pump();
+      final field = tester.widget<TextField>(input);
+      expect(field.controller!.text, '/model ');
+      expect(gateway.prompts, isEmpty); // Selection is not execution.
+      final context = tester.element(input);
+      final validSpan = field.controller!.buildTextSpan(
+        context: context,
+        style: field.style,
+        withComposing: false,
+      );
+      expect(
+        validSpan.children!.first.style!.color,
+        Palette.from(context).successForeground,
+      );
+      await tester.enterText(input, '/not-supported');
+      await tester.pump();
+      final unknownSpan = field.controller!.buildTextSpan(
+        context: context,
+        style: field.style,
+        withComposing: false,
+      );
+      expect(unknownSpan.children, isNull); // Normal input color is retained.
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      controller.dispose();
+      await gateway.incoming.close();
+    },
+  );
+
+  testWidgets(
     'phone flow streams progress, approval, cancel, and explicit image',
     (tester) async {
       final gateway = _Gateway();
