@@ -14,10 +14,14 @@
 
 - Keep retry controls compact on phones
 
+- Own mutable captured audio bytes
+
 
 ### Chores
 
 - Synchronize Cortex 2.4.5 release
+
+- Prepare Cortex 2.4.6 notes
 
 
 ### Features
@@ -25,7 +29,6 @@
 - Add Android dictation and typed remote commands
 
 - Display bounded typed command output
-
 
 ## v2.4.5 - 2026-12-05
 
