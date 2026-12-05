@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/settings.dart';
+import '../../../../dal/remote/android_download_api.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../preferences.dart';
 import '../../theme/tokens.dart';
@@ -17,6 +18,7 @@ import 'demo.dart';
 import 'diagrams.dart';
 import 'inspection_demo.dart';
 import 'engineering_page.dart';
+import 'cli_install_section.dart';
 
 const hippocampusRepo = 'https://github.com/wilsonborba/hippocampus';
 const asodyaSite = 'https://asodya.com';
@@ -117,6 +119,7 @@ class LandingPage extends StatelessWidget {
     this.onOpenApp,
     this.onLogOut,
     this.emailLoader,
+    this.androidDownloadLoader,
   });
 
   /// Starts the SSO login (no session).
@@ -134,6 +137,9 @@ class LandingPage extends StatelessWidget {
 
   /// Email for the account menu (session).
   final Future<String?> Function()? emailLoader;
+
+  /// Optional override for APK availability check via API for Apps.
+  final Future<AndroidDownloadAvailability> Function()? androidDownloadLoader;
 
   @override
   Widget build(BuildContext context) {
@@ -189,6 +195,19 @@ class LandingPage extends StatelessWidget {
                             onHow: () => go(LandingSection.howItWorks),
                           ),
                           section(null, l.whatTitle, _What(size: size)),
+                          Padding(
+                            padding: const EdgeInsets.only(top: Space.section),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const CliInstallSection(),
+                                const SizedBox(height: Space.section),
+                                AndroidInstallSection(
+                                  availabilityLoader: androidDownloadLoader,
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
                         if (current == LandingSection.howItWorks)
                           section(

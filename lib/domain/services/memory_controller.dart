@@ -23,6 +23,7 @@ extension MemoryPeriodQuery on MemoryPeriod {
 /// merges and labels; this controller only keeps the filters and pages.
 class MemoryController extends ChangeNotifier {
   MemoryController({required this.api});
+  static const pageSize = 50;
   final CortexApi api;
   MemorySource source = MemorySource.all;
   MemoryPeriod period = MemoryPeriod.all;
@@ -35,13 +36,21 @@ class MemoryController extends ChangeNotifier {
   final groups = <MemoryGroup>[];
   String? nextCursor;
   int total = 0;
-  bool loading = false, loadingMore = false;
+  bool loading = false;
+  final List<String?> _pageCursors = <String?>[null];
+  String? _pendingCursor;
+  _MemoryPageAction? _pendingPageAction;
   ApiError? error;
   MemoryDetail? detail;
   bool detailLoading = false;
   ApiError? detailError;
   int _listRequest = 0, _detailRequest = 0;
   bool _disposed = false;
+
+  int get pageNumber => _pageCursors.length;
+  bool get canGoPrevious => _pageCursors.length > 1 && !loading;
+  bool get canGoNext =>
+      nextCursor != null && !_pageCursors.contains(nextCursor) && !loading;
 
   bool get grouped => source != MemorySource.all && source != MemorySource.note;
 
@@ -71,8 +80,24 @@ class MemoryController extends ChangeNotifier {
 
   /// First page for the current filters.
   Future<void> reload() async {
+    _pageCursors
+      ..clear()
+      ..add(null);
+    items.clear();
+    groups.clear();
+    nextCursor = null;
+    total = 0;
+    _pendingCursor = null;
+    _pendingPageAction = _MemoryPageAction.first;
+    await _loadPage(null, _MemoryPageAction.first);
+  }
+
+  Future<void> _loadPage(String? cursor, _MemoryPageAction action) async {
     final request = ++_listRequest;
     loading = true;
+    error = null;
+    _pendingCursor = cursor;
+    _pendingPageAction = action;
     notifyListeners();
     try {
       final page = await api.memoryItems(
@@ -80,6 +105,9 @@ class MemoryController extends ChangeNotifier {
         groupId: group?.id,
         period: period.query,
         query: query,
+        cursor: cursor,
+        limit: pageSize,
+        groupPage: grouped && group == null,
       );
       if (_disposed || request != _listRequest) return;
       items
@@ -91,37 +119,50 @@ class MemoryController extends ChangeNotifier {
       nextCursor = page.nextCursor;
       total = page.total;
       error = null;
+      switch (action) {
+        case _MemoryPageAction.first:
+          _pageCursors
+            ..clear()
+            ..add(null);
+        case _MemoryPageAction.next:
+          _pageCursors.add(cursor);
+        case _MemoryPageAction.previous:
+          if (_pageCursors.length > 1) _pageCursors.removeLast();
+      }
+      _pendingCursor = null;
+      _pendingPageAction = null;
     } catch (e) {
       if (_disposed || request != _listRequest) return;
       error = _error(e);
+    } finally {
+      if (!_disposed && request == _listRequest) {
+        loading = false;
+        notifyListeners();
+      }
     }
-    loading = false;
-    notifyListeners();
   }
 
-  Future<void> loadMore() async {
+  Future<void> loadNextPage() async {
     final cursor = nextCursor;
-    if (cursor == null || loadingMore) return;
-    final request = _listRequest;
-    loadingMore = true;
-    notifyListeners();
-    try {
-      final page = await api.memoryItems(
-        source: source.name,
-        groupId: group?.id,
-        period: period.query,
-        query: query,
-        cursor: cursor,
-      );
-      if (_disposed || request != _listRequest) return;
-      items.addAll(page.items);
-      nextCursor = page.nextCursor;
-    } catch (e) {
-      if (_disposed || request != _listRequest) return;
-      error = _error(e);
+    if (!canGoNext || cursor == null) return;
+    await _loadPage(cursor, _MemoryPageAction.next);
+  }
+
+  Future<void> loadPreviousPage() async {
+    if (!canGoPrevious) return;
+    await _loadPage(
+      _pageCursors[_pageCursors.length - 2],
+      _MemoryPageAction.previous,
+    );
+  }
+
+  Future<void> retryPage() async {
+    final action = _pendingPageAction;
+    if (action == null) {
+      await reload();
+      return;
     }
-    loadingMore = false;
-    notifyListeners();
+    await _loadPage(_pendingCursor, action);
   }
 
   void setSource(MemorySource value) {
@@ -212,3 +253,5 @@ class MemoryController extends ChangeNotifier {
     super.dispose();
   }
 }
+
+enum _MemoryPageAction { first, next, previous }
