@@ -41,6 +41,35 @@ class Recorder implements VoiceRecorder {
 
 void main() {
   test(
+    'read-only native audio succeeds and clears only the owned clip buffer',
+    () async {
+      final native = Uint8List.fromList([1, 2, 3]).asUnmodifiableView();
+      final recorder = Recorder()
+        ..clip = VoiceClip(
+          bytes: native,
+          name: 'voice.m4a',
+          contentType: 'audio/mp4',
+          duration: const Duration(seconds: 1),
+        );
+      final texts = <String>[];
+      final voice = VoiceInputController(
+        recorder: recorder,
+        transcribe: (_, _) async => 'recognized speech',
+        onText: texts.add,
+      );
+      await voice.start();
+      await voice.stop();
+      expect(texts, ['recognized speech']);
+      expect(voice.phase, VoicePhase.idle);
+      expect(voice.failure, isNull);
+      expect(recorder.clip.bytes, [0, 0, 0]);
+      expect(native, [1, 2, 3]);
+      voice.dispose();
+      await recorder.events.close();
+    },
+  );
+
+  test(
     'actual amplitude controls waveform; dictation edits draft without sending',
     () async {
       final recorder = Recorder();
