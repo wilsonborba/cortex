@@ -2,12 +2,14 @@ import 'dart:typed_data';
 
 /// A foreground microphone clip, retained only until dictation finishes.
 class VoiceClip {
-  const VoiceClip({
-    required this.bytes,
+  VoiceClip({
+    required Uint8List bytes,
     required this.name,
     required this.contentType,
     required this.duration,
-  });
+  }) : bytes = Uint8List.fromList(bytes);
+  // Own a mutable buffer: native codec views can be read-only, and cleanup
+  // must never mutate or depend on the caller's platform message buffer.
   final Uint8List bytes;
   final String name;
   final String contentType;
