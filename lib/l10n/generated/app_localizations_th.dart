@@ -12,6 +12,43 @@ class AppLocalizationsTh extends AppLocalizations {
   String get logIn => 'เข้าสู่ระบบ';
 
   @override
+  String get legalTerms => 'ข้อกำหนดการใช้บริการ';
+
+  @override
+  String get legalPrivacy => 'นโยบายความเป็นส่วนตัว';
+
+  @override
+  String get legalAcceptancePrompt => 'โปรดตรวจสอบและยอมรับเอกสารฉบับปัจจุบัน';
+
+  @override
+  String get legalRead => 'อ่านฉบับเต็ม';
+
+  @override
+  String get legalAccept => 'ยอมรับ';
+
+  @override
+  String legalReadDocument(String document) {
+    return 'อ่าน$documentฉบับเต็ม';
+  }
+
+  @override
+  String legalAcceptDocument(String document) {
+    return 'ยอมรับ$document';
+  }
+
+  @override
+  String get legalStatusChecking => 'กำลังตรวจสอบการยอมรับเอกสาร';
+
+  @override
+  String get legalStatusUnavailable => 'ตรวจสอบการยอมรับเอกสารไม่ได้';
+
+  @override
+  String get legalAcceptFailed => 'บันทึกการยอมรับไม่ได้ โปรดลองอีกครั้ง';
+
+  @override
+  String get legalRetry => 'ลองอีกครั้ง';
+
+  @override
   String get logOut => 'ออกจากระบบ';
 
   @override

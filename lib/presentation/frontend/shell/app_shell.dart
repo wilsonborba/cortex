@@ -10,6 +10,7 @@ import '../widgets/common/buttons.dart';
 import '../widgets/common/states.dart';
 import 'account_menu.dart';
 import 'details_panel.dart';
+import 'legal_acceptance_panel.dart';
 
 class _Destination {
   const _Destination(this.path, this.icon, this.selectedIcon, this.label);
@@ -193,6 +194,9 @@ class AppShell extends StatefulWidget {
     required this.onLogOut,
     this.chatList,
     this.emailLoader,
+    this.legalEnabled = false,
+    this.legalOnMissingSession,
+    this.legalPanel,
   });
   final String location;
   final Widget child;
@@ -200,6 +204,9 @@ class AppShell extends StatefulWidget {
   final VoidCallback onLogOut;
   final Widget? chatList;
   final Future<String?> Function()? emailLoader;
+  final bool legalEnabled;
+  final Future<void> Function()? legalOnMissingSession;
+  final Widget? legalPanel;
   @override
   State<AppShell> createState() => _AppShellState();
 }
@@ -474,12 +481,25 @@ class _AppShellState extends State<AppShell> {
                         : _rail(context, prefs, expanded),
                   Expanded(
                     key: const ValueKey('workspace'),
-                    child: expanded
-                        ? widget.child
-                        : _DetailsSheet(
-                            details: widget.details,
-                            child: SafeArea(child: widget.child),
-                          ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        widget.legalPanel ??
+                            LegalAcceptancePanel(
+                              location: widget.location,
+                              enabled: widget.legalEnabled,
+                              onMissingSession: widget.legalOnMissingSession,
+                            ),
+                        Expanded(
+                          child: expanded
+                              ? widget.child
+                              : _DetailsSheet(
+                                  details: widget.details,
+                                  child: SafeArea(child: widget.child),
+                                ),
+                        ),
+                      ],
+                    ),
                   ),
                   if (expanded) _details(context),
                 ],

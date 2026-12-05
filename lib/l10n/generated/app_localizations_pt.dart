@@ -12,6 +12,45 @@ class AppLocalizationsPt extends AppLocalizations {
   String get logIn => 'Entrar';
 
   @override
+  String get legalTerms => 'Termos de Serviço';
+
+  @override
+  String get legalPrivacy => 'Política de Privacidade';
+
+  @override
+  String get legalAcceptancePrompt => 'Leia e aceite os documentos atuais.';
+
+  @override
+  String get legalRead => 'Ler na íntegra';
+
+  @override
+  String get legalAccept => 'Aceitar';
+
+  @override
+  String legalReadDocument(String document) {
+    return 'Ler $document na íntegra';
+  }
+
+  @override
+  String legalAcceptDocument(String document) {
+    return 'Aceitar $document';
+  }
+
+  @override
+  String get legalStatusChecking => 'Verificando a aceitação dos documentos';
+
+  @override
+  String get legalStatusUnavailable =>
+      'Não foi possível verificar a aceitação dos documentos.';
+
+  @override
+  String get legalAcceptFailed =>
+      'Não foi possível salvar a aceitação. Tente novamente.';
+
+  @override
+  String get legalRetry => 'Tentar novamente';
+
+  @override
   String get logOut => 'Sair';
 
   @override
