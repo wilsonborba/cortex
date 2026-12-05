@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../dal/remote/auth_api_adapter.dart';
+import '../../../core/logs.dart';
 import '../../../domain/services/auth_service.dart';
 import '../../../domain/services/session_controller.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -54,7 +55,8 @@ class _NativeEntryPageState extends State<NativeEntryPage>
         });
         if (pending != null) _checkStatus();
       }
-    } catch (_) {
+    } catch (error) {
+      AppLogger.warning('Native login restore failed (${error.runtimeType})');
       if (mounted) {
         setState(() {
           _message = AppLocalizations.of(context).nativeLoginError;
@@ -72,10 +74,11 @@ class _NativeEntryPageState extends State<NativeEntryPage>
     try {
       final attempt = await widget.auth.startNativeLogin();
       if (mounted) setState(() => _attempt = attempt);
-    } catch (_) {
+    } catch (error) {
+      AppLogger.warning('Native login start failed (${error.runtimeType})');
       if (mounted) {
         setState(
-          () => _message = AppLocalizations.of(context).nativeLoginError,
+          () => _message = AppLocalizations.of(context).nativeLoginStartError,
         );
       }
     } finally {
