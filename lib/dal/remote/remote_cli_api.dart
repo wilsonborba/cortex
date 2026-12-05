@@ -8,12 +8,14 @@ import '../../core/utils/csrf.dart';
 import '../../domain/models/api.dart';
 import '../../domain/models/remote_cli.dart';
 import '../../domain/services/remote_cli_gateway.dart';
+import '../../domain/services/remote_cli_history_gateway.dart';
+import '../../domain/models/remote_cli_history.dart';
 import 'cortex_api.dart';
 import 'credentials_client.dart';
 import 'stream_client.dart';
 
 /// Authenticated gateway adapter for cortex_api #132.
-class RemoteCliApi implements RemoteCliGateway {
+class RemoteCliApi implements RemoteCliGateway, RemoteCliHistoryGateway {
   static const maxSseLineCharacters = 64 * 1024;
   static const maxSseFrameBytes = 256 * 1024;
   static const requestTimeout = Duration(seconds: 30);
@@ -118,6 +120,117 @@ class RemoteCliApi implements RemoteCliGateway {
       for (final item in data['sessions'] as List? ?? const [])
         RemoteCliSession.fromJson((item as Map).cast<String, dynamic>()),
     ];
+  }
+
+  @override
+  Future<List<RemoteCliConversation>> conversations() async {
+    final rows = (await _get('/chats', {
+      'chat_origin': 'cli',
+      'top_level_only': 'true',
+      'remote_controlled_only': 'true',
+    }))['data'];
+    if (rows is! List) throw const FormatException('Invalid CLI history list.');
+    return [
+      for (final row in rows)
+        RemoteCliConversation.fromJson((row as Map).cast<String, dynamic>()),
+    ];
+  }
+
+  @override
+  Future<RemoteCliHistoryPage> conversationPage(
+    String chatId, {
+    String? before,
+    int limit = 20,
+  }) async {
+    if (!isRemoteChatId(chatId) ||
+        (before != null && !isRemoteChatId(before)) ||
+        limit < 1 ||
+        limit > 100) {
+      throw const FormatException('Invalid CLI history request.');
+    }
+    final data = (await _get('/chats/${Uri.encodeComponent(chatId)}', {
+      'chat_origin': 'cli',
+      'limit': '$limit',
+      if (before != null) 'before': before,
+    }))['data'];
+    final page = RemoteCliHistoryPage.fromJson((data as Map).cast());
+    if (page.conversation.id != chatId) {
+      throw const FormatException('Mismatched CLI history response.');
+    }
+    return page;
+  }
+
+  @override
+  Stream<ChatEvent> conversationEvents(
+    String chatId,
+    String outputId, {
+    required int after,
+  }) async* {
+    if (!isRemoteChatId(chatId) || !isRemoteChatId(outputId) || after < 0) {
+      throw const FormatException('Invalid CLI output request.');
+    }
+    final request = http.Request(
+      'GET',
+      _uri('/chats/$chatId/outputs/$outputId/events', {'after': '$after'}),
+    )..headers.addAll(_headers(json: false));
+    request.headers['Accept'] = 'text/event-stream';
+    final response = await _stream.send(request).timeout(requestTimeout);
+    if (response.statusCode >= 400) {
+      await _checkedDecode(
+        await http.Response.fromStream(response).timeout(requestTimeout),
+      );
+    }
+    String? id, name;
+    final data = StringBuffer();
+    var bytes = 0;
+    await for (final line in _lines(
+      response.stream.timeout(requestTimeout).transform(utf8.decoder),
+    )) {
+      if (line.isEmpty) {
+        if (data.isNotEmpty) {
+          final decoded = jsonDecode(data.toString());
+          if (decoded is! Map<String, dynamic> ||
+              decoded['data'] is! Map<String, dynamic> ||
+              name == null) {
+            throw const FormatException('Invalid CLI output event.');
+          }
+          final cursor = id == null ? null : int.tryParse(id);
+          if (name != 'replay_boundary' && (cursor == null || cursor < 1)) {
+            throw const FormatException(
+              'CLI output event has no valid cursor.',
+            );
+          }
+          yield ChatEvent(
+            cursor ?? 0,
+            name,
+            '${decoded['message'] ?? ''}',
+            decoded['data'] as Map<String, dynamic>,
+          );
+        }
+        id = null;
+        name = null;
+        data.clear();
+        bytes = 0;
+        continue;
+      }
+      if (line.startsWith(':')) continue;
+      final colon = line.indexOf(':');
+      final field = colon < 0 ? line : line.substring(0, colon);
+      var value = colon < 0 ? '' : line.substring(colon + 1);
+      if (value.startsWith(' ')) value = value.substring(1);
+      if (field == 'id') {
+        id = value;
+      } else if (field == 'event') {
+        name = value;
+      } else if (field == 'data') {
+        bytes += utf8.encode(value).length + 1;
+        if (bytes > maxSseFrameBytes) {
+          throw const FormatException('CLI output frame exceeds limit.');
+        }
+        if (data.isNotEmpty) data.write('\n');
+        data.write(value);
+      }
+    }
   }
 
   @override
