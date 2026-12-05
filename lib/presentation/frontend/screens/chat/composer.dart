@@ -26,6 +26,7 @@ class ComposerState extends State<Composer> {
   final _focus = FocusNode();
   final _optionsFocus = FocusNode();
   String? _pendingText;
+  String? _pickerError;
   OutputView? _pendingOutput;
   @override
   void initState() {
@@ -55,6 +56,7 @@ class ComposerState extends State<Composer> {
       widget.chat.addListener(_chatChanged);
       _pendingOutput = null;
       _pendingText = null;
+      _pickerError = null;
     }
   }
 
@@ -108,8 +110,24 @@ class ComposerState extends State<Composer> {
   }
 
   Future<void> _attach() async {
-    for (final file in await widget.picker()) {
-      widget.chat.attach(
+    final chat = widget.chat;
+    setState(() => _pickerError = null);
+    late final List<PickedFile> picked;
+    try {
+      picked = await widget.picker();
+    } catch (error) {
+      if (mounted && identical(widget.chat, chat)) {
+        setState(
+          () => _pickerError = error is AttachmentTooLargeException
+              ? AppLocalizations.of(context).process1031
+              : AppLocalizations.of(context).attachmentPickerError,
+        );
+      }
+      return;
+    }
+    if (!mounted || !identical(widget.chat, chat)) return;
+    for (final file in picked) {
+      chat.attach(
         AttachedFile(
           file.name,
           file.bytes.length,
@@ -766,6 +784,20 @@ class ComposerState extends State<Composer> {
                                 ),
                               ],
                             ),
+                            if (_pickerError != null)
+                              Padding(
+                                key: const Key('attachment-picker-error'),
+                                padding: const EdgeInsets.only(top: Space.s4),
+                                child: Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    _pickerError!,
+                                    style: TextStyles.caption1.copyWith(
+                                      color: p.dangerForeground,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             // Only reasons the person can act on are written.
                             if (chat.modelCatalogFailed)
                               Padding(

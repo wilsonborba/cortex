@@ -534,6 +534,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attach => 'Attach files';
 
   @override
+  String get attachmentPickerError =>
+      'Couldn\'t open the file picker. Please try again.';
+
+  @override
   String get webLabel => 'Web';
 
   @override

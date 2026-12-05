@@ -526,6 +526,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get attach => 'แนบไฟล์';
 
   @override
+  String get attachmentPickerError => 'เปิดตัวเลือกไฟล์ไม่ได้ โปรดลองอีกครั้ง';
+
+  @override
   String get webLabel => 'เว็บ';
 
   @override

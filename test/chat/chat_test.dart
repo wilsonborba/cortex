@@ -3,9 +3,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:cortex/core/utils/file_picker.dart';
 import 'package:cortex/dal/remote/cortex_api.dart';
+import 'package:cortex/domain/models/api.dart';
 import 'package:cortex/domain/services/chat_controller.dart';
 import 'package:cortex/l10n/generated/app_localizations.dart';
 import 'package:cortex/presentation/frontend/screens/chat/chat_screen.dart';
+import 'package:cortex/presentation/frontend/screens/chat/composer.dart';
 import 'package:cortex/presentation/frontend/shell/details_panel.dart';
 import 'package:cortex/presentation/frontend/theme/theme.dart';
 import 'package:flutter/material.dart';
@@ -171,6 +173,7 @@ Future<(ChatController, Api)> pump(
   String? session,
   Api? api,
   List<PickedFile> files = const [],
+  Future<List<PickedFile>> Function()? picker,
   Size viewport = const Size(1200, 900),
   Locale locale = const Locale('en'),
   double textScale = 1,
@@ -206,13 +209,44 @@ Future<(ChatController, Api)> pump(
           details: DetailsController(),
           sessionId: session,
           controller: chat,
-          picker: () async => files,
+          picker: picker ?? () async => files,
         ),
       ),
     ),
   );
   await tester.pump(const Duration(milliseconds: 50));
   return (chat, fake);
+}
+
+Widget composerHost(
+  ChatController chat,
+  Future<List<PickedFile>> Function() picker,
+) {
+  chat.modelCatalog = ChatModelCatalog.fromJson({
+    'models': [
+      {
+        'id': 'test-vision',
+        'tier': 't0',
+        'name': 'Test vision',
+        'capabilities': ['vision'],
+      },
+    ],
+    'default_model_id': 'test-vision',
+    'max_input_tokens': 512,
+  });
+  chat.selectedModelId = 'test-vision';
+  return MaterialApp(
+    theme: cortexTheme(Brightness.dark),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: Scaffold(
+      body: Composer(
+        key: const ValueKey('composer'),
+        chat: chat,
+        picker: picker,
+      ),
+    ),
+  );
 }
 
 /// A closed test stream looks like a lost connection, and the controller keeps
@@ -998,6 +1032,110 @@ void main() {
             )
             as Map;
     expect(body['file_ids'], ['r-1']);
+  });
+
+  testWidgets('picker failures show a safe localized message', (tester) async {
+    final (chat, _) = await pump(
+      tester,
+      picker: () async => throw PlatformException(
+        code: 'picker_failed',
+        message: '/private/device/path/secret.pdf',
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('attach')));
+    await tester.pump();
+
+    expect(find.byKey(const Key('attachment-picker-error')), findsOneWidget);
+    expect(
+      find.text("Couldn't open the file picker. Please try again."),
+      findsOneWidget,
+    );
+    expect(find.textContaining('/private/device/path'), findsNothing);
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets('late picker result is discarded after the chat changes', (
+    tester,
+  ) async {
+    final api = CortexApi(baseUrl: 'https://api.test', client: Api().client);
+    final oldChat = ChatController(api: api);
+    final newChat = ChatController(api: api);
+    final pending = Completer<List<PickedFile>>();
+    Future<List<PickedFile>> picker() => pending.future;
+
+    await tester.pumpWidget(composerHost(oldChat, picker));
+    await tester.tap(find.byKey(const Key('attach')));
+    await tester.pump();
+    await tester.pumpWidget(composerHost(newChat, picker));
+
+    pending.complete([
+      (name: 'late.pdf', contentType: 'application/pdf', bytes: [1, 2, 3]),
+    ]);
+    await tester.pump();
+
+    expect(oldChat.files, isEmpty);
+    expect(newChat.files, isEmpty);
+    expect(find.byKey(const Key('attachment-picker-error')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    oldChat.dispose();
+    newChat.dispose();
+  });
+
+  testWidgets('late picker error is discarded after the chat changes', (
+    tester,
+  ) async {
+    final api = CortexApi(baseUrl: 'https://api.test', client: Api().client);
+    final oldChat = ChatController(api: api);
+    final newChat = ChatController(api: api);
+    final pending = Completer<List<PickedFile>>();
+    pending.future.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    Future<List<PickedFile>> picker() => pending.future;
+
+    await tester.pumpWidget(composerHost(oldChat, picker));
+    await tester.tap(find.byKey(const Key('attach')));
+    await tester.pump();
+    await tester.pumpWidget(composerHost(newChat, picker));
+
+    pending.completeError(
+      PlatformException(
+        code: 'picker_failed',
+        message: '/private/device/path/secret.pdf',
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const Key('attachment-picker-error')), findsNothing);
+    expect(find.textContaining('/private/device/path'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    oldChat.dispose();
+    newChat.dispose();
+  });
+
+  testWidgets('picker error clears when the chat changes', (tester) async {
+    final api = CortexApi(baseUrl: 'https://api.test', client: Api().client);
+    final oldChat = ChatController(api: api);
+    final newChat = ChatController(api: api);
+
+    await tester.pumpWidget(
+      composerHost(
+        oldChat,
+        () async => throw PlatformException(code: 'picker_failed'),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('attach')));
+    await tester.pump();
+    expect(find.byKey(const Key('attachment-picker-error')), findsOneWidget);
+
+    await tester.pumpWidget(composerHost(newChat, () async => const []));
+
+    expect(find.byKey(const Key('attachment-picker-error')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    oldChat.dispose();
+    newChat.dispose();
   });
 
   testWidgets('opening a chat with a running output replays its events', (
