@@ -106,6 +106,72 @@ abstract class AppLocalizations {
   /// **'Log in'**
   String get logIn;
 
+  /// No description provided for @legalTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Service'**
+  String get legalTerms;
+
+  /// No description provided for @legalPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get legalPrivacy;
+
+  /// No description provided for @legalAcceptancePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Review and accept the current documents.'**
+  String get legalAcceptancePrompt;
+
+  /// No description provided for @legalRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read in full'**
+  String get legalRead;
+
+  /// No description provided for @legalAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get legalAccept;
+
+  /// No description provided for @legalReadDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Read {document} in full'**
+  String legalReadDocument(String document);
+
+  /// No description provided for @legalAcceptDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept {document}'**
+  String legalAcceptDocument(String document);
+
+  /// No description provided for @legalStatusChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking document acceptance'**
+  String get legalStatusChecking;
+
+  /// No description provided for @legalStatusUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check document acceptance.'**
+  String get legalStatusUnavailable;
+
+  /// No description provided for @legalAcceptFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save acceptance. Please try again.'**
+  String get legalAcceptFailed;
+
+  /// No description provided for @legalRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get legalRetry;
+
   /// No description provided for @logOut.
   ///
   /// In en, this message translates to:
