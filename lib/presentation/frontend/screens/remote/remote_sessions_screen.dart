@@ -1,20 +1,23 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/utils/file_picker.dart';
 import '../../../../core/utils/remote_image_picker.dart';
 import '../../../../domain/models/api.dart';
+import '../../../../domain/models/voice.dart';
 import '../../../../domain/models/remote_cli.dart';
 import '../../../../domain/services/remote_cli_controller.dart';
+import '../../../../domain/services/voice_input_controller.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/common/buttons.dart';
 import '../../widgets/common/states.dart';
+import '../../widgets/voice_input.dart';
 
 typedef RemoteImagePicker = Future<List<PickedFile>> Function();
 
@@ -23,20 +26,27 @@ class RemoteSessionsScreen extends StatefulWidget {
     super.key,
     required this.controller,
     this.imagePicker,
+    this.transcribeVoice,
+    this.voiceRecorder,
   });
   final RemoteCliController controller;
   final RemoteImagePicker? imagePicker;
+  final VoiceTranscriber? transcribeVoice;
+  final VoiceRecorder? voiceRecorder;
 
   @override
   State<RemoteSessionsScreen> createState() => _RemoteSessionsScreenState();
 }
 
 class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
-  final prompt = TextEditingController();
+  final prompt = _RemoteCommandTextController();
+  int _selectedCommand = 0;
   final _promptFocus = FocusNode();
   final _turnScrollController = ScrollController();
   int _scrollInteractionGeneration = 0;
   bool selectingImage = false;
+  bool _voiceBusy = false;
+  int _voiceEpoch = 0;
 
   RemoteCliController get remote => widget.controller;
 
@@ -44,6 +54,29 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
   void initState() {
     super.initState();
     remote.addListener(_changed);
+    _promptFocus.onKeyEvent = (_, event) {
+      if (event is! KeyDownEvent || prompt.value.composing.isValid) {
+        return KeyEventResult.ignored;
+      }
+      final choices = _matchingCommands;
+      if (choices.isEmpty) return KeyEventResult.ignored;
+      final key = event.logicalKey;
+      if (key == LogicalKeyboardKey.arrowDown ||
+          key == LogicalKeyboardKey.arrowUp) {
+        setState(
+          () => _selectedCommand =
+              (_selectedCommand +
+                  (key == LogicalKeyboardKey.arrowDown ? 1 : -1)) %
+              choices.length,
+        );
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.tab || key == LogicalKeyboardKey.enter) {
+        _selectCommand(choices[_selectedCommand.clamp(0, choices.length - 1)]);
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    };
     _promptFocus.addListener(_promptFocusChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) remote.refreshSessions();
@@ -77,6 +110,11 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
   void _changed() {
     final followTail = _nearLatest;
     if (!mounted) return;
+    if (_voiceEpoch != remote.operationEpoch) {
+      _voiceEpoch = remote.operationEpoch;
+      _voiceBusy = false;
+    }
+    prompt.commands = remote.commands;
     setState(() {});
     if (followTail) _scrollToLatest();
   }
@@ -103,6 +141,68 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
   Future<void> _openSession(RemoteCliSession session) async {
     await remote.openSession(session);
     _scrollToLatest();
+  }
+
+  List<RemoteCliCommand> get _matchingCommands {
+    final value = prompt.text;
+    if (!value.startsWith('/') || value.contains(RegExp(r'\s'))) {
+      return const [];
+    }
+    return remote.commands
+        .where(
+          (command) => command.remoteSafe && command.name.startsWith(value),
+        )
+        .toList();
+  }
+
+  void _selectCommand(RemoteCliCommand command) {
+    final text = '${command.name} ';
+    prompt.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    _selectedCommand = 0;
+    _promptFocus.requestFocus();
+    setState(() {});
+  }
+
+  Widget _commandSuggestions(BuildContext context) {
+    final choices = _matchingCommands;
+    if (choices.isEmpty) return const SizedBox.shrink();
+    final p = Palette.from(context);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 168),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: p.raised,
+          border: Border.all(color: p.stroke),
+          borderRadius: BorderRadius.circular(Radii.control),
+        ),
+        child: ListView.builder(
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          itemCount: choices.length,
+          itemBuilder: (context, index) {
+            final command = choices[index];
+            return ListTile(
+              dense: true,
+              selected: index == _selectedCommand,
+              selectedTileColor: p.selected,
+              title: Text(
+                command.name,
+                style: TextStyles.body1Strong.copyWith(color: p.text),
+              ),
+              subtitle: Text(
+                command.description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              onTap: () => _selectCommand(command),
+            );
+          },
+        ),
+      ),
+    );
   }
 
   String _errorText(AppLocalizations l) =>
@@ -379,6 +479,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
     final hasText = prompt.text.trim().isNotEmpty;
     final canSend =
         hasText &&
+        !_voiceBusy &&
         !remote.streamExpired &&
         !remote.sendingPrompt &&
         !remote.promptAwaitingStart &&
@@ -455,7 +556,8 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                           focusNode: _promptFocus,
                           minLines: 1,
                           maxLines: Controls.composerMaxLines,
-                          onChanged: (_) => setState(() {}),
+                          onChanged: (_) =>
+                              setState(() => _selectedCommand = 0),
                           textInputAction: TextInputAction.newline,
                           style: TextStyles.body2.copyWith(color: p.text),
                           decoration: InputDecoration(
@@ -473,6 +575,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                             focusedBorder: InputBorder.none,
                           ),
                         ),
+                        _commandSuggestions(context),
                         const SizedBox(height: Space.s4),
                         Row(
                           children: [
@@ -497,6 +600,37 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                                     : const Icon(AppIcons.attach),
                               ),
                             ),
+                            if (widget.transcribeVoice != null)
+                              VoiceInput(
+                                key: ValueKey(
+                                  'voice-${session.id}-${remote.operationEpoch}',
+                                ),
+                                onBusyChanged: (busy) =>
+                                    setState(() => _voiceBusy = busy),
+                                enabled:
+                                    !remote.streamExpired &&
+                                    !remote.sendingPrompt &&
+                                    !remote.turnRunning &&
+                                    !remote.promptAwaitingStart,
+                                transcribe: widget.transcribeVoice!,
+                                recorder: widget.voiceRecorder,
+                                onText: (recognized) {
+                                  final draft = prompt.text;
+                                  prompt.value = TextEditingValue(
+                                    text: draft.isEmpty
+                                        ? recognized
+                                        : '$draft $recognized',
+                                    selection: TextSelection.collapsed(
+                                      offset: draft.isEmpty
+                                          ? recognized.length
+                                          : draft.length +
+                                                1 +
+                                                recognized.length,
+                                    ),
+                                  );
+                                  setState(() {});
+                                },
+                              ),
                             const Spacer(),
                             SizedBox(
                               width: 44,
@@ -1199,6 +1333,46 @@ class _ApprovalCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Syntax color is presentation only. The connected CLI owns parsing/actions.
+class _RemoteCommandTextController extends TextEditingController {
+  List<RemoteCliCommand> _commands = const [];
+  set commands(List<RemoteCliCommand> value) {
+    if (identical(value, _commands)) return;
+    _commands = value;
+    notifyListeners();
+  }
+
+  @override
+  TextSpan buildTextSpan({
+    required BuildContext context,
+    TextStyle? style,
+    required bool withComposing,
+  }) {
+    final token = text.split(RegExp(r'\s')).first;
+    if (!text.startsWith('/') ||
+        value.composing.isValid ||
+        !_commands.any(
+          (command) => command.remoteSafe && command.name == token,
+        )) {
+      return super.buildTextSpan(
+        context: context,
+        style: style,
+        withComposing: withComposing,
+      );
+    }
+    return TextSpan(
+      style: style,
+      children: [
+        TextSpan(
+          text: token,
+          style: TextStyle(color: Palette.from(context).successForeground),
+        ),
+        TextSpan(text: text.substring(token.length)),
+      ],
     );
   }
 }

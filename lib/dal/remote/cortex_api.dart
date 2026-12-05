@@ -10,6 +10,7 @@ import '../../core/utils/csrf.dart';
 import '../../domain/models/memory_overview.dart';
 import '../../domain/models/persona.dart';
 import '../../domain/models/api.dart';
+import '../../domain/models/voice.dart';
 import 'credentials_client.dart';
 import 'stream_client.dart';
 
@@ -290,6 +291,59 @@ class CortexApi {
   Future<void> stopThinking(String session, String output) =>
       _send('PATCH', '/chats/$session/outputs/$output', {'thinking': false});
 
+  /// Foreground dictation uses the authenticated API, without an FSM upload.
+  Future<String> transcribeVoice(VoiceClip clip, Future<void> cancel) async {
+    if (clip.bytes.isEmpty || clip.bytes.length > 24 * 1024 * 1024) {
+      throw const FormatException('Invalid voice clip');
+    }
+    final abort = Completer<void>();
+    void stop() {
+      if (!abort.isCompleted) abort.complete();
+    }
+
+    unawaited(cancel.then((_) => stop()));
+    final timer = Timer(const Duration(minutes: 10), stop);
+    final request =
+        _VoiceMultipartRequest(_uri('/voice/transcriptions'), abort.future)
+          ..headers.addAll(_headers(json: false))
+          ..fields['app_id'] = appId
+          ..files.add(
+            http.MultipartFile.fromBytes(
+              'file',
+              clip.bytes,
+              filename: clip.name,
+              contentType: _media(clip.contentType),
+            ),
+          );
+    try {
+      final response = await _client.send(request);
+      final bytes = BytesBuilder(copy: false);
+      await for (final chunk in response.stream) {
+        if (bytes.length + chunk.length > 64 * 1024) {
+          stop();
+          throw const FormatException('Voice response is too large');
+        }
+        bytes.add(chunk);
+      }
+      final body = await _checkedBody(
+        http.Response.bytes(
+          bytes.takeBytes(),
+          response.statusCode,
+          headers: response.headers,
+          reasonPhrase: response.reasonPhrase,
+        ),
+      );
+      final data = body['data'];
+      final text = data is Map ? data['text'] : null;
+      if (text is! String || text.trim().isEmpty) {
+        throw const FormatException('No speech was recognized');
+      }
+      return text.trim();
+    } finally {
+      timer.cancel();
+    }
+  }
+
   /// POST /files (multipart, 8.2).
   Future<UploadResult> upload(
     String name,
@@ -490,4 +544,11 @@ class CortexApi {
       ((body['data'] as Map?) ?? const {}).cast(),
     );
   }
+}
+
+/// Uses the locked HTTP client's native abort contract for this upload only.
+class _VoiceMultipartRequest extends http.MultipartRequest with http.Abortable {
+  _VoiceMultipartRequest(Uri uri, this.abortTrigger) : super('POST', uri);
+  @override
+  final Future<void>? abortTrigger;
 }

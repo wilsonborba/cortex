@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 /// One CLI session owned by the signed-in account.
 class RemoteCliSession {
   const RemoteCliSession({
@@ -62,4 +64,58 @@ class RemoteCliFailure implements Exception {
 
   @override
   String toString() => message.isEmpty ? 'Remote CLI request failed' : message;
+}
+
+/// Capabilities advertised by the connected Cortex CLI, never guessed by UI.
+class RemoteCliCommand {
+  const RemoteCliCommand({
+    required this.name,
+    required this.description,
+    required this.remoteSafe,
+  });
+  final String name;
+  final String description;
+  final bool remoteSafe;
+
+  static List<RemoteCliCommand> parseCatalog(Object? value) {
+    if (value is! Map ||
+        value['version'] != 1 ||
+        value.keys.any((key) => key != 'version' && key != 'commands')) {
+      return const [];
+    }
+    final items = value['commands'];
+    if (items is! List ||
+        items.length > 16 ||
+        utf8.encode(jsonEncode(value)).length > 8192) {
+      return const [];
+    }
+    final names = <String>{};
+    final commands = <RemoteCliCommand>[];
+    for (final item in items) {
+      if (item is! Map ||
+          item.length != 3 ||
+          item['name'] is! String ||
+          item['description'] is! String ||
+          item['remote_safe'] is! bool) {
+        return const [];
+      }
+      final name = item['name'] as String;
+      final description = item['description'] as String;
+      if (!RegExp(r'^/[a-z][a-z0-9_-]{0,31}$').hasMatch(name) ||
+          !names.add(name) ||
+          description.trim().isEmpty ||
+          utf8.encode(description).length > 256 ||
+          description.runes.any((c) => c < 32 || (c >= 127 && c <= 159))) {
+        return const [];
+      }
+      commands.add(
+        RemoteCliCommand(
+          name: name,
+          description: description,
+          remoteSafe: item['remote_safe'] as bool,
+        ),
+      );
+    }
+    return List.unmodifiable(commands);
+  }
 }

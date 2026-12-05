@@ -2396,4 +2396,39 @@ class AppLocalizationsPt extends AppLocalizations {
   String nativeLoggedInFrom(String location) {
     return 'Conectado de $location';
   }
+
+  @override
+  String get voiceStart => 'Ditar uma mensagem';
+
+  @override
+  String get voiceStop => 'Parar gravação';
+
+  @override
+  String get voiceCancel => 'Cancelar entrada de voz';
+
+  @override
+  String get voiceRecording => 'Gravando';
+
+  @override
+  String get voiceTranscribing => 'Transcrevendo';
+
+  @override
+  String get voicePermission =>
+      'Permita o acesso ao microfone para gravar sua voz.';
+
+  @override
+  String get voiceSettings =>
+      'Permita o acesso ao microfone nas configurações do Android.';
+
+  @override
+  String get voiceCaptureFailed =>
+      'Não foi possível gravar o áudio. Tente novamente.';
+
+  @override
+  String get voiceTranscriptionFailed =>
+      'Não foi possível transcrever esta gravação. Tente novamente ou grave outro áudio.';
+
+  @override
+  String get voiceTranscriptReady =>
+      'Voz adicionada ao rascunho. Revise antes de enviar.';
 }

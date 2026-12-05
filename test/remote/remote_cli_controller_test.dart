@@ -103,6 +103,171 @@ RemoteCliEvent _event(
 
 void main() {
   test(
+    'catalog does not create a turn and is cleared on session change',
+    () async {
+      final gateway = _Gateway();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      gateway.stream.add(
+        _event(1, 'progress', {
+          'stage': 'cli_commands_v1',
+          'command_catalog': {
+            'version': 1,
+            'commands': [
+              {
+                'name': '/model',
+                'description': 'Choose a Cortex model',
+                'remote_safe': true,
+              },
+              {
+                'name': '/quit',
+                'description': 'Exit locally',
+                'remote_safe': false,
+              },
+            ],
+          },
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.commands.map((c) => c.name), ['/model', '/quit']);
+      expect(controller.turns, isEmpty);
+      await controller.openSession(_session(id: 'other'));
+      expect(controller.commands, isEmpty);
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
+
+  test(
+    'terminal slash result completes only matching command and unlocks next send',
+    () async {
+      final gateway = _Gateway();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      await controller.sendPrompt('/stats');
+      gateway.stream.add(
+        _event(2, 'progress', {
+          'stage': 'cli_command_result_v1',
+          'command_id': 999,
+          'status': 'completed',
+          'message': 'wrong command',
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.promptAwaitingStart, isTrue);
+      gateway.stream.add(
+        _event(3, 'progress', {
+          'stage': 'cli_command_result_v1',
+          'command_id': 1,
+          'status': 'completed',
+          'message': 'Actual statistics',
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.turns.single.status, RemoteCliTurnStatus.complete);
+      expect(controller.turnRunning, isFalse);
+      expect(controller.answerText, isEmpty);
+      expect(await controller.sendPrompt('/model'), isTrue);
+      gateway.stream.add(
+        _event(4, 'progress', {
+          'stage': 'cli_command_result_v1',
+          'command_id': 1,
+          'status': 'completed',
+          'message': 'stale result',
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.promptAwaitingStart, isTrue);
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
+
+  test(
+    'slash result arriving before HTTP command ID is correlated after ACK',
+    () async {
+      final gateway = _Gateway()..promptGate = Completer<void>();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      final sent = controller.sendPrompt('/unknown');
+      gateway.stream.add(
+        _event(1, 'progress', {
+          'stage': 'cli_command_result_v1',
+          'command_id': 1,
+          'status': 'unsupported',
+          'message': 'Unknown command',
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        controller.turns.single.status,
+        RemoteCliTurnStatus.awaitingResponse,
+      );
+      gateway.promptGate!.complete();
+      expect(await sent, isTrue);
+      expect(controller.turns.single.status, RemoteCliTurnStatus.failed);
+      expect(
+        controller.turns.single.events.single.payload['message'],
+        'Unknown command',
+      );
+      expect(controller.promptAwaitingStart, isFalse);
+      expect(controller.turnRunning, isFalse);
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
+
+  test(
+    'catalog rejects duplicate, unbounded, malformed and unknown schemas',
+    () {
+      Map<String, dynamic> catalog(List<Object> commands) => {
+        'version': 1,
+        'commands': commands,
+      };
+      final command = {
+        'name': '/stats',
+        'description': 'Usage',
+        'remote_safe': true,
+      };
+      expect(
+        RemoteCliCommand.parseCatalog(catalog([command, command])),
+        isEmpty,
+      );
+      expect(
+        RemoteCliCommand.parseCatalog(
+          catalog([
+            {...command, 'name': '/UPPER'},
+          ]),
+        ),
+        isEmpty,
+      );
+      expect(
+        RemoteCliCommand.parseCatalog(
+          catalog([
+            {...command, 'description': 'x' * 257},
+          ]),
+        ),
+        isEmpty,
+      );
+      expect(
+        RemoteCliCommand.parseCatalog(
+          catalog([
+            {...command, 'extra': 'field'},
+          ]),
+        ),
+        isEmpty,
+      );
+      expect(
+        RemoteCliCommand.parseCatalog({
+          ...catalog([command]),
+          'version': 2,
+        }),
+        isEmpty,
+      );
+    },
+  );
+
+  test(
     'reconnects from last cursor and suppresses replayed event ids',
     () async {
       final gateway = _Gateway();

@@ -1110,5 +1110,15 @@
         "type": "String"
       }
     }
-  }
+  },
+  "voiceStart": "Dictate a message",
+  "voiceStop": "Stop recording",
+  "voiceCancel": "Cancel voice input",
+  "voiceRecording": "Recording",
+  "voiceTranscribing": "Transcribing",
+  "voicePermission": "Allow microphone access to record your voice.",
+  "voiceSettings": "Allow microphone access in Android Settings.",
+  "voiceCaptureFailed": "Could not record audio. Try again.",
+  "voiceTranscriptionFailed": "Could not transcribe this recording. Retry or record again.",
+  "voiceTranscriptReady": "Voice added to your draft. Review it before sending."
 }

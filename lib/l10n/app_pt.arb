@@ -742,5 +742,15 @@
         "type": "String"
       }
     }
-  }
+  },
+  "voiceStart": "Ditar uma mensagem",
+  "voiceStop": "Parar gravação",
+  "voiceCancel": "Cancelar entrada de voz",
+  "voiceRecording": "Gravando",
+  "voiceTranscribing": "Transcrevendo",
+  "voicePermission": "Permita o acesso ao microfone para gravar sua voz.",
+  "voiceSettings": "Permita o acesso ao microfone nas configurações do Android.",
+  "voiceCaptureFailed": "Não foi possível gravar o áudio. Tente novamente.",
+  "voiceTranscriptionFailed": "Não foi possível transcrever esta gravação. Tente novamente ou grave outro áudio.",
+  "voiceTranscriptReady": "Voz adicionada ao rascunho. Revise antes de enviar."
 }
