@@ -111,6 +111,13 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// `FluentIcons.mic_20_regular`
+  static const microphone = IconData(
+    59385,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+
   /// `FluentIcons.attach_20_regular`
   static const attach = IconData(
     0xF1A9,
@@ -542,6 +549,11 @@ abstract final class AppIcons {
 
   /// Every 20 px icon above with its 24 px glyph of the same name.
   static final Map<IconData, IconData> _large = {
+    microphone: const IconData(
+      59386,
+      fontFamily: _regular,
+      fontPackage: _package,
+    ),
     success: const IconData(
       0xF299,
       fontFamily: _regular,

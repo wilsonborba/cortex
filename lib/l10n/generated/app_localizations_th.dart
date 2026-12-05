@@ -2257,6 +2257,17 @@ class AppLocalizationsTh extends AppLocalizations {
   String get remoteTurnIncomplete => 'สตรีมจาก CLI จบก่อนแจ้งผลลัพธ์';
 
   @override
+  String get remoteTurnNotActive =>
+      'CLI ไม่ได้ทำงานในรอบนี้แล้ว แต่ไม่พบผลลัพธ์สุดท้าย';
+
+  @override
+  String get remoteCancelStatusUnknown =>
+      'ไม่สามารถยืนยันการยกเลิกได้ โปรดลองยกเลิกอีกครั้ง';
+
+  @override
+  String get remoteTurnStatusUnknown => 'ไม่ทราบสถานะ';
+
+  @override
   String get remoteTurnFailed => 'CLI ทำงานนี้ไม่สำเร็จ';
 
   @override
@@ -2347,4 +2358,37 @@ class AppLocalizationsTh extends AppLocalizations {
   String nativeLoggedInFrom(String location) {
     return 'เข้าสู่ระบบจาก $location';
   }
+
+  @override
+  String get voiceStart => 'เขียนข้อความด้วยเสียง';
+
+  @override
+  String get voiceStop => 'หยุดบันทึก';
+
+  @override
+  String get voiceCancel => 'ยกเลิกการป้อนเสียง';
+
+  @override
+  String get voiceRecording => 'กำลังบันทึก';
+
+  @override
+  String get voiceTranscribing => 'กำลังถอดเสียง';
+
+  @override
+  String get voicePermission =>
+      'อนุญาตให้เข้าถึงไมโครโฟนเพื่อบันทึกเสียงของคุณ';
+
+  @override
+  String get voiceSettings => 'อนุญาตให้เข้าถึงไมโครโฟนในการตั้งค่า Android';
+
+  @override
+  String get voiceCaptureFailed => 'บันทึกเสียงไม่ได้ โปรดลองอีกครั้ง';
+
+  @override
+  String get voiceTranscriptionFailed =>
+      'ถอดเสียงนี้ไม่ได้ ลองอีกครั้งหรือบันทึกเสียงใหม่';
+
+  @override
+  String get voiceTranscriptReady =>
+      'เพิ่มข้อความจากเสียงในฉบับร่างแล้ว โปรดตรวจสอบก่อนส่ง';
 }

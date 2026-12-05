@@ -24,6 +24,7 @@ class _Gateway implements RemoteCliGateway {
   final approvals = <({String approvalId, bool approved})>[];
   final cancelled = <String>[];
   final cancelledTurnIds = <String?>[];
+  int cancelCommandId = 41;
   int uploads = 0;
 
   @override
@@ -58,10 +59,11 @@ class _Gateway implements RemoteCliGateway {
   }
 
   @override
-  Future<void> cancel(String sessionId, {String? turnId}) async {
+  Future<int> cancel(String sessionId, {String? turnId}) async {
     cancelled.add(sessionId);
     cancelledTurnIds.add(turnId);
     await cancelRequestGate?.future;
+    return cancelCommandId;
   }
 
   @override
@@ -102,6 +104,436 @@ RemoteCliEvent _event(
 );
 
 void main() {
+  test(
+    'lost early cancellation acknowledgement permits explicit retry without fake completion',
+    () async {
+      final gateway = _Gateway()..cancelRequestGate = Completer<void>();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      await controller.sendPrompt('work');
+      final cancel = controller.cancel();
+      gateway.stream.add(
+        _event(1, 'progress', {'command_id': 41, 'status': 'no_active_turn'}),
+      );
+      for (var id = 2; id <= RemoteCliController.maxStoredEvents + 6; id++) {
+        gateway.stream.add(
+          _event(id, 'progress', {'message': 'Stream update'}),
+        );
+      }
+      await Future<void>.delayed(Duration.zero);
+      gateway.cancelRequestGate!.complete();
+      await cancel;
+      expect(controller.turns.single.active, isTrue);
+      expect(controller.turns.single.cancelPending, isFalse);
+      expect(controller.turns.single.cancellationUnknown, isTrue);
+      expect(controller.cancelQueued, isFalse);
+      gateway.cancelCommandId = 42;
+      await controller.cancel();
+      expect(gateway.cancelled, hasLength(2));
+      gateway.stream.add(
+        _event(RemoteCliController.maxStoredEvents + 7, 'progress', {
+          'command_id': 42,
+          'status': 'no_active_turn',
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.turns.single.status, RemoteCliTurnStatus.incomplete);
+      expect(controller.turns.single.active, isFalse);
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
+
+  test(
+    'matching idle-target cancel acknowledgement releases stale busy state',
+    () async {
+      final gateway = _Gateway();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      expect(await controller.sendPrompt('finished work'), isTrue);
+      await controller.cancel();
+      gateway.stream.add(
+        _event(1, 'progress', {'command_id': 41, 'status': 'no_active_turn'}),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.turns.single.active, isFalse);
+      expect(controller.turns.single.status, RemoteCliTurnStatus.incomplete);
+      expect(controller.cancelQueued, isFalse);
+      expect(controller.commandStatus, RemoteCliCommandStatus.turnNotActive);
+      expect(controller.turnRunning, isFalse);
+      expect(controller.promptAwaitingStart, isFalse);
+      expect(await controller.sendPrompt('next work'), isTrue);
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
+
+  test('cancel acknowledgement can precede its HTTP command ID', () async {
+    final gateway = _Gateway()..cancelRequestGate = Completer<void>();
+    final controller = RemoteCliController(gateway: gateway);
+    await controller.openSession(_session());
+    await controller.sendPrompt('finished work');
+    final cancel = controller.cancel();
+    gateway.stream.add(
+      _event(1, 'progress', {'command_id': 41, 'status': 'output_not_active'}),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.cancelQueued, isTrue);
+    gateway.cancelRequestGate!.complete();
+    await cancel;
+    expect(controller.turns.single.status, RemoteCliTurnStatus.incomplete);
+    expect(controller.cancelQueued, isFalse);
+    controller.dispose();
+    await gateway.dispose();
+  });
+
+  test(
+    'a later exact cancel reply repairs uncertain replay without retry',
+    () async {
+      final gateway = _Gateway()..cancelRequestGate = Completer<void>();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      await controller.sendPrompt('work');
+      final cancel = controller.cancel();
+      gateway.stream.add(
+        _event(1, 'progress', {'command_id': 7, 'status': 'cancel_failed'}),
+      );
+      for (var id = 2; id <= RemoteCliController.maxStoredEvents + 6; id++) {
+        gateway.stream.add(
+          _event(id, 'progress', {'status': 'fixture_heartbeat'}),
+        );
+      }
+      await Future<void>.delayed(Duration.zero);
+      gateway.cancelRequestGate!.complete();
+      await cancel;
+      expect(controller.turns.single.cancellationUnknown, isTrue);
+      gateway.stream.add(
+        _event(RemoteCliController.maxStoredEvents + 7, 'progress', {
+          'command_id': 41,
+          'status': 'no_active_turn',
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.turns.single.active, isFalse);
+      expect(controller.cancelQueued, isFalse);
+      expect(controller.commandStatus, RemoteCliCommandStatus.turnNotActive);
+      expect(gateway.cancelled, hasLength(1));
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
+
+  test('foreign cancel acknowledgement cannot clear current work', () async {
+    final gateway = _Gateway();
+    final controller = RemoteCliController(gateway: gateway);
+    await controller.openSession(_session());
+    await controller.sendPrompt('current work');
+    await controller.cancel();
+    gateway.stream.add(
+      _event(1, 'progress', {'command_id': 999, 'status': 'no_active_turn'}),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.turns.single.active, isTrue);
+    expect(controller.cancelQueued, isTrue);
+    controller.dispose();
+    await gateway.dispose();
+  });
+
+  test('late cancel acknowledgement cannot terminate a newer turn', () async {
+    final gateway = _Gateway();
+    final controller = RemoteCliController(gateway: gateway);
+    await controller.openSession(_session());
+    await controller.sendPrompt('first');
+    await controller.cancel();
+    gateway.stream.add(_event(1, 'turn_end', {'status': 'complete'}));
+    await Future<void>.delayed(Duration.zero);
+    await controller.sendPrompt('second');
+    gateway.stream.add(
+      _event(2, 'progress', {'command_id': 41, 'status': 'no_active_turn'}),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.turns.first.status, RemoteCliTurnStatus.complete);
+    expect(controller.turns.last.active, isTrue);
+    expect(controller.promptAwaitingStart, isTrue);
+    expect(controller.cancelQueued, isFalse);
+    controller.dispose();
+    await gateway.dispose();
+  });
+
+  test(
+    'failed cancellation leaves genuine work active and allows retry',
+    () async {
+      final gateway = _Gateway();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      await controller.sendPrompt('work');
+      await controller.cancel();
+      gateway.stream.add(
+        _event(1, 'progress', {'command_id': 41, 'status': 'cancel_failed'}),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.turns.single.active, isTrue);
+      expect(controller.turns.single.cancelPending, isFalse);
+      expect(controller.cancelQueued, isFalse);
+      gateway.cancelCommandId = 42;
+      await controller.cancel();
+      gateway.stream.add(
+        _event(2, 'progress', {'command_id': 41, 'status': 'no_active_turn'}),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.turns.single.active, isTrue);
+      gateway.stream.add(
+        _event(3, 'progress', {'command_id': 42, 'status': 'cancelled'}),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.turns.single.status, RemoteCliTurnStatus.cancelled);
+      expect(controller.commandStatus, RemoteCliCommandStatus.cancelled);
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
+
+  test(
+    'catalog does not create a turn and is cleared on session change',
+    () async {
+      final gateway = _Gateway();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      gateway.stream.add(
+        _event(1, 'progress', {
+          'stage': 'cli_commands_v1',
+          'command_catalog': {
+            'version': 1,
+            'commands': [
+              {
+                'name': '/model',
+                'description': 'Choose a Cortex model',
+                'remote_safe': true,
+              },
+              {
+                'name': '/quit',
+                'description': 'Exit locally',
+                'remote_safe': false,
+              },
+            ],
+          },
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.commands.map((c) => c.name), ['/model', '/quit']);
+      expect(controller.turns, isEmpty);
+      await controller.openSession(_session(id: 'other'));
+      expect(controller.commands, isEmpty);
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
+
+  test(
+    'terminal slash result completes only matching command and unlocks next send',
+    () async {
+      final gateway = _Gateway();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      await controller.sendPrompt('/stats');
+      gateway.stream.add(
+        _event(2, 'progress', {
+          'stage': 'cli_command_result_v1',
+          'command_id': 999,
+          'status': 'completed',
+          'message': 'wrong command',
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.promptAwaitingStart, isTrue);
+      gateway.stream.add(
+        _event(3, 'progress', {
+          'stage': 'cli_command_result_v1',
+          'command_id': 1,
+          'status': 'completed',
+          'message': 'Actual statistics',
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.turns.single.status, RemoteCliTurnStatus.complete);
+      expect(controller.turnRunning, isFalse);
+      expect(controller.answerText, isEmpty);
+      expect(await controller.sendPrompt('/model'), isTrue);
+      gateway.stream.add(
+        _event(4, 'progress', {
+          'stage': 'cli_command_result_v1',
+          'command_id': 1,
+          'status': 'completed',
+          'message': 'stale result',
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.promptAwaitingStart, isTrue);
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
+
+  test(
+    'slash result arriving before HTTP command ID is correlated after ACK',
+    () async {
+      final gateway = _Gateway()..promptGate = Completer<void>();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      final sent = controller.sendPrompt('/unknown');
+      gateway.stream.add(
+        _event(1, 'progress', {
+          'stage': 'cli_command_result_v1',
+          'command_id': 1,
+          'status': 'unsupported',
+          'message': 'Unknown command',
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        controller.turns.single.status,
+        RemoteCliTurnStatus.awaitingResponse,
+      );
+      gateway.promptGate!.complete();
+      expect(await sent, isTrue);
+      expect(controller.turns.single.status, RemoteCliTurnStatus.failed);
+      expect(
+        controller.turns.single.events.single.payload['message'],
+        'Unknown command',
+      );
+      expect(controller.promptAwaitingStart, isFalse);
+      expect(controller.turnRunning, isFalse);
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
+
+  test(
+    'replayed results cannot crowd out the current result before HTTP ACK',
+    () async {
+      final gateway = _Gateway()..promptGate = Completer<void>();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      final sent = controller.sendPrompt('/stats');
+      for (var id = 1; id <= 40; id++) {
+        gateway.stream.add(
+          _event(id, 'progress', {
+            'stage': 'cli_command_result_v1',
+            'command_id': 1000 + id,
+            'status': 'completed',
+            'message': 'historical',
+          }),
+        );
+      }
+      gateway.stream.add(
+        _event(41, 'progress', {
+          'stage': 'cli_command_result_v1',
+          'command_id': 1,
+          'status': 'completed',
+          'message': 'current stats',
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      gateway.promptGate!.complete();
+      await sent;
+      expect(controller.turns.single.status, RemoteCliTurnStatus.complete);
+      expect(
+        controller.turns.single.events.single.payload['message'],
+        'current stats',
+      );
+      expect(controller.promptAwaitingStart, isFalse);
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
+
+  test(
+    'history loss before HTTP ACK reports incomplete instead of waiting forever',
+    () async {
+      final gateway = _Gateway()..promptGate = Completer<void>();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      final sent = controller.sendPrompt('/stats');
+      gateway.stream.add(
+        _event(1, 'progress', {
+          'stage': 'cli_command_result_v1',
+          'command_id': 1,
+          'status': 'completed',
+          'message': 'evicted current result',
+        }),
+      );
+      for (var id = 2; id <= 510; id++) {
+        gateway.stream.add(
+          _event(id, 'progress', {
+            'stage': 'cli_command_result_v1',
+            'command_id': 1000 + id,
+            'status': 'completed',
+            'message': 'later result',
+          }),
+        );
+      }
+      await Future<void>.delayed(Duration.zero);
+      gateway.promptGate!.complete();
+      await sent;
+      expect(controller.events.length, RemoteCliController.maxStoredEvents);
+      expect(controller.turns.single.status, RemoteCliTurnStatus.incomplete);
+      expect(controller.promptAwaitingStart, isFalse);
+      expect(controller.commandStatus, RemoteCliCommandStatus.turnIncomplete);
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
+
+  test(
+    'catalog rejects duplicate, unbounded, malformed and unknown schemas',
+    () {
+      Map<String, dynamic> catalog(List<Object> commands) => {
+        'version': 1,
+        'commands': commands,
+      };
+      final command = {
+        'name': '/stats',
+        'description': 'Usage',
+        'remote_safe': true,
+      };
+      expect(
+        RemoteCliCommand.parseCatalog(catalog([command, command])),
+        isEmpty,
+      );
+      expect(
+        RemoteCliCommand.parseCatalog(
+          catalog([
+            {...command, 'name': '/UPPER'},
+          ]),
+        ),
+        isEmpty,
+      );
+      expect(
+        RemoteCliCommand.parseCatalog(
+          catalog([
+            {...command, 'description': 'x' * 257},
+          ]),
+        ),
+        isEmpty,
+      );
+      expect(
+        RemoteCliCommand.parseCatalog(
+          catalog([
+            {...command, 'extra': 'field'},
+          ]),
+        ),
+        isEmpty,
+      );
+      expect(
+        RemoteCliCommand.parseCatalog({
+          ...catalog([command]),
+          'version': 2,
+        }),
+        isEmpty,
+      );
+    },
+  );
+
   test(
     'reconnects from last cursor and suppresses replayed event ids',
     () async {
