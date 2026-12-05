@@ -2265,6 +2265,9 @@ class AppLocalizationsTh extends AppLocalizations {
       'ไม่สามารถยืนยันการยกเลิกได้ โปรดลองยกเลิกอีกครั้ง';
 
   @override
+  String get remoteTurnStatusUnknown => 'ไม่ทราบสถานะ';
+
+  @override
   String get remoteTurnFailed => 'CLI ทำงานนี้ไม่สำเร็จ';
 
   @override

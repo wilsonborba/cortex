@@ -853,15 +853,17 @@ class _TurnCard extends StatelessWidget {
     final approvals = approvalRequests
         .where((event) => turn.events.any((item) => item.id == event.id))
         .toList(growable: false);
-    final status = switch (turn.status) {
-      RemoteCliTurnStatus.queued => l.remotePromptQueued,
-      RemoteCliTurnStatus.awaitingResponse => l.remoteTurnWaiting,
-      RemoteCliTurnStatus.running => l.remoteTurnRunning,
-      RemoteCliTurnStatus.complete => l.remoteTurnComplete,
-      RemoteCliTurnStatus.incomplete => l.remoteTurnIncomplete,
-      RemoteCliTurnStatus.failed => l.remoteTurnFailed,
-      RemoteCliTurnStatus.cancelled => l.remoteCancelled,
-    };
+    final status = turn.cancellationUnknown
+        ? l.remoteTurnStatusUnknown
+        : switch (turn.status) {
+            RemoteCliTurnStatus.queued => l.remotePromptQueued,
+            RemoteCliTurnStatus.awaitingResponse => l.remoteTurnWaiting,
+            RemoteCliTurnStatus.running => l.remoteTurnRunning,
+            RemoteCliTurnStatus.complete => l.remoteTurnComplete,
+            RemoteCliTurnStatus.incomplete => l.remoteTurnIncomplete,
+            RemoteCliTurnStatus.failed => l.remoteTurnFailed,
+            RemoteCliTurnStatus.cancelled => l.remoteCancelled,
+          };
     return Padding(
       key: Key('remote-turn-card-${turn.key}'),
       padding: const EdgeInsets.only(bottom: Space.s24),
@@ -896,8 +898,9 @@ class _TurnCard extends StatelessWidget {
           ],
           Row(
             children: [
-              if (turn.status == RemoteCliTurnStatus.running ||
-                  turn.status == RemoteCliTurnStatus.awaitingResponse)
+              if (!turn.cancellationUnknown &&
+                  (turn.status == RemoteCliTurnStatus.running ||
+                      turn.status == RemoteCliTurnStatus.awaitingResponse))
                 Padding(
                   padding: const EdgeInsets.only(right: Space.s8),
                   child: SizedBox.square(
@@ -912,11 +915,14 @@ class _TurnCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(right: Space.s8),
                   child: Icon(
-                    turn.status == RemoteCliTurnStatus.failed
+                    turn.status == RemoteCliTurnStatus.failed ||
+                            turn.cancellationUnknown
                         ? AppIcons.warning
                         : AppIcons.bot,
                     size: IconSizes.action,
-                    color: turn.status == RemoteCliTurnStatus.failed
+                    color:
+                        turn.status == RemoteCliTurnStatus.failed ||
+                            turn.cancellationUnknown
                         ? p.warningForeground
                         : p.muted,
                   ),

@@ -2292,6 +2292,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not confirm cancellation. Try cancelling again.';
 
   @override
+  String get remoteTurnStatusUnknown => 'Status unknown';
+
+  @override
   String get remoteTurnFailed => 'The CLI could not complete this turn.';
 
   @override
