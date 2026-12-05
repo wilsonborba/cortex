@@ -2391,4 +2391,55 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get voiceTranscriptReady =>
       'เพิ่มข้อความจากเสียงในฉบับร่างแล้ว โปรดตรวจสอบก่อนส่ง';
+
+  @override
+  String get remoteHistoryTitle => 'การสนทนา CLI';
+
+  @override
+  String get remoteActiveSessions => 'อุปกรณ์';
+
+  @override
+  String get remoteHistoryOlder => 'โหลดข้อความก่อนหน้า';
+
+  @override
+  String get remoteHistoryFailed => 'ไม่สามารถโหลดประวัติการสนทนาได้';
+
+  @override
+  String get remoteHistoryReadOnly =>
+      'เริ่มหรือดำเนินการสนทนานี้ต่อใน Cortex CLI เพื่อควบคุมจากอุปกรณ์นี้';
+
+  @override
+  String get remoteCopyResumeCommand => 'คัดลอกคำสั่งเพื่อดำเนินการต่อ';
+
+  @override
+  String get remoteHistoryLoading => 'กำลังโหลดการสนทนา…';
+
+  @override
+  String get remoteTranscriptUnavailable =>
+      'คำตอบสดไม่พร้อมใช้งาน ลองเชื่อมต่ออีกครั้ง';
+
+  @override
+  String get remotePromptStatusUnknown =>
+      'ไม่สามารถยืนยันการส่งได้ ตรวจสอบการสนทนาก่อนส่งอีกครั้ง';
+
+  @override
+  String get remoteChooseConversation => 'เลือกการสนทนา';
+
+  @override
+  String get remoteChooseConversationBody =>
+      'เปิดการสนทนา CLI ที่บันทึกไว้หรืออุปกรณ์ที่เชื่อมต่อ';
+
+  @override
+  String get remoteResumeOnDevice => 'ดำเนินการต่อบนอุปกรณ์';
+
+  @override
+  String get remoteResuming => 'กำลังดำเนินการสนทนาต่อ…';
+
+  @override
+  String get remoteResumeUnsupported =>
+      'อัปเดต Cortex CLI บนอุปกรณ์นี้เพื่อดำเนินการต่อจากโทรศัพท์';
+
+  @override
+  String get remoteResumeBusy =>
+      'CLI นี้กำลังทำงาน โปรดรอให้รอบปัจจุบันเสร็จก่อนดำเนินการสนทนาอื่นต่อ';
 }

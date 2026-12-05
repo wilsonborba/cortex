@@ -1123,5 +1123,20 @@
   "voiceSettings": "Allow microphone access in Android Settings.",
   "voiceCaptureFailed": "Could not record audio. Try again.",
   "voiceTranscriptionFailed": "Could not transcribe this recording. Retry or record again.",
-  "voiceTranscriptReady": "Voice added to your draft. Review it before sending."
+  "voiceTranscriptReady": "Voice added to your draft. Review it before sending.",
+  "remoteHistoryTitle": "CLI conversations",
+  "remoteActiveSessions": "Devices",
+  "remoteHistoryOlder": "Load earlier messages",
+  "remoteHistoryFailed": "Could not load conversation history.",
+  "remoteHistoryReadOnly": "Start or resume this conversation in Cortex CLI to control it from this device.",
+  "remoteCopyResumeCommand": "Copy resume command",
+  "remoteHistoryLoading": "Loading conversation…",
+  "remoteTranscriptUnavailable": "Live answer unavailable. Retry to reconnect.",
+  "remotePromptStatusUnknown": "Could not confirm delivery. Check the conversation before sending again.",
+  "remoteChooseConversation": "Choose a conversation",
+  "remoteChooseConversationBody": "Open a saved CLI conversation or a connected device.",
+  "remoteResumeOnDevice": "Resume on a device",
+  "remoteResuming": "Resuming conversation…",
+  "remoteResumeUnsupported": "Update Cortex CLI on this device to resume from your phone.",
+  "remoteResumeBusy": "This CLI is working. Wait for the current turn before resuming another conversation."
 }

@@ -9,6 +9,7 @@ import '../../../../core/utils/remote_image_picker.dart';
 import '../../../../domain/models/api.dart';
 import '../../../../domain/models/voice.dart';
 import '../../../../domain/models/remote_cli.dart';
+import '../../../../domain/models/remote_cli_history.dart';
 import '../../../../domain/services/remote_cli_controller.dart';
 import '../../../../domain/services/voice_input_controller.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -216,6 +217,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
     final width = MediaQuery.sizeOf(context).width;
     final wide = width >= 850;
     final active = remote.activeSession;
+    final saved = remote.browsedConversation;
     if (wide) {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -223,16 +225,20 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
           SizedBox(width: 320, child: _sessionList(context, compact: true)),
           VerticalDivider(width: 1, color: Palette.from(context).divider),
           Expanded(
-            child: active == null
-                ? _emptyDetail(context)
-                : _sessionDetail(context, active, showBack: false),
+            child: active != null
+                ? _sessionDetail(context, active, showBack: false)
+                : saved != null
+                ? _savedDetail(context, saved, showBack: false)
+                : _emptyDetail(context),
           ),
         ],
       );
     }
-    return active == null
-        ? _sessionList(context, compact: false)
-        : _sessionDetail(context, active, showBack: true);
+    return active != null
+        ? _sessionDetail(context, active, showBack: true)
+        : saved != null
+        ? _savedDetail(context, saved, showBack: true)
+        : _sessionList(context, compact: false);
   }
 
   Widget _sessionList(BuildContext context, {required bool compact}) {
@@ -285,6 +291,15 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
               onRetry: remote.refreshSessions,
             ),
           ),
+        if (remote.historyListFailure != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.s16),
+            child: ErrorState(
+              message: l.remoteHistoryFailed,
+              retryLabel: l.retry,
+              onRetry: remote.refreshSessions,
+            ),
+          ),
         if (remote.loadingSessions && remote.sessions.isEmpty)
           const Padding(
             padding: EdgeInsets.all(Space.s16),
@@ -292,6 +307,8 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
           ),
         if (!remote.loadingSessions &&
             remote.sessions.isEmpty &&
+            remote.conversations.isEmpty &&
+            remote.historyListFailure == null &&
             remote.failure == null)
           Expanded(
             child: EmptyState(
@@ -300,26 +317,59 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
               icon: AppIcons.systemTheme,
             ),
           ),
-        if (remote.sessions.isNotEmpty)
+        if (remote.sessions.isNotEmpty || remote.conversations.isNotEmpty)
           Expanded(
-            child: ListView.separated(
+            child: ListView(
               padding: const EdgeInsets.fromLTRB(
                 Space.s12,
                 0,
                 Space.s12,
                 Space.s16,
               ),
-              itemCount: remote.sessions.length,
-              separatorBuilder: (_, _) => const SizedBox(height: Space.s8),
-              itemBuilder: (context, index) {
-                final session = remote.sessions[index];
-                final selected = remote.activeSession?.id == session.id;
-                return _SessionTile(
-                  session: session,
-                  selected: selected,
-                  onTap: () => _openSession(session),
-                );
-              },
+              children: [
+                if (remote.sessions.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(Space.s8),
+                    child: Text(
+                      l.remoteActiveSessions,
+                      style: TextStyles.caption1.copyWith(color: p.muted),
+                    ),
+                  ),
+                for (final session in remote.sessions)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: Space.s8),
+                    child: _SessionTile(
+                      session: session,
+                      selected: remote.activeSession?.id == session.id,
+                      onTap: () => _openSession(session),
+                    ),
+                  ),
+                if (remote.conversations.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(Space.s8),
+                    child: Text(
+                      l.remoteHistoryTitle,
+                      style: TextStyles.caption1.copyWith(color: p.muted),
+                    ),
+                  ),
+                for (final chat in remote.conversations)
+                  ListTile(
+                    key: ValueKey('remote-history-${chat.id}'),
+                    leading: const Icon(AppIcons.chats),
+                    title: Text(
+                      chat.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      DateFormat.yMMMd(
+                        l.localeName,
+                      ).add_Hm().format(chat.updatedAt.toLocal()),
+                    ),
+                    selected: remote.transcript?.chatId == chat.id,
+                    onTap: () => remote.openConversation(chat),
+                  ),
+              ],
             ),
           ),
       ],
@@ -328,6 +378,13 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
 
   Widget _emptyDetail(BuildContext context) {
     final l = AppLocalizations.of(context);
+    if (remote.conversations.isNotEmpty) {
+      return EmptyState(
+        title: l.remoteChooseConversation,
+        message: l.remoteChooseConversationBody,
+        icon: AppIcons.chats,
+      );
+    }
     final noSessionsAvailable =
         remote.sessions.isEmpty &&
         !remote.loadingSessions &&
@@ -378,13 +435,14 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      session.deviceName,
+                      remote.transcript?.conversation?.title ??
+                          session.deviceName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyles.subtitle1.copyWith(color: p.text),
                     ),
                     Text(
-                      '${session.platform} · ${l.remoteLastSeen(DateFormat.yMMMd(l.localeName).add_Hm().format(session.lastSeen.toLocal()))}',
+                      '${session.deviceName} · ${session.platform} · ${l.remoteLastSeen(DateFormat.yMMMd(l.localeName).add_Hm().format(session.lastSeen.toLocal()))}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyles.caption1.copyWith(color: p.muted),
@@ -405,6 +463,17 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
         if (remote.commandStatus != RemoteCliCommandStatus.none &&
             remote.commandStatus != RemoteCliCommandStatus.promptSent)
           _Notice(text: _commandStatusText(l, remote.commandStatus)),
+        if (remote.resumeStatus != RemoteCliResumeStatus.none)
+          _Notice(
+            text: switch (remote.resumeStatus) {
+              RemoteCliResumeStatus.pending => l.remoteResuming,
+              RemoteCliResumeStatus.unsupported => l.remoteResumeUnsupported,
+              RemoteCliResumeStatus.busy => l.remoteResumeBusy,
+              _ => l.remoteRequestFailed,
+            },
+            warning: remote.resumeStatus != RemoteCliResumeStatus.pending,
+          ),
+        ..._historyNotices(context),
         if (remote.turns.isEmpty)
           Expanded(
             child: EmptyState(
@@ -429,6 +498,14 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                   Space.s16,
                 ),
                 children: [
+                  if (remote.transcript?.hasOlder == true)
+                    TextButton(
+                      key: const Key('remote-history-older'),
+                      onPressed: remote.transcript!.loadingOlder
+                          ? null
+                          : remote.transcript!.loadOlder,
+                      child: Text(l.remoteHistoryOlder),
+                    ),
                   for (final turn in remote.turns)
                     Center(
                       child: ConstrainedBox(
@@ -456,6 +533,164 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
     );
   }
 
+  List<Widget> _historyNotices(BuildContext context) {
+    final l = AppLocalizations.of(context), history = remote.transcript;
+    return [
+      if (history?.loading == true) const LinearProgressIndicator(),
+      if (history?.failure != null)
+        ErrorState(
+          message: l.remoteHistoryFailed,
+          retryLabel: l.retry,
+          onRetry: history!.refresh,
+        ),
+      if (history?.outputFailures.isNotEmpty == true)
+        ErrorState(
+          message: l.remoteTranscriptUnavailable,
+          retryLabel: l.retry,
+          onRetry: history!.refresh,
+        ),
+    ];
+  }
+
+  Widget _savedDetail(
+    BuildContext context,
+    RemoteCliConversation conversation, {
+    required bool showBack,
+  }) {
+    final l = AppLocalizations.of(context), p = Palette.from(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(Space.s12),
+          child: Row(
+            children: [
+              if (showBack)
+                IconButton(
+                  tooltip: l.remoteBackToSessions,
+                  onPressed: remote.closeSession,
+                  icon: const Icon(AppIcons.back),
+                ),
+              Expanded(
+                child: Text(
+                  conversation.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyles.subtitle1.copyWith(color: p.text),
+                ),
+              ),
+              if (remote.sessions.any((session) => session.online))
+                IconButton(
+                  key: const Key('remote-resume-device'),
+                  tooltip: l.remoteResumeOnDevice,
+                  onPressed: () => _chooseResumeDevice(conversation),
+                  icon: const Icon(AppIcons.play),
+                ),
+              IconButton(
+                key: const Key('remote-copy-resume'),
+                tooltip: l.remoteCopyResumeCommand,
+                onPressed: () => Clipboard.setData(
+                  ClipboardData(text: 'cortex resume ${conversation.id}'),
+                ),
+                icon: const Icon(AppIcons.copy),
+              ),
+            ],
+          ),
+        ),
+        _Notice(text: l.remoteHistoryReadOnly),
+        ..._historyNotices(context),
+        Expanded(
+          child: ListView(
+            controller: _turnScrollController,
+            padding: const EdgeInsets.all(Space.s16),
+            children: [
+              if (remote.transcript?.hasOlder == true)
+                TextButton(
+                  key: const Key('remote-history-older'),
+                  onPressed: remote.transcript!.loadingOlder
+                      ? null
+                      : remote.transcript!.loadOlder,
+                  child: Text(l.remoteHistoryOlder),
+                ),
+              for (final turn in remote.turns)
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: Space.chatColumnWidth,
+                    ),
+                    child: _TurnCard(
+                      key: ValueKey('remote-turn-${turn.key}'),
+                      turn: turn,
+                      controller: remote,
+                      sessionId: '',
+                      epoch: remote.operationEpoch,
+                      approvalRequests: const [],
+                      answeringApprovals: const {},
+                      answerApproval: remote.answerApproval,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _chooseResumeDevice(RemoteCliConversation conversation) async {
+    final initiatingController = remote;
+    final epoch = initiatingController.operationEpoch;
+    final devices = initiatingController.sessions
+        .where((session) => session.online)
+        .toList();
+    if (devices.isEmpty) return;
+    final l = AppLocalizations.of(context);
+    final selected = devices.length == 1
+        ? devices.single
+        : await showModalBottomSheet<RemoteCliSession>(
+            context: context,
+            showDragHandle: true,
+            builder: (context) => SafeArea(
+              child: SizedBox(
+                height: MediaQuery.sizeOf(context).height * .5,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(Space.s16),
+                      child: Text(
+                        l.remoteResumeOnDevice,
+                        style: TextStyles.subtitle1,
+                      ),
+                    ),
+                    Expanded(
+                      child: ListView(
+                        children: [
+                          for (final device in devices)
+                            ListTile(
+                              leading: const Icon(AppIcons.systemTheme),
+                              title: Text(device.deviceName),
+                              subtitle: Text(device.platform),
+                              onTap: () => Navigator.pop(context, device),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+    if (!mounted ||
+        selected == null ||
+        !identical(widget.controller, initiatingController) ||
+        initiatingController.operationEpoch != epoch ||
+        initiatingController.browsedConversation?.id != conversation.id) {
+      return;
+    }
+    await initiatingController.resumeOnDevice(conversation, selected);
+  }
+
   String _commandStatusText(
     AppLocalizations l,
     RemoteCliCommandStatus status,
@@ -470,6 +705,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
     RemoteCliCommandStatus.turnIncomplete => l.remoteTurnIncomplete,
     RemoteCliCommandStatus.turnNotActive => l.remoteTurnNotActive,
     RemoteCliCommandStatus.cancelStatusUnknown => l.remoteCancelStatusUnknown,
+    RemoteCliCommandStatus.promptStatusUnknown => l.remotePromptStatusUnknown,
   };
 
   Widget _composer(BuildContext context, RemoteCliSession session) {
@@ -483,6 +719,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
         hasText &&
         !_voiceBusy &&
         !remote.streamExpired &&
+        remote.resumeStatus != RemoteCliResumeStatus.pending &&
         !remote.sendingPrompt &&
         !remote.promptAwaitingStart &&
         !remote.turnRunning;

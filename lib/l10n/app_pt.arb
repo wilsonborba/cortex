@@ -755,5 +755,20 @@
   "voiceSettings": "Permita o acesso ao microfone nas configurações do Android.",
   "voiceCaptureFailed": "Não foi possível gravar o áudio. Tente novamente.",
   "voiceTranscriptionFailed": "Não foi possível transcrever esta gravação. Tente novamente ou grave outro áudio.",
-  "voiceTranscriptReady": "Voz adicionada ao rascunho. Revise antes de enviar."
+  "voiceTranscriptReady": "Voz adicionada ao rascunho. Revise antes de enviar.",
+  "remoteHistoryTitle": "Conversas da CLI",
+  "remoteActiveSessions": "Dispositivos",
+  "remoteHistoryOlder": "Carregar mensagens anteriores",
+  "remoteHistoryFailed": "Não foi possível carregar o histórico.",
+  "remoteHistoryReadOnly": "Inicie ou retome esta conversa no Cortex CLI para controlá-la por este dispositivo.",
+  "remoteCopyResumeCommand": "Copiar comando para retomar",
+  "remoteHistoryLoading": "Carregando conversa…",
+  "remoteTranscriptUnavailable": "Resposta ao vivo indisponível. Tente reconectar.",
+  "remotePromptStatusUnknown": "Não foi possível confirmar o envio. Confira a conversa antes de enviar novamente.",
+  "remoteChooseConversation": "Escolha uma conversa",
+  "remoteChooseConversationBody": "Abra uma conversa salva da CLI ou um dispositivo conectado.",
+  "remoteResumeOnDevice": "Retomar em um dispositivo",
+  "remoteResuming": "Retomando conversa…",
+  "remoteResumeUnsupported": "Atualize o Cortex CLI neste dispositivo para retomar pelo celular.",
+  "remoteResumeBusy": "Esta CLI está trabalhando. Aguarde o turno atual antes de retomar outra conversa."
 }
