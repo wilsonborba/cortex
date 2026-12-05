@@ -2257,6 +2257,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get remoteTurnIncomplete => 'สตรีมจาก CLI จบก่อนแจ้งผลลัพธ์';
 
   @override
+  String get remoteTurnNotActive =>
+      'CLI ไม่ได้ทำงานในรอบนี้แล้ว แต่ไม่พบผลลัพธ์สุดท้าย';
+
+  @override
   String get remoteTurnFailed => 'CLI ทำงานนี้ไม่สำเร็จ';
 
   @override

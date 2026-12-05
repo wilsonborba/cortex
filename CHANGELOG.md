@@ -6,6 +6,8 @@
 
 ### Bug Fixes
 
+- Resolve cancellation acknowledgements by their queued command IDs without clearing unrelated work
+
 - Keep measured waveform inside its canvas
 
 - Correlate early command results through bounded replay

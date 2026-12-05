@@ -4101,6 +4101,12 @@ abstract class AppLocalizations {
   /// **'The CLI stream ended before it reported a result.'**
   String get remoteTurnIncomplete;
 
+  /// No description provided for @remoteTurnNotActive.
+  ///
+  /// In en, this message translates to:
+  /// **'The CLI is no longer running this turn. Its final result is unavailable.'**
+  String get remoteTurnNotActive;
+
   /// No description provided for @remoteTurnFailed.
   ///
   /// In en, this message translates to:

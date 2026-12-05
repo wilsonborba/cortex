@@ -15,6 +15,7 @@ enum RemoteCliCommandStatus {
   cancelled,
   turnFailed,
   turnIncomplete,
+  turnNotActive,
 }
 
 class RemoteCliAttachment {
@@ -49,6 +50,7 @@ class RemoteCliTurn {
   String prompt;
   String? remoteTurnId;
   int? commandId;
+  int? cancelCommandId;
   final List<RemoteCliEvent> events = [];
   final StringBuffer _answer = StringBuffer();
   RemoteCliTurnStatus status;
@@ -234,6 +236,7 @@ class RemoteCliController extends ChangeNotifier {
 
   bool _observeCliControl(RemoteCliEvent event) {
     if (event.kind != 'progress') return false;
+    if (_observeCancelAcknowledgement(event)) return true;
     final stage = event.payload['stage'];
     if (stage == 'cli_commands_v1') {
       commands = RemoteCliCommand.parseCatalog(
@@ -252,6 +255,53 @@ class RemoteCliController extends ChangeNotifier {
     final turn = turns.where((turn) => turn.commandId == id).firstOrNull;
     if (turn != null) {
       _finishCliCommand(turn, event);
+    }
+    return true;
+  }
+
+  bool _observeCancelAcknowledgement(RemoteCliEvent event) {
+    final id = event.payload['command_id'];
+    final status = event.payload['status'];
+    if (event.payload['stage'] != null ||
+        _remoteTurnId(event) != null ||
+        id is! int ||
+        id <= 0 ||
+        !const {
+          'no_active_turn',
+          'output_not_active',
+          'cancel_failed',
+          'cancel_requested',
+          'cancel_pending',
+          'cancelled',
+        }.contains(status)) {
+      return false;
+    }
+    // These are command acknowledgements, not new work. A late reply can only
+    // affect the turn that owns that exact cancellation command.
+    final turn = turns.where((turn) => turn.cancelCommandId == id).firstOrNull;
+    if (turn == null || !turn.active || !turn.cancelPending) return true;
+    turn.events.add(event);
+    _turnsByEventId[event.id] = turn;
+    if (status == 'cancel_failed') {
+      turn.cancelPending = false;
+      if (identical(_activeTurn, turn)) {
+        cancelQueued = false;
+        commandStatus = RemoteCliCommandStatus.none;
+      }
+    } else if (status == 'no_active_turn' ||
+        status == 'output_not_active' ||
+        status == 'cancelled') {
+      turn.cancelPending = false;
+      turn.status = status == 'cancelled'
+          ? RemoteCliTurnStatus.cancelled
+          : RemoteCliTurnStatus.incomplete;
+      if (identical(_activeTurn, turn)) {
+        _activeTurn = null;
+        cancelQueued = false;
+        commandStatus = status == 'cancelled'
+            ? RemoteCliCommandStatus.cancelled
+            : RemoteCliCommandStatus.turnNotActive;
+      }
     }
     return true;
   }
@@ -658,17 +708,42 @@ class RemoteCliController extends ChangeNotifier {
     final activeKey = turn.key;
     failure = null;
     turn.cancelPending = true;
+    turn.cancelCommandId = null;
     cancelQueued = true;
     commandStatus = RemoteCliCommandStatus.cancelPending;
     _notify();
     try {
-      await gateway.cancel(session.id, turnId: turnId ?? turn.remoteTurnId);
+      final commandId = await gateway.cancel(
+        session.id,
+        turnId: turnId ?? turn.remoteTurnId,
+      );
       if (!isCurrentSession(session.id, generation) ||
           _activeTurn?.key != activeKey) {
         return;
       }
-      cancelQueued = true;
-      commandStatus = RemoteCliCommandStatus.cancelPending;
+      turn.cancelCommandId = commandId;
+      // The event stream can deliver the acknowledgement before this HTTP
+      // response. Reuse the existing bounded replay rather than another queue.
+      final acknowledgement = events.reversed
+          .where(
+            (event) =>
+                event.kind == 'progress' &&
+                event.payload['command_id'] == commandId &&
+                event.payload['stage'] == null &&
+                _remoteTurnId(event) == null &&
+                const {
+                  'no_active_turn',
+                  'output_not_active',
+                  'cancel_failed',
+                  'cancel_requested',
+                  'cancel_pending',
+                  'cancelled',
+                }.contains(event.payload['status']),
+          )
+          .firstOrNull;
+      if (acknowledgement != null) {
+        _observeCancelAcknowledgement(acknowledgement);
+      }
     } catch (error) {
       if (!isCurrentSession(session.id, generation) ||
           _activeTurn?.key != activeKey) {
