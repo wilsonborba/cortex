@@ -79,6 +79,7 @@ class ChatController extends ChangeNotifier {
   ApiError? loadError;
   StreamSubscription<ChatEvent>? _sub;
   bool _disposed = false;
+  int _chatMutationRevision = 0;
 
   OutputView? get running =>
       exchanges.where((e) => e.output.running).lastOrNull?.output;
@@ -133,9 +134,17 @@ class ChatController extends ChangeNotifier {
   }
 
   Future<void> _loadPage({String? before}) async {
+    final requestedSession = sessionId;
+    final mutationRevision = _chatMutationRevision;
     try {
       final page = await api.page(sessionId!, before: before);
-      chat = (page['chat'] as Map?)?.cast();
+      if (requestedSession != sessionId) return;
+      final loadedChat = (page['chat'] as Map?)?.cast<String, dynamic>();
+      if (mutationRevision != _chatMutationRevision) {
+        chat = {...?loadedChat, ...?chat};
+      } else {
+        chat = loadedChat;
+      }
       if (!_modelSelectionRestored && before == null) {
         final persistedModel = chat?['model_id'];
         // Older saved chats predate model selection and use T0. Keep that
@@ -434,8 +443,17 @@ class ChatController extends ChangeNotifier {
     await api.stopThinking(sessionId!, run!.outputId!);
   }
 
-  Future<void> rename(String title) async {
-    chat = await api.patchChat(sessionId!, {'title': title});
+  Future<Map<String, dynamic>> rename(String title) async {
+    final changed = await api.patchChat(sessionId!, {'title': title});
+    applyChatSummary(changed);
+    return changed;
+  }
+
+  /// Merge the API's authoritative Chat fields without dropping page-only
+  /// enrichment returned by GET /chats/{session_id}.
+  void applyChatSummary(Map<String, dynamic> changed) {
+    _chatMutationRevision++;
+    chat = {...?chat, ...changed};
     _notify();
   }
 
