@@ -101,6 +101,29 @@ class AuthApiAdapter {
     }
   }
 
+  /// Checks the existing gateway session contract without relying on the
+  /// readable CSRF cookie. `null` means the gateway could not establish the
+  /// session state (for example a network/cache failure), so callers must
+  /// preserve the current sign-in state.
+  Future<bool?> validateSession() async {
+    try {
+      final response = await _httpClient
+          .get(Uri.parse('$apiForAppsBaseUrl/user/info/v1/'))
+          .timeout(defaultTimeout);
+      if (response.statusCode == 200) return true;
+      if (response.statusCode != 403) return null;
+      final body = jsonDecode(utf8.decode(response.bodyBytes));
+      if (body is! Map) return null;
+      final detail = body['detail'] ?? body['message'];
+      return detail is String &&
+              detail.trim() == 'Missing Authentications Parameters...'
+          ? false
+          : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<bool> exchangeToken(String token) async {
     try {
       final response = await _httpClient.post(
