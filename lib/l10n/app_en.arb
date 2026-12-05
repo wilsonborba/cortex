@@ -1077,6 +1077,7 @@
   "remoteTurnRunning": "Working",
   "remoteTurnComplete": "Completed",
   "remoteTurnIncomplete": "The CLI stream ended before it reported a result.",
+  "remoteTurnNotActive": "The CLI is no longer running this turn. Its final result is unavailable.",
   "remoteTurnFailed": "The CLI could not complete this turn.",
   "remoteTurnProgressNotice": "Notice {number}",
   "@remoteTurnProgressNotice": { "placeholders": { "number": { "type": "int" } } },

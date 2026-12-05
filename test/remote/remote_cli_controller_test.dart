@@ -24,6 +24,7 @@ class _Gateway implements RemoteCliGateway {
   final approvals = <({String approvalId, bool approved})>[];
   final cancelled = <String>[];
   final cancelledTurnIds = <String?>[];
+  int cancelCommandId = 41;
   int uploads = 0;
 
   @override
@@ -58,10 +59,11 @@ class _Gateway implements RemoteCliGateway {
   }
 
   @override
-  Future<void> cancel(String sessionId, {String? turnId}) async {
+  Future<int> cancel(String sessionId, {String? turnId}) async {
     cancelled.add(sessionId);
     cancelledTurnIds.add(turnId);
     await cancelRequestGate?.future;
+    return cancelCommandId;
   }
 
   @override
@@ -102,6 +104,119 @@ RemoteCliEvent _event(
 );
 
 void main() {
+  test(
+    'matching idle-target cancel acknowledgement releases stale busy state',
+    () async {
+      final gateway = _Gateway();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      expect(await controller.sendPrompt('finished work'), isTrue);
+      await controller.cancel();
+      gateway.stream.add(
+        _event(1, 'progress', {'command_id': 41, 'status': 'no_active_turn'}),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.turns.single.active, isFalse);
+      expect(controller.turns.single.status, RemoteCliTurnStatus.incomplete);
+      expect(controller.cancelQueued, isFalse);
+      expect(controller.commandStatus, RemoteCliCommandStatus.turnNotActive);
+      expect(controller.turnRunning, isFalse);
+      expect(controller.promptAwaitingStart, isFalse);
+      expect(await controller.sendPrompt('next work'), isTrue);
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
+
+  test('cancel acknowledgement can precede its HTTP command ID', () async {
+    final gateway = _Gateway()..cancelRequestGate = Completer<void>();
+    final controller = RemoteCliController(gateway: gateway);
+    await controller.openSession(_session());
+    await controller.sendPrompt('finished work');
+    final cancel = controller.cancel();
+    gateway.stream.add(
+      _event(1, 'progress', {'command_id': 41, 'status': 'output_not_active'}),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.cancelQueued, isTrue);
+    gateway.cancelRequestGate!.complete();
+    await cancel;
+    expect(controller.turns.single.status, RemoteCliTurnStatus.incomplete);
+    expect(controller.cancelQueued, isFalse);
+    controller.dispose();
+    await gateway.dispose();
+  });
+
+  test('foreign cancel acknowledgement cannot clear current work', () async {
+    final gateway = _Gateway();
+    final controller = RemoteCliController(gateway: gateway);
+    await controller.openSession(_session());
+    await controller.sendPrompt('current work');
+    await controller.cancel();
+    gateway.stream.add(
+      _event(1, 'progress', {'command_id': 999, 'status': 'no_active_turn'}),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.turns.single.active, isTrue);
+    expect(controller.cancelQueued, isTrue);
+    controller.dispose();
+    await gateway.dispose();
+  });
+
+  test('late cancel acknowledgement cannot terminate a newer turn', () async {
+    final gateway = _Gateway();
+    final controller = RemoteCliController(gateway: gateway);
+    await controller.openSession(_session());
+    await controller.sendPrompt('first');
+    await controller.cancel();
+    gateway.stream.add(_event(1, 'turn_end', {'status': 'complete'}));
+    await Future<void>.delayed(Duration.zero);
+    await controller.sendPrompt('second');
+    gateway.stream.add(
+      _event(2, 'progress', {'command_id': 41, 'status': 'no_active_turn'}),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.turns.first.status, RemoteCliTurnStatus.complete);
+    expect(controller.turns.last.active, isTrue);
+    expect(controller.promptAwaitingStart, isTrue);
+    expect(controller.cancelQueued, isFalse);
+    controller.dispose();
+    await gateway.dispose();
+  });
+
+  test(
+    'failed cancellation leaves genuine work active and allows retry',
+    () async {
+      final gateway = _Gateway();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      await controller.sendPrompt('work');
+      await controller.cancel();
+      gateway.stream.add(
+        _event(1, 'progress', {'command_id': 41, 'status': 'cancel_failed'}),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.turns.single.active, isTrue);
+      expect(controller.turns.single.cancelPending, isFalse);
+      expect(controller.cancelQueued, isFalse);
+      gateway.cancelCommandId = 42;
+      await controller.cancel();
+      gateway.stream.add(
+        _event(2, 'progress', {'command_id': 41, 'status': 'no_active_turn'}),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.turns.single.active, isTrue);
+      gateway.stream.add(
+        _event(3, 'progress', {'command_id': 42, 'status': 'cancelled'}),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.turns.single.status, RemoteCliTurnStatus.cancelled);
+      expect(controller.commandStatus, RemoteCliCommandStatus.cancelled);
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
+
   test(
     'catalog does not create a turn and is cleared on session change',
     () async {

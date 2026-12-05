@@ -2284,6 +2284,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The CLI stream ended before it reported a result.';
 
   @override
+  String get remoteTurnNotActive =>
+      'The CLI is no longer running this turn. Its final result is unavailable.';
+
+  @override
   String get remoteTurnFailed => 'The CLI could not complete this turn.';
 
   @override

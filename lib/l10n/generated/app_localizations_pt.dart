@@ -2305,6 +2305,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'O fluxo do CLI terminou antes de informar um resultado.';
 
   @override
+  String get remoteTurnNotActive =>
+      'O CLI não está mais executando este turno. O resultado final não está disponível.';
+
+  @override
   String get remoteTurnFailed => 'O CLI não conseguiu concluir esta execução.';
 
   @override

@@ -71,9 +71,10 @@ class _Gateway implements RemoteCliGateway {
   }
 
   @override
-  Future<void> cancel(String sessionId, {String? turnId}) async {
+  Future<int> cancel(String sessionId, {String? turnId}) async {
     cancelCount++;
     cancelledTurnIds.add(turnId);
+    return 41;
   }
 
   @override

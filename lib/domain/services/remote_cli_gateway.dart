@@ -19,7 +19,8 @@ abstract interface class RemoteCliGateway {
     required bool approved,
   });
 
-  Future<void> cancel(String sessionId, {String? turnId});
+  /// Returns the queued cancellation command ID for correlated CLI acknowledgement.
+  Future<int> cancel(String sessionId, {String? turnId});
 
   /// Uploads only a file explicitly selected by the user through `/files`.
   Future<String> uploadImage({
