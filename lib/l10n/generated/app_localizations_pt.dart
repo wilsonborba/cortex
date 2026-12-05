@@ -2442,4 +2442,55 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get voiceTranscriptReady =>
       'Voz adicionada ao rascunho. Revise antes de enviar.';
+
+  @override
+  String get remoteHistoryTitle => 'Conversas da CLI';
+
+  @override
+  String get remoteActiveSessions => 'Dispositivos';
+
+  @override
+  String get remoteHistoryOlder => 'Carregar mensagens anteriores';
+
+  @override
+  String get remoteHistoryFailed => 'Não foi possível carregar o histórico.';
+
+  @override
+  String get remoteHistoryReadOnly =>
+      'Inicie ou retome esta conversa no Cortex CLI para controlá-la por este dispositivo.';
+
+  @override
+  String get remoteCopyResumeCommand => 'Copiar comando para retomar';
+
+  @override
+  String get remoteHistoryLoading => 'Carregando conversa…';
+
+  @override
+  String get remoteTranscriptUnavailable =>
+      'Resposta ao vivo indisponível. Tente reconectar.';
+
+  @override
+  String get remotePromptStatusUnknown =>
+      'Não foi possível confirmar o envio. Confira a conversa antes de enviar novamente.';
+
+  @override
+  String get remoteChooseConversation => 'Escolha uma conversa';
+
+  @override
+  String get remoteChooseConversationBody =>
+      'Abra uma conversa salva da CLI ou um dispositivo conectado.';
+
+  @override
+  String get remoteResumeOnDevice => 'Retomar em um dispositivo';
+
+  @override
+  String get remoteResuming => 'Retomando conversa…';
+
+  @override
+  String get remoteResumeUnsupported =>
+      'Atualize o Cortex CLI neste dispositivo para retomar pelo celular.';
+
+  @override
+  String get remoteResumeBusy =>
+      'Esta CLI está trabalhando. Aguarde o turno atual antes de retomar outra conversa.';
 }
