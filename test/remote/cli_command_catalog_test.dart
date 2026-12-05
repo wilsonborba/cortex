@@ -9,6 +9,38 @@ const producerCatalog =
 
 void main() {
   test(
+    'typed command output preserves multiline detail with strict bounds',
+    () {
+      const text =
+          'Available models:\nmodel-official\nmodel-uncensored\nTokens: 120';
+      expect(
+        RemoteCliCommandResult.parse({'version': 1, 'text': text})?.text,
+        text,
+      );
+      expect(
+        RemoteCliCommandResult.parse({'version': 1, 'text': 'x' * 16385}),
+        isNull,
+      );
+      expect(
+        RemoteCliCommandResult.parse({'version': 1, 'text': 'bad\u001b[31m'}),
+        isNull,
+      );
+      expect(
+        RemoteCliCommandResult.parse({
+          'version': 1,
+          'text': 'ok',
+          'extra': true,
+        }),
+        isNull,
+      );
+      expect(
+        RemoteCliCommandResult.parse({'version': 1.0, 'text': 'ok'}),
+        isNull,
+      );
+    },
+  );
+
+  test(
     'accepts the exact canonical CLI producer fixture without a frontend registry',
     () {
       final commands = RemoteCliCommand.parseCatalog(
