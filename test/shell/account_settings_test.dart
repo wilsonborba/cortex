@@ -54,6 +54,7 @@ Future<(GoRouter, Preferences)> show(
   );
   await session.refresh();
   final router = buildRouter(
+    isNativeApp: false,
     session: session,
     auth: FakeAuth(),
     emailLoader: () async => email,

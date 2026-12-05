@@ -170,6 +170,79 @@ class AppLocalizationsTh extends AppLocalizations {
   String get whatTitle => 'ทำอะไรได้บ้าง';
 
   @override
+  String get cliTitle => 'Cortex CLI';
+
+  @override
+  String get cliIntro =>
+      'ใช้ Cortex บน Linux หรือ macOS ได้ รองรับสถาปัตยกรรม x86_64 และ ARM64';
+
+  @override
+  String get cliSourceTitle => 'คอมไพล์จากซอร์สโค้ด';
+
+  @override
+  String get cliSourceDetail =>
+      'ต้องใช้ Rust 1.91.1 ขึ้นไปพร้อม Cargo คำสั่งนี้ติดตั้ง cortex จากซอร์สโค้ด';
+
+  @override
+  String get cliLinuxPrerequisite =>
+      'การคอมไพล์จากซอร์สบน Linux ต้องมีไลบรารีสำหรับพัฒนา ALSA และ D-Bus พร้อม pkg-config ส่วน macOS ใช้ Keychain';
+
+  @override
+  String get cliSignIn =>
+      'ลงชื่อเข้าใช้ Asodya ผ่านเบราว์เซอร์ด้วยคำสั่ง cortex login';
+
+  @override
+  String get cliProviderNote =>
+      'การลงชื่อเข้าใช้ Asodya ไม่ได้ให้สิทธิ์เข้าถึงผู้ให้บริการ AI ภายนอก ต้องตั้งค่าข้อมูลรับรองของแต่ละผู้ให้บริการแยกกัน';
+
+  @override
+  String get cliInstallTitle => 'ติดตั้งด้วยตัวติดตั้งรุ่นที่เผยแพร่';
+
+  @override
+  String get cliInstallDetail =>
+      'สำหรับ Linux และ macOS บน x86_64 หรือ ARM64 คำสั่งนี้จะติดตั้งรุ่นเสถียรล่าสุด';
+
+  @override
+  String get cliReleaseStatus =>
+      'CLI พร้อมใช้งานแล้ว ตัวติดตั้งจะเลือกรุ่นเสถียรล่าสุดสำหรับแพลตฟอร์มของคุณ';
+
+  @override
+  String get androidInstallTitle => 'Cortex สำหรับ Android';
+
+  @override
+  String get androidInstallDetail =>
+      'ติดตั้ง Cortex บนโทรศัพท์และแท็บเล็ต Android';
+
+  @override
+  String get androidReleaseStatus =>
+      'แอป Android ที่ลงนามแล้วจะยังดาวน์โหลดไม่ได้ในขณะนี้';
+
+  @override
+  String get androidDownload => 'ดาวน์โหลดสำหรับ Android';
+
+  @override
+  String get androidInstallHelp => 'วิธีติดตั้ง';
+
+  @override
+  String get androidHelpTitle => 'ติดตั้ง Cortex บน Android';
+
+  @override
+  String get androidHelpDetail =>
+      'เมื่อเผยแพร่แอปที่ลงนามแล้ว ให้ดาวน์โหลดจากหน้า Asodya นี้เท่านั้น เปิดไฟล์ที่ดาวน์โหลดและทำตามข้อความแนะนำของ Android เปิด Google Play Protect ไว้ หาก Android ขออนุญาตติดตั้งจากเบราว์เซอร์หรือแอปไฟล์ ให้อนุญาตเฉพาะแอปที่เชื่อถือได้ซึ่งใช้ดาวน์โหลด Cortex';
+
+  @override
+  String get androidOfficialHelp => 'ความปลอดภัยและวิธีติดตั้งจาก Android';
+
+  @override
+  String get cliCopy => 'คัดลอกคำสั่ง';
+
+  @override
+  String get cliReadme => 'README ของ CLI';
+
+  @override
+  String get cliReleases => 'Releases';
+
+  @override
   String get whatMemory => 'แชทพร้อมความจำ';
 
   @override
@@ -540,6 +613,16 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String statsTimingLine(String time, String s) {
+    return '$time · $s วินาที';
+  }
+
+  @override
+  String statsDurationLine(Object s) {
+    return 'ระยะเวลา $s วินาที';
+  }
+
+  @override
   String get cancelledLine => 'หยุดแล้ว';
 
   @override
@@ -907,6 +990,17 @@ class AppLocalizationsTh extends AppLocalizations {
   String get loadMore => 'โหลดเพิ่ม';
 
   @override
+  String get pagePrevious => 'ก่อนหน้า';
+
+  @override
+  String get pageNext => 'ถัดไป';
+
+  @override
+  String pageNumber(int page) {
+    return 'หน้า $page';
+  }
+
+  @override
   String get loading => 'กำลังโหลด';
 
   @override
@@ -1161,6 +1255,34 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get composerOptions => 'ตัวเลือก';
+
+  @override
+  String get modelPicker => 'โมเดล';
+
+  @override
+  String modelChoice(String name) {
+    return 'โมเดล · $name';
+  }
+
+  @override
+  String modelUnavailableSelection(String id) {
+    return 'โปรไฟล์ไม่พร้อมใช้งาน: $id';
+  }
+
+  @override
+  String get modelUnavailableMessage =>
+      'โมเดลที่เลือกไม่พร้อมใช้งาน เลือกโปรไฟล์ที่ใช้งานได้เพื่อดำเนินการต่อ';
+
+  @override
+  String get modelCatalogUnavailable =>
+      'โหลดโปรไฟล์โมเดลไม่ได้ โปรดลองอีกครั้งก่อนส่ง';
+
+  @override
+  String get modelVisionPrepass =>
+      'ระบบวิชันของ Cortex จะสรุปภาพก่อนที่โปรไฟล์ข้อความนี้จะตอบ';
+
+  @override
+  String get modelNoVision => 'โปรไฟล์นี้ไม่รองรับไฟล์แนบรูปภาพ';
 
   @override
   String get composerEmptyReason => 'เขียนข้อความก่อนส่ง';
@@ -1944,10 +2066,241 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String get remoteSessionsTitle => 'เซสชันระยะไกล';
+
+  @override
+  String get remoteSessionsDescription =>
+      'ควบคุมเซสชัน CLI ที่เชื่อมต่อกับบัญชี Asodya ของคุณ';
+
+  @override
+  String get remoteRefresh => 'รีเฟรชเซสชัน';
+
+  @override
+  String get remoteNoSessionsTitle => 'ยังไม่มีเซสชัน CLI';
+
+  @override
+  String get remoteNoSessionsBody =>
+      'เปิดการควบคุมระยะไกลใน Cortex CLI เพื่อดูเซสชันที่นี่';
+
+  @override
+  String get remoteSelectSessionTitle => 'เลือกเซสชัน CLI';
+
+  @override
+  String get remoteSelectSessionBody =>
+      'เลือกเซสชันทางซ้ายเพื่อดูความคืบหน้าและส่งพรอมป์ต์';
+
+  @override
+  String get remoteOpenSession => 'เปิดเซสชัน';
+
+  @override
+  String get remoteOnline => 'ออนไลน์';
+
+  @override
+  String get remoteOffline => 'ออฟไลน์';
+
+  @override
+  String remoteLastSeen(String time) {
+    return 'พบล่าสุด $time';
+  }
+
+  @override
+  String get remoteBackToSessions => 'เซสชันทั้งหมด';
+
+  @override
+  String get remoteProgress => 'ความคืบหน้า';
+
+  @override
+  String get remoteAnswer => 'คำตอบ';
+
+  @override
+  String get remoteApprovals => 'คำขออนุมัติ';
+
+  @override
+  String get remoteApprovalDescription =>
+      'เลือกว่าจะอนุญาตให้ CLI ทำรายการนี้ต่อหรือไม่';
+
+  @override
+  String get remoteApprove => 'อนุมัติ';
+
+  @override
+  String get remoteDeny => 'ปฏิเสธ';
+
+  @override
+  String get remoteNoApprovals => 'ไม่มีคำขออนุมัติที่รอดำเนินการ';
+
+  @override
+  String get remotePromptHint => 'ส่งข้อความถึงเซสชันนี้';
+
+  @override
+  String get remoteSendPrompt => 'ส่งคำสั่ง';
+
+  @override
+  String get remoteAttachImage => 'แนบรูปภาพ';
+
+  @override
+  String remoteRemoveAttachment(String name) {
+    return 'นำ $name ออก';
+  }
+
+  @override
+  String get remoteCancelTurn => 'ยกเลิกงาน';
+
+  @override
+  String get remoteCancelPending => 'ส่งคำขอยกเลิกแล้ว กำลังรอสถานะจาก CLI';
+
+  @override
+  String get remoteCancelled => 'ยกเลิกงานแล้ว';
+
+  @override
+  String get remotePromptSent => 'ส่งคำสั่งไปยังเซสชัน CLI แล้ว';
+
+  @override
+  String get remotePromptQueued => 'เข้าคิวคำสั่งแล้ว เซสชัน CLI ออฟไลน์อยู่';
+
+  @override
+  String get remoteCommandExpired => 'คำสั่งหมดอายุก่อนที่ CLI จะได้รับ';
+
+  @override
+  String get remoteReconnecting => 'กำลังเชื่อมต่อสตรีมเหตุการณ์อีกครั้ง…';
+
+  @override
+  String get remoteSessionExpired => 'เซสชันนี้ไม่พร้อมใช้งานแล้ว';
+
+  @override
+  String get remoteRequestFailed =>
+      'คำขอไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง';
+
+  @override
+  String get remotePreparingImage => 'กำลังอัปโหลดรูปภาพที่เลือก…';
+
+  @override
+  String get remoteNoEvents => 'ความคืบหน้าและคำตอบจะแสดงที่นี่';
+
+  @override
+  String remoteArtifact(String name) {
+    return 'ไฟล์เซสชัน: $name';
+  }
+
+  @override
+  String get remoteArtifactPreview => 'แสดงตัวอย่างรูปภาพ';
+
+  @override
+  String get remoteArtifactExpand => 'ขยายรูปภาพ';
+
+  @override
+  String get remoteArtifactExpired => 'ไฟล์นี้ไม่พร้อมใช้งานแล้ว';
+
+  @override
+  String get remoteArtifactMissingFile =>
+      'ไม่สามารถแสดงตัวอย่างได้เนื่องจากเหตุการณ์นี้ไม่มีการอ้างอิงไฟล์ที่บันทึกไว้';
+
+  @override
+  String get remoteArtifactNotImage => 'ไฟล์นี้ไม่ใช่รูปภาพที่รองรับ';
+
+  @override
+  String get remoteArtifactTooLarge =>
+      'รูปภาพนี้มีขนาดใหญ่เกินกว่าจะแสดงตัวอย่างได้';
+
+  @override
+  String get remoteTurnWaiting => 'กำลังรอ CLI';
+
+  @override
+  String get remoteTurnPrompt => 'คำสั่ง';
+
+  @override
+  String get remoteTurnRunning => 'กำลังทำงาน';
+
+  @override
+  String get remoteTurnComplete => 'เสร็จสมบูรณ์';
+
+  @override
+  String get remoteTurnIncomplete => 'สตรีมจาก CLI จบก่อนแจ้งผลลัพธ์';
+
+  @override
+  String get remoteTurnFailed => 'CLI ทำงานนี้ไม่สำเร็จ';
+
+  @override
+  String remoteTurnProgressNotice(int number) {
+    return 'ประกาศ $number';
+  }
+
+  @override
+  String get remoteProgressCommandReceived => 'CLI ได้รับคำสั่งแล้ว';
+
+  @override
+  String get remoteProgressActionCancelled => 'ยกเลิกการดำเนินการแล้ว';
+
+  @override
+  String get remoteProgressCancelRequested => 'ส่งคำขอยกเลิกแล้ว';
+
+  @override
+  String get remoteProgressCancelFailed => 'ยกเลิกไม่สำเร็จ';
+
+  @override
+  String get remoteProgressCancelPending => 'กำลังรอการยกเลิก';
+
+  @override
   String get heroDemoLabel =>
       'ตัวอย่างที่บันทึกไว้: ข้อมูลจริงจากโมเดล ไม่มีการเรียกใช้สด';
 
   @override
   String get heroDemoQuestion =>
       'เขียนเรื่องสั้นสองประโยคเกี่ยวกับเด็กหญิงชื่อมีราที่พบแผนที่เก่าใต้ต้นมะเดื่อ';
+
+  @override
+  String get nativeWelcomeTitle => 'ยินดีต้อนรับสู่ Cortex';
+
+  @override
+  String get nativeWelcomeBody =>
+      'แชตและทำงานกับความทรงจำและบุคลิกของคุณในพื้นที่เดียว';
+
+  @override
+  String get nativeSignIn => 'เข้าสู่ระบบด้วยบัญชี Asodya';
+
+  @override
+  String get nativeMatchCode => 'ยืนยันรหัสนี้บนหน้าเข้าสู่ระบบในเบราว์เซอร์';
+
+  @override
+  String get nativeBrowserOpened =>
+      'เข้าสู่ระบบในเบราว์เซอร์ให้เสร็จ แล้วกลับมาที่นี่';
+
+  @override
+  String get nativeFinishLogin => 'เข้าสู่ระบบให้เสร็จ';
+
+  @override
+  String get nativeCancelLogin => 'ยกเลิกการเข้าสู่ระบบ';
+
+  @override
+  String get nativeLoginChecking => 'กำลังตรวจสอบสถานะการเข้าสู่ระบบ…';
+
+  @override
+  String get nativeLoginNotFinished =>
+      'ยังเข้าสู่ระบบไม่เสร็จ โปรดทำต่อในเบราว์เซอร์แล้วตรวจสอบอีกครั้ง';
+
+  @override
+  String get nativeLoginExpired => 'การเข้าสู่ระบบนี้หมดอายุแล้ว โปรดเริ่มใหม่';
+
+  @override
+  String get nativeLoginRefused =>
+      'ปฏิเสธการเข้าสู่ระบบเนื่องจากเบราว์เซอร์และแอปใช้เครือข่ายต่างกัน โปรดเริ่มใหม่บนเครือข่ายเดียวกัน';
+
+  @override
+  String get nativeLoginCancelled =>
+      'ยกเลิกการเข้าสู่ระบบนี้แล้ว พร้อมเริ่มใหม่ได้ทุกเมื่อ';
+
+  @override
+  String get nativeLoginUsed =>
+      'ไม่สามารถใช้การเข้าสู่ระบบนี้ซ้ำได้ โปรดเริ่มใหม่';
+
+  @override
+  String get nativeLoginError =>
+      'เข้าสู่ระบบไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง';
+
+  @override
+  String get nativeLoggedIn => 'เข้าสู่ระบบแล้ว';
+
+  @override
+  String nativeLoggedInFrom(String location) {
+    return 'เข้าสู่ระบบจาก $location';
+  }
 }
