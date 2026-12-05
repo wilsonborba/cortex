@@ -380,7 +380,10 @@ GoRouter buildRouter({
             builder: (c, _) => screenPage(
               c,
               (l) => l.remoteSessionsTitle,
-              () => RemoteSessionsScreen(controller: remote),
+              () => RemoteSessionsScreen(
+                controller: remote,
+                transcribeVoice: cortex.transcribeVoice,
+              ),
             ),
           ),
         ],

@@ -709,6 +709,9 @@
   "remoteTurnRunning": "กำลังทำงาน",
   "remoteTurnComplete": "เสร็จสมบูรณ์",
   "remoteTurnIncomplete": "สตรีมจาก CLI จบก่อนแจ้งผลลัพธ์",
+  "remoteTurnNotActive": "CLI ไม่ได้ทำงานในรอบนี้แล้ว แต่ไม่พบผลลัพธ์สุดท้าย",
+  "remoteCancelStatusUnknown": "ไม่สามารถยืนยันการยกเลิกได้ โปรดลองยกเลิกอีกครั้ง",
+  "remoteTurnStatusUnknown": "ไม่ทราบสถานะ",
   "remoteTurnFailed": "CLI ทำงานนี้ไม่สำเร็จ",
   "remoteTurnProgressNotice": "ประกาศ {number}",
   "@remoteTurnProgressNotice": { "placeholders": { "number": { "type": "int" } } },
@@ -742,5 +745,15 @@
         "type": "String"
       }
     }
-  }
+  },
+  "voiceStart": "เขียนข้อความด้วยเสียง",
+  "voiceStop": "หยุดบันทึก",
+  "voiceCancel": "ยกเลิกการป้อนเสียง",
+  "voiceRecording": "กำลังบันทึก",
+  "voiceTranscribing": "กำลังถอดเสียง",
+  "voicePermission": "อนุญาตให้เข้าถึงไมโครโฟนเพื่อบันทึกเสียงของคุณ",
+  "voiceSettings": "อนุญาตให้เข้าถึงไมโครโฟนในการตั้งค่า Android",
+  "voiceCaptureFailed": "บันทึกเสียงไม่ได้ โปรดลองอีกครั้ง",
+  "voiceTranscriptionFailed": "ถอดเสียงนี้ไม่ได้ ลองอีกครั้งหรือบันทึกเสียงใหม่",
+  "voiceTranscriptReady": "เพิ่มข้อความจากเสียงในฉบับร่างแล้ว โปรดตรวจสอบก่อนส่ง"
 }

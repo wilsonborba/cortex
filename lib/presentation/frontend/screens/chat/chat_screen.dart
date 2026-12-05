@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/utils/file_picker.dart';
 import '../../../../dal/remote/cortex_api.dart';
 import '../../../../domain/services/chat_controller.dart';
+import '../../../../domain/models/voice.dart';
 import '../../../../domain/services/chat_list_controller.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../shell/details_panel.dart';
@@ -30,9 +31,11 @@ class ChatScreen extends StatefulWidget {
     this.controller,
     this.chats,
     this.picker,
+    this.voiceRecorder,
     this.now,
   });
   final CortexApi api;
+  final VoiceRecorder? voiceRecorder;
   final DetailsController details;
   final String? sessionId;
   final bool temporary;
@@ -595,6 +598,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   ConstrainedBox(
                     constraints: BoxConstraints(maxHeight: composerMaxHeight),
                     child: Composer(
+                      voiceRecorder: widget.voiceRecorder,
                       key: _composer,
                       chat: chat,
                       picker: widget.picker ?? pickFiles,
