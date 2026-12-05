@@ -1,5 +1,25 @@
 # Changelog
 
+
+## v2.4.5 - 2026-12-05
+
+
+### Bug Fixes
+
+- Synchronize conversation CRUD state
+
+- Refresh canonical order after pin changes
+
+- Fit phone title editing and verify routed mutations
+
+
+### Chores
+
+- Synchronize Cortex 2.4.4 release
+
+- Prepare Cortex 2.4.5 and refresh installer help
+
+
 ## v2.4.4 - 2026-12-05
 
 
@@ -9,10 +29,25 @@
 
 - Stop stale attachment retries
 
+- Integrate Cortex 2.4.4
+
 
 ### Chores
 
 - Synchronize Cortex 2.4.3 release
+
+- Synchronize Cortex 2.4.3 release
+
+- Prepare Cortex 2.4.4
+
+- Validate Cortex 2.4.4
+
+- Stage Cortex 2.4.4
+
+- Prepare Cortex 2.4.4 stable release
+
+- Release Cortex v2.4.4
+
 
 ## v2.4.3 - 2026-12-05
 
@@ -27,10 +62,24 @@
 
 - Integrate native attachment selection
 
+- Prepare authenticated chat and attachments in 2.4.3
+
+- Integrate Cortex 2.4.3 chat and attachment recovery
+
+- Validate Cortex 2.4.3 recovery in development
+
 
 ### Chores
 
 - Synchronize Cortex 2.4.2 release
+
+- Synchronize Cortex 2.4.2 release
+
+- Prepare Cortex 2.4.3 stable release
+
+- Integrate Cortex 2.4.3 stable release
+
+- Release Cortex v2.4.3
 
 
 ## v2.4.2 - 2026-12-05
@@ -40,6 +89,21 @@
 
 - Ensure native plugins register for sign-in (#85)
 
+- Integrate native plugin registration recovery
+
+- Integrate Cortex 2.4.2 native login recovery
+
+
+### Chores
+
+- Synchronize Cortex 2.4.1 release
+
+- Synchronize Cortex 2.4.1 release
+
+- Prepare Cortex 2.4.2 stable release
+
+- Release Cortex v2.4.2
+
 
 ## v2.4.1 - 2026-12-05
 
@@ -48,10 +112,18 @@
 
 - Synchronize Cortex 2.4.0 release metadata
 
+- Prepare Cortex 2.4.1 stable release
+
+- Release Cortex v2.4.1
+
 
 ### Features
 
 - Add legal acceptance and stale session recovery
+
+- Integrate legal acceptance and session recovery
+
+- Integrate Cortex 2.4.1 delivery
 
 
 ## v2.4.0 - 2026-12-05

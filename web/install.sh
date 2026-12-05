@@ -9,11 +9,11 @@ usage() {
   cat <<'EOF'
 Usage: install.sh [--install-dir ABSOLUTE_PATH] [--dry-run]
 
-Installs the latest stable Cortex CLI release for Linux or macOS on x86_64 or
-ARM64. The versioned CLI installer verifies the release SHA-256 checksum.
+Installs the latest stable Cortex CLI release for Linux, macOS or native Termux
+on x86_64 or ARM64. The versioned CLI installer verifies the release SHA-256 checksum.
 
 Options:
-  --install-dir ABSOLUTE_PATH  Install directory (default: ~/.local/bin)
+  --install-dir ABSOLUTE_PATH  Explicit directory (default: a standard directory on PATH)
   --dry-run                    Print the selected release without installing
   -h, --help                   Show this help
 EOF
