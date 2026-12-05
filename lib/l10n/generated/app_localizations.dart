@@ -4107,6 +4107,12 @@ abstract class AppLocalizations {
   /// **'The CLI is no longer running this turn. Its final result is unavailable.'**
   String get remoteTurnNotActive;
 
+  /// No description provided for @remoteCancelStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not confirm cancellation. Try cancelling again.'**
+  String get remoteCancelStatusUnknown;
+
   /// No description provided for @remoteTurnFailed.
   ///
   /// In en, this message translates to:

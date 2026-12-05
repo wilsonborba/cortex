@@ -105,6 +105,45 @@ RemoteCliEvent _event(
 
 void main() {
   test(
+    'lost early cancellation acknowledgement permits explicit retry without fake completion',
+    () async {
+      final gateway = _Gateway()..cancelRequestGate = Completer<void>();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      await controller.sendPrompt('work');
+      final cancel = controller.cancel();
+      gateway.stream.add(
+        _event(1, 'progress', {'command_id': 41, 'status': 'no_active_turn'}),
+      );
+      for (var id = 2; id <= RemoteCliController.maxStoredEvents + 6; id++) {
+        gateway.stream.add(
+          _event(id, 'progress', {'message': 'Stream update'}),
+        );
+      }
+      await Future<void>.delayed(Duration.zero);
+      gateway.cancelRequestGate!.complete();
+      await cancel;
+      expect(controller.turns.single.active, isTrue);
+      expect(controller.turns.single.cancelPending, isFalse);
+      expect(controller.cancelQueued, isFalse);
+      gateway.cancelCommandId = 42;
+      await controller.cancel();
+      expect(gateway.cancelled, hasLength(2));
+      gateway.stream.add(
+        _event(RemoteCliController.maxStoredEvents + 7, 'progress', {
+          'command_id': 42,
+          'status': 'no_active_turn',
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.turns.single.status, RemoteCliTurnStatus.incomplete);
+      expect(controller.turns.single.active, isFalse);
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
+
+  test(
     'matching idle-target cancel acknowledgement releases stale busy state',
     () async {
       final gateway = _Gateway();
