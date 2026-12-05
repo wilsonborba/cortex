@@ -57,6 +57,8 @@ class RemoteCliTurn {
   final StringBuffer _answer = StringBuffer();
   RemoteCliTurnStatus status;
   bool cancelPending = false;
+  bool get cancellationUnknown =>
+      active && cancelReplayTruncated && !cancelPending;
 
   String get answer => _answer.toString();
   bool get active =>
@@ -281,7 +283,12 @@ class RemoteCliController extends ChangeNotifier {
     // These are command acknowledgements, not new work. A late reply can only
     // affect the turn that owns that exact cancellation command.
     final turn = turns.where((turn) => turn.cancelCommandId == id).firstOrNull;
-    if (turn == null || !turn.active || !turn.cancelPending) return true;
+    if (turn == null ||
+        !turn.active ||
+        (!turn.cancelPending && !turn.cancelReplayTruncated)) {
+      return true;
+    }
+    turn.cancelReplayTruncated = false;
     turn.events.add(event);
     _turnsByEventId[event.id] = turn;
     if (status == 'cancel_failed') {
@@ -303,6 +310,12 @@ class RemoteCliController extends ChangeNotifier {
         commandStatus = status == 'cancelled'
             ? RemoteCliCommandStatus.cancelled
             : RemoteCliCommandStatus.turnNotActive;
+      }
+    } else {
+      turn.cancelPending = true;
+      if (identical(_activeTurn, turn)) {
+        cancelQueued = true;
+        commandStatus = RemoteCliCommandStatus.cancelPending;
       }
     }
     return true;

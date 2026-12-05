@@ -2313,6 +2313,9 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível confirmar o cancelamento. Tente cancelar novamente.';
 
   @override
+  String get remoteTurnStatusUnknown => 'Status desconhecido';
+
+  @override
   String get remoteTurnFailed => 'O CLI não conseguiu concluir esta execução.';
 
   @override

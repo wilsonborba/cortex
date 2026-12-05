@@ -4113,6 +4113,12 @@ abstract class AppLocalizations {
   /// **'Could not confirm cancellation. Try cancelling again.'**
   String get remoteCancelStatusUnknown;
 
+  /// No description provided for @remoteTurnStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unknown'**
+  String get remoteTurnStatusUnknown;
+
   /// No description provided for @remoteTurnFailed.
   ///
   /// In en, this message translates to:

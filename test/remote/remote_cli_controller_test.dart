@@ -125,6 +125,7 @@ void main() {
       await cancel;
       expect(controller.turns.single.active, isTrue);
       expect(controller.turns.single.cancelPending, isFalse);
+      expect(controller.turns.single.cancellationUnknown, isTrue);
       expect(controller.cancelQueued, isFalse);
       gateway.cancelCommandId = 42;
       await controller.cancel();
@@ -185,6 +186,42 @@ void main() {
     controller.dispose();
     await gateway.dispose();
   });
+
+  test(
+    'a later exact cancel reply repairs uncertain replay without retry',
+    () async {
+      final gateway = _Gateway()..cancelRequestGate = Completer<void>();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      await controller.sendPrompt('work');
+      final cancel = controller.cancel();
+      gateway.stream.add(
+        _event(1, 'progress', {'command_id': 7, 'status': 'cancel_failed'}),
+      );
+      for (var id = 2; id <= RemoteCliController.maxStoredEvents + 6; id++) {
+        gateway.stream.add(
+          _event(id, 'progress', {'status': 'fixture_heartbeat'}),
+        );
+      }
+      await Future<void>.delayed(Duration.zero);
+      gateway.cancelRequestGate!.complete();
+      await cancel;
+      expect(controller.turns.single.cancellationUnknown, isTrue);
+      gateway.stream.add(
+        _event(RemoteCliController.maxStoredEvents + 7, 'progress', {
+          'command_id': 41,
+          'status': 'no_active_turn',
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.turns.single.active, isFalse);
+      expect(controller.cancelQueued, isFalse);
+      expect(controller.commandStatus, RemoteCliCommandStatus.turnNotActive);
+      expect(gateway.cancelled, hasLength(1));
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
 
   test('foreign cancel acknowledgement cannot clear current work', () async {
     final gateway = _Gateway();
