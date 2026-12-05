@@ -4101,6 +4101,24 @@ abstract class AppLocalizations {
   /// **'The CLI stream ended before it reported a result.'**
   String get remoteTurnIncomplete;
 
+  /// No description provided for @remoteTurnNotActive.
+  ///
+  /// In en, this message translates to:
+  /// **'The CLI is no longer running this turn. Its final result is unavailable.'**
+  String get remoteTurnNotActive;
+
+  /// No description provided for @remoteCancelStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not confirm cancellation. Try cancelling again.'**
+  String get remoteCancelStatusUnknown;
+
+  /// No description provided for @remoteTurnStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unknown'**
+  String get remoteTurnStatusUnknown;
+
   /// No description provided for @remoteTurnFailed.
   ///
   /// In en, this message translates to:
@@ -4256,6 +4274,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Logged in from {location}'**
   String nativeLoggedInFrom(String location);
+
+  /// No description provided for @voiceStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictate a message'**
+  String get voiceStart;
+
+  /// No description provided for @voiceStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop recording'**
+  String get voiceStop;
+
+  /// No description provided for @voiceCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel voice input'**
+  String get voiceCancel;
+
+  /// No description provided for @voiceRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get voiceRecording;
+
+  /// No description provided for @voiceTranscribing.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribing'**
+  String get voiceTranscribing;
+
+  /// No description provided for @voicePermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow microphone access to record your voice.'**
+  String get voicePermission;
+
+  /// No description provided for @voiceSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow microphone access in Android Settings.'**
+  String get voiceSettings;
+
+  /// No description provided for @voiceCaptureFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not record audio. Try again.'**
+  String get voiceCaptureFailed;
+
+  /// No description provided for @voiceTranscriptionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not transcribe this recording. Retry or record again.'**
+  String get voiceTranscriptionFailed;
+
+  /// No description provided for @voiceTranscriptReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice added to your draft. Review it before sending.'**
+  String get voiceTranscriptReady;
 }
 
 class _AppLocalizationsDelegate

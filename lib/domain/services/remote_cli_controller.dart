@@ -15,6 +15,8 @@ enum RemoteCliCommandStatus {
   cancelled,
   turnFailed,
   turnIncomplete,
+  turnNotActive,
+  cancelStatusUnknown,
 }
 
 class RemoteCliAttachment {
@@ -49,10 +51,14 @@ class RemoteCliTurn {
   String prompt;
   String? remoteTurnId;
   int? commandId;
+  int? cancelCommandId;
+  bool cancelReplayTruncated = false;
   final List<RemoteCliEvent> events = [];
   final StringBuffer _answer = StringBuffer();
   RemoteCliTurnStatus status;
   bool cancelPending = false;
+  bool get cancellationUnknown =>
+      active && cancelReplayTruncated && !cancelPending;
 
   String get answer => _answer.toString();
   bool get active =>
@@ -76,6 +82,8 @@ class RemoteCliController extends ChangeNotifier {
   final sessions = <RemoteCliSession>[];
   final events = <RemoteCliEvent>[];
   final attachments = <RemoteCliAttachment>[];
+  List<RemoteCliCommand> commands = const [];
+  bool _commandReplayTruncated = false;
   final answeringApprovals = <String>{};
   final answeredApprovals = <String>{};
 
@@ -198,8 +206,10 @@ class RemoteCliController extends ChangeNotifier {
           final event = iterator.current;
           if (event.id <= lastEventId) continue;
           lastEventId = event.id;
-          _recordAnswer(event);
-          _observe(event);
+          if (!_observeCliControl(event)) {
+            _recordAnswer(event);
+            _observe(event);
+          }
           _retainEvent(event);
           reconnecting = false;
           failure = null;
@@ -225,6 +235,107 @@ class RemoteCliController extends ChangeNotifier {
         await iterator.cancel();
       }
       await Future<void>.delayed(reconnectDelay);
+    }
+  }
+
+  bool _observeCliControl(RemoteCliEvent event) {
+    if (event.kind != 'progress') return false;
+    if (_observeCancelAcknowledgement(event)) return true;
+    final stage = event.payload['stage'];
+    if (stage == 'cli_commands_v1') {
+      commands = RemoteCliCommand.parseCatalog(
+        event.payload['command_catalog'],
+      );
+      return true;
+    }
+    if (stage != 'cli_command_result_v1') return false;
+    final id = event.payload['command_id'];
+    final status = event.payload['status'];
+    if (id is! int ||
+        id <= 0 ||
+        !const {'completed', 'failed', 'unsupported'}.contains(status)) {
+      return true;
+    }
+    final turn = turns.where((turn) => turn.commandId == id).firstOrNull;
+    if (turn != null) {
+      _finishCliCommand(turn, event);
+    }
+    return true;
+  }
+
+  bool _observeCancelAcknowledgement(RemoteCliEvent event) {
+    final id = event.payload['command_id'];
+    final status = event.payload['status'];
+    if (event.payload['stage'] != null ||
+        _remoteTurnId(event) != null ||
+        id is! int ||
+        id <= 0 ||
+        !const {
+          'no_active_turn',
+          'output_not_active',
+          'cancel_failed',
+          'cancel_requested',
+          'cancel_pending',
+          'cancelled',
+        }.contains(status)) {
+      return false;
+    }
+    // These are command acknowledgements, not new work. A late reply can only
+    // affect the turn that owns that exact cancellation command.
+    final turn = turns.where((turn) => turn.cancelCommandId == id).firstOrNull;
+    if (turn == null ||
+        !turn.active ||
+        (!turn.cancelPending && !turn.cancelReplayTruncated)) {
+      return true;
+    }
+    turn.cancelReplayTruncated = false;
+    turn.events.add(event);
+    _turnsByEventId[event.id] = turn;
+    if (status == 'cancel_failed') {
+      turn.cancelPending = false;
+      if (identical(_activeTurn, turn)) {
+        cancelQueued = false;
+        commandStatus = RemoteCliCommandStatus.none;
+      }
+    } else if (status == 'no_active_turn' ||
+        status == 'output_not_active' ||
+        status == 'cancelled') {
+      turn.cancelPending = false;
+      turn.status = status == 'cancelled'
+          ? RemoteCliTurnStatus.cancelled
+          : RemoteCliTurnStatus.incomplete;
+      if (identical(_activeTurn, turn)) {
+        _activeTurn = null;
+        cancelQueued = false;
+        commandStatus = status == 'cancelled'
+            ? RemoteCliCommandStatus.cancelled
+            : RemoteCliCommandStatus.turnNotActive;
+      }
+    } else {
+      turn.cancelPending = true;
+      if (identical(_activeTurn, turn)) {
+        cancelQueued = true;
+        commandStatus = RemoteCliCommandStatus.cancelPending;
+      }
+    }
+    return true;
+  }
+
+  void _finishCliCommand(RemoteCliTurn turn, RemoteCliEvent event) {
+    if (!turn.active || !turn.prompt.startsWith('/')) return;
+    turn.events.add(event);
+    _turnsByEventId[event.id] = turn;
+    final success = event.payload['status'] == 'completed';
+    turn.status = success
+        ? RemoteCliTurnStatus.complete
+        : RemoteCliTurnStatus.failed;
+    turn.cancelPending = false;
+    if (identical(_activeTurn, turn)) {
+      _activeTurn = null;
+      cancelQueued = false;
+      commandStatus = success
+          ? RemoteCliCommandStatus.none
+          : RemoteCliCommandStatus.turnFailed;
     }
   }
 
@@ -334,6 +445,8 @@ class RemoteCliController extends ChangeNotifier {
     _turnsByRemoteId.clear();
     _turnsByEventId.clear();
     _expiredCommandIds.clear();
+    _commandReplayTruncated = false;
+    commands = const [];
     _legacyTurnSequence = 0;
     _activeTurn = null;
   }
@@ -342,6 +455,30 @@ class RemoteCliController extends ChangeNotifier {
     events.add(event);
     while (events.length > maxStoredEvents) {
       final removed = events.removeAt(0);
+      final cancelling = _activeTurn;
+      if (cancelling != null &&
+          cancelling.cancelPending &&
+          cancelling.cancelCommandId == null &&
+          removed.kind == 'progress' &&
+          removed.payload['command_id'] is int &&
+          _remoteTurnId(removed) == null &&
+          removed.payload['stage'] == null &&
+          const {
+            'no_active_turn',
+            'output_not_active',
+            'cancel_failed',
+            'cancel_requested',
+            'cancel_pending',
+            'cancelled',
+          }.contains(removed.payload['status'])) {
+        cancelling.cancelReplayTruncated = true;
+      }
+      if (sendingPrompt &&
+          _activeTurn?.commandId == null &&
+          removed.kind == 'progress' &&
+          removed.payload['stage'] == 'cli_command_result_v1') {
+        _commandReplayTruncated = true;
+      }
       final turn = _turnsByEventId.remove(removed.id);
       turn?.events.removeWhere((item) => item.id == removed.id);
     }
@@ -479,6 +616,32 @@ class RemoteCliController extends ChangeNotifier {
       );
       if (!isCurrentSession(session.id, generation)) return false;
       turn.commandId = commandId;
+      // Reuse bounded durable replay history rather than a second short buffer.
+      // A result can precede the HTTP response which supplies its command ID.
+      final commandResult = events.reversed
+          .where(
+            (event) =>
+                event.kind == 'progress' &&
+                event.payload['stage'] == 'cli_command_result_v1' &&
+                event.payload['command_id'] == commandId &&
+                const {
+                  'completed',
+                  'failed',
+                  'unsupported',
+                }.contains(event.payload['status']),
+          )
+          .firstOrNull;
+      if (commandResult != null) {
+        _finishCliCommand(turn, commandResult);
+      } else if (_commandReplayTruncated &&
+          text.startsWith('/') &&
+          turn.active) {
+        // Lost history means unknown completion, not a fabricated failure or
+        // indefinite awaiting state. The UI reports incomplete status.
+        turn.status = RemoteCliTurnStatus.incomplete;
+        if (identical(_activeTurn, turn)) _activeTurn = null;
+        commandStatus = RemoteCliCommandStatus.turnIncomplete;
+      }
       if (commandId != null && _expiredCommandIds.remove(commandId)) {
         turn.status = RemoteCliTurnStatus.failed;
         if (identical(_activeTurn, turn)) _activeTurn = null;
@@ -502,6 +665,7 @@ class RemoteCliController extends ChangeNotifier {
     } finally {
       if (isCurrentSession(session.id, generation)) {
         sendingPrompt = false;
+        _commandReplayTruncated = false;
         _notify();
       }
     }
@@ -577,17 +741,49 @@ class RemoteCliController extends ChangeNotifier {
     final activeKey = turn.key;
     failure = null;
     turn.cancelPending = true;
+    turn.cancelCommandId = null;
+    turn.cancelReplayTruncated = false;
     cancelQueued = true;
     commandStatus = RemoteCliCommandStatus.cancelPending;
     _notify();
     try {
-      await gateway.cancel(session.id, turnId: turnId ?? turn.remoteTurnId);
+      final commandId = await gateway.cancel(
+        session.id,
+        turnId: turnId ?? turn.remoteTurnId,
+      );
       if (!isCurrentSession(session.id, generation) ||
           _activeTurn?.key != activeKey) {
         return;
       }
-      cancelQueued = true;
-      commandStatus = RemoteCliCommandStatus.cancelPending;
+      turn.cancelCommandId = commandId;
+      // The event stream can deliver the acknowledgement before this HTTP
+      // response. Reuse the existing bounded replay rather than another queue.
+      final acknowledgement = events.reversed
+          .where(
+            (event) =>
+                event.kind == 'progress' &&
+                event.payload['command_id'] == commandId &&
+                event.payload['stage'] == null &&
+                _remoteTurnId(event) == null &&
+                const {
+                  'no_active_turn',
+                  'output_not_active',
+                  'cancel_failed',
+                  'cancel_requested',
+                  'cancel_pending',
+                  'cancelled',
+                }.contains(event.payload['status']),
+          )
+          .firstOrNull;
+      if (acknowledgement != null) {
+        _observeCancelAcknowledgement(acknowledgement);
+      } else if (turn.cancelReplayTruncated) {
+        // Lost cancellation history is uncertainty, not evidence that the work
+        // completed. Keep the turn active and allow an explicit cancel retry.
+        turn.cancelPending = false;
+        cancelQueued = false;
+        commandStatus = RemoteCliCommandStatus.cancelStatusUnknown;
+      }
     } catch (error) {
       if (!isCurrentSession(session.id, generation) ||
           _activeTurn?.key != activeKey) {

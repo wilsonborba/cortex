@@ -32,6 +32,49 @@ class _StreamedResponseClient extends http.BaseClient {
 }
 
 void main() {
+  test(
+    'cancel returns the real queued command ID and preserves target',
+    () async {
+      final client = MockClient((request) async {
+        expect(request.method, 'POST');
+        expect(
+          request.url.path,
+          '/apps/cortex/v1/remote/sessions/session-1/cancel',
+        );
+        expect(jsonDecode(request.body), {'turn_id': 'turn-1'});
+        return http.Response(
+          jsonEncode({
+            'data': {'id': 41, 'kind': 'cancel'},
+          }),
+          202,
+        );
+      });
+      final api = RemoteCliApi(
+        baseUrl: 'https://api.test/apps/cortex/v1',
+        client: client,
+      );
+      expect(await api.cancel('session-1', turnId: 'turn-1'), 41);
+    },
+  );
+
+  for (final id in [null, 0, -1, 2.5, '41']) {
+    test('cancel rejects missing or malformed queued command ID $id', () async {
+      final client = MockClient(
+        (request) async => http.Response(
+          jsonEncode({
+            'data': {'id': id},
+          }),
+          202,
+        ),
+      );
+      final api = RemoteCliApi(
+        baseUrl: 'https://api.test/apps/cortex/v1',
+        client: client,
+      );
+      await expectLater(api.cancel('session-1'), throwsFormatException);
+    });
+  }
+
   test('lists only the API-provided session fields', () async {
     final client = MockClient((request) async {
       expect(request.method, 'GET');
