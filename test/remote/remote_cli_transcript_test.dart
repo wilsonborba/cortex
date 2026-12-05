@@ -776,6 +776,42 @@ void main() {
     },
   );
   test(
+    'late expired list failure cannot close a newer conversation binding',
+    () async {
+      final gateway = Gateway();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(gateway.session);
+      await flush();
+      final oldList = Completer<List<RemoteCliSession>>();
+      gateway.sessionReplies.add(oldList.future);
+      final refresh = controller.refreshSessions();
+      await flush();
+      gateway.binding = otherChat;
+      gateway.current = page(chatId: otherChat, answer: 'New conversation');
+      gateway.control.add(
+        RemoteCliEvent(
+          id: 1,
+          kind: 'progress',
+          payload: {'stage': 'accept', 'status': 'started', 'turn_id': output},
+          createdAt: DateTime.utc(2026),
+        ),
+      );
+      await flush();
+      expect(controller.activeSession!.chatSessionId, otherChat);
+      oldList.completeError(const RemoteCliFailure(404, 'Old session expired'));
+      await refresh;
+      await flush();
+      expect(controller.activeSession!.chatSessionId, otherChat);
+      expect(controller.transcript!.chatId, otherChat);
+      expect(controller.turns.single.answer, 'New conversation');
+      expect(controller.streamExpired, isFalse);
+      expect(controller.failure, isNull);
+      expect(controller.loadingSessions, isFalse);
+      controller.dispose();
+      await gateway.close();
+    },
+  );
+  test(
     'CLI conversation pages explicitly select origin and before cursor',
     () async {
       final api = RemoteCliApi(

@@ -139,6 +139,7 @@ class RemoteCliController extends ChangeNotifier {
   int lastEventId = 0;
   int _generation = 0;
   int _sessionListGeneration = 0;
+  int _sessionListRequest = 0;
   bool _disposed = false;
   StreamIterator<RemoteCliEvent>? _eventIterator;
   final turns = <RemoteCliTurn>[];
@@ -173,6 +174,7 @@ class RemoteCliController extends ChangeNotifier {
 
   Future<void> refreshSessions() async {
     final generation = _sessionListGeneration;
+    final request = ++_sessionListRequest;
     final executionEpoch = _generation;
     final revision = ++_metadataRevision;
     loadingSessions = true;
@@ -205,28 +207,50 @@ class RemoteCliController extends ChangeNotifier {
       if (history != null) {
         try {
           final saved = await history.conversations();
-          if (_disposed || generation != _sessionListGeneration) return;
+          if (_disposed ||
+              generation != _sessionListGeneration ||
+              request != _sessionListRequest) {
+            return;
+          }
           conversations
             ..clear()
             ..addAll(saved);
           historyListFailure = null;
         } catch (error) {
-          if (!_disposed && generation == _sessionListGeneration) {
+          if (!_disposed &&
+              generation == _sessionListGeneration &&
+              request == _sessionListRequest) {
             historyListFailure = error;
           }
         }
       }
     } catch (error) {
-      if (_disposed || generation != _sessionListGeneration) return;
+      if (_disposed ||
+          generation != _sessionListGeneration ||
+          request != _sessionListRequest ||
+          executionEpoch != _generation ||
+          revision != _metadataRevision) {
+        return;
+      }
       failure = error;
       if (error is RemoteCliFailure && error.expired) {
-        await closeSession(clearSessions: true);
-        if (_disposed) return;
+        final closing = closeSession(clearSessions: true);
+        final closeEpoch = _generation;
+        await closing;
+        if (_disposed ||
+            closeEpoch != _generation ||
+            request != _sessionListRequest) {
+          return;
+        }
         failure = error;
         streamExpired = true;
       }
     } finally {
-      if (!_disposed && generation == _sessionListGeneration) {
+      // This request may itself reopen a newly bound session. Its loading
+      // indicator belongs to the list request, not that execution epoch.
+      if (!_disposed &&
+          generation == _sessionListGeneration &&
+          request == _sessionListRequest) {
         loadingSessions = false;
         _notify();
       }
