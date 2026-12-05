@@ -859,6 +859,41 @@ void main() {
       },
     );
 
+    testWidgets('shows a safe message when starting sign-in fails', (
+      tester,
+    ) async {
+      final fakeStorage = FakeSecureStorage();
+      final store = NativeSessionStore(storage: fakeStorage);
+      final adapter = AuthApiAdapter(
+        sessionStore: store,
+        nativePlatform: () => 'unsupported',
+      );
+      final session = SessionService(isNative: true, sessionStore: store);
+      final sessionCtrl = SessionController(service: session);
+      final auth = AuthService(adapter, session: session);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: NativeEntryPage(auth: auth, session: sessionCtrl),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sign in with your Asodya account'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Could not open sign-in. Please try again.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Native Cortex sign-in is unavailable on this platform.'),
+        findsNothing,
+      );
+    });
+
     testWidgets(
       'Timeout on status check leaves action buttons enabled for retry',
       (tester) async {

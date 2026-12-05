@@ -2382,6 +2382,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível concluir a entrada. Verifique a conexão e tente novamente.';
 
   @override
+  String get nativeLoginStartError =>
+      'Não foi possível abrir o início de sessão. Tente novamente.';
+
+  @override
   String get nativeLoggedIn => 'Conectado';
 
   @override
