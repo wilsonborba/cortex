@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.4.4 - 2026-12-05
+
+
+### Bug Fixes
+
+- Preserve failed attachment send state
+
+- Stop stale attachment retries
+
+
+### Chores
+
+- Synchronize Cortex 2.4.3 release
 
 ## v2.4.3 - 2026-12-05
 
