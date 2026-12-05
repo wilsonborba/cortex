@@ -120,3 +120,27 @@ class RemoteCliCommand {
     return List.unmodifiable(commands);
   }
 }
+
+/// Plain command output is distinct from the short progress label.
+class RemoteCliCommandResult {
+  const RemoteCliCommandResult(this.text);
+  final String text;
+  static RemoteCliCommandResult? parse(Object? value) {
+    if (value is! Map ||
+        value.length != 2 ||
+        value['version'] is! int ||
+        value['version'] != 1 ||
+        value['text'] is! String) {
+      return null;
+    }
+    final text = value['text'] as String;
+    if (text.trim().isEmpty ||
+        utf8.encode(text).length > 16384 ||
+        text.runes.any(
+          (c) => c != 9 && c != 10 && (c < 32 || (c >= 127 && c <= 159)),
+        )) {
+      return null;
+    }
+    return RemoteCliCommandResult(text);
+  }
+}

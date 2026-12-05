@@ -931,10 +931,19 @@ class _TurnCard extends StatelessWidget {
           ),
           for (final event in turn.events)
             if (event.kind == 'progress')
-              _EventLine(
-                text: _progressText(l, event),
-                icon: AppIcons.activity,
-              ),
+              if (event.payload['stage'] == 'cli_command_result_v1')
+                SelectableText(
+                  RemoteCliCommandResult.parse(
+                        event.payload['command_result'],
+                      )?.text ??
+                      _progressText(l, event),
+                  style: TextStyles.body2.copyWith(color: p.text),
+                )
+              else
+                _EventLine(
+                  text: _progressText(l, event),
+                  icon: AppIcons.activity,
+                ),
           if (turn.answer.isNotEmpty) ...[
             const SizedBox(height: Space.s8),
             SelectableText(
