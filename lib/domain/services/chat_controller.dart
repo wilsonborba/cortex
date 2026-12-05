@@ -83,6 +83,10 @@ class ChatController extends ChangeNotifier {
   OutputView? get running =>
       exchanges.where((e) => e.output.running).lastOrNull?.output;
   bool get isNew => sessionId == null;
+  bool get hasUnreadyFiles => files.any(
+    (file) =>
+        file.uploading || file.fileId == null || file.fileId!.trim().isEmpty,
+  );
   ChatModelProfile? get selectedModel => modelCatalog?.find(selectedModelId);
   bool get selectedModelUnavailable => selectedModel == null;
   int get selectedInputLimit => selectedModel?.maxInputTokens ?? 0;
@@ -193,7 +197,30 @@ class ChatController extends ChangeNotifier {
 
   /// Files go first through POST /files, then file_ids in the input (30.3).
   Future<void> attach(AttachedFile file) async {
-    files.add(file..uploading = true);
+    files.add(file);
+    await _uploadFile(file);
+  }
+
+  Future<void> retryFailedUploads() async {
+    final retryable = files
+        .where(
+          (file) =>
+              !file.uploading &&
+              (file.fileId == null || file.fileId!.trim().isEmpty),
+        )
+        .toList();
+    for (final file in retryable) {
+      await _uploadFile(file);
+    }
+  }
+
+  Future<void> _uploadFile(AttachedFile file) async {
+    if (!files.contains(file) || file.uploading) return;
+    file
+      ..fileId = null
+      ..errorNumber = null
+      ..errorMessage = null
+      ..uploading = true;
     _notify();
     try {
       final result = await api.upload(
@@ -224,17 +251,12 @@ class ChatController extends ChangeNotifier {
     if (profile == null ||
         running != null ||
         overLimit(text) ||
-        files.any((f) => f.uploading)) {
+        (text.trim().isEmpty && files.isEmpty) ||
+        hasUnreadyFiles) {
       return;
     }
-    final ids = [
-      for (final f in files)
-        if (f.fileId != null) f.fileId!,
-    ];
-    final names = [
-      for (final f in files)
-        if (f.fileId != null) f.name,
-    ];
+    final ids = [for (final f in files) f.fileId!];
+    final names = [for (final f in files) f.name];
     final output = OutputView();
     exchanges.add(
       Exchange(
