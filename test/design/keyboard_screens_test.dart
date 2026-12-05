@@ -30,6 +30,7 @@ void main() {
     final prefs = Preferences();
     final details = DetailsController();
     final router = buildRouter(
+      isNativeApp: false,
       session: session,
       auth: memory.Auth(),
       details: details,

@@ -173,6 +173,7 @@ Future<GoRouter> pump(
   );
   await session.refresh();
   final router = buildRouter(
+    isNativeApp: false,
     session: session,
     auth: Auth(),
     initialLocation: path,
