@@ -126,9 +126,11 @@ void main() {
             client: fixtureClient(),
           );
           final router = buildRouter(
+            isNativeApp: false,
             session: session,
             auth: memory.Auth(),
             api: api,
+            reportsTemplates: usage.PublishedReportsTemplateCatalog(),
             emailLoader: () async => 'reader@example.test',
             initialLocation: entry.value,
           );

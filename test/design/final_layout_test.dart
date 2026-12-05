@@ -113,12 +113,14 @@ void main() {
           await session.refresh();
           final prefs = Preferences();
           final router = buildRouter(
+            isNativeApp: false,
             session: session,
             auth: memory.Auth(),
             api: CortexApi(
               baseUrl: 'https://api.test/apps/cortex/v1',
               client: stressClient(),
             ),
+            reportsTemplates: usage.UnavailableReportsTemplateCatalog(),
             emailLoader: () async =>
                 'synthetic.very.long.account.label.for.layout.review@example.test',
           );
@@ -171,12 +173,14 @@ void main() {
         await session.refresh();
         final prefs = Preferences();
         final router = buildRouter(
+          isNativeApp: false,
           session: session,
           auth: memory.Auth(),
           api: CortexApi(
             baseUrl: 'https://api.test/apps/cortex/v1',
             client: stressClient(),
           ),
+          reportsTemplates: usage.UnavailableReportsTemplateCatalog(),
           emailLoader: () async =>
               'synthetic.long.account.for.text.scale.review@example.test',
         );
