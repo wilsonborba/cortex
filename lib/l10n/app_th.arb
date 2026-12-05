@@ -732,6 +732,7 @@
   "nativeLoginCancelled": "ยกเลิกการเข้าสู่ระบบนี้แล้ว พร้อมเริ่มใหม่ได้ทุกเมื่อ",
   "nativeLoginUsed": "ไม่สามารถใช้การเข้าสู่ระบบนี้ซ้ำได้ โปรดเริ่มใหม่",
   "nativeLoginError": "เข้าสู่ระบบไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+  "nativeLoginStartError": "ไม่สามารถเปิดการลงชื่อเข้าใช้ได้ โปรดลองอีกครั้ง",
   "nativeLoggedIn": "เข้าสู่ระบบแล้ว",
   "nativeLoggedInFrom": "เข้าสู่ระบบจาก {location}",
   "@nativeLoggedInFrom": {

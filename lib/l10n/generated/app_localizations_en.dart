@@ -2358,6 +2358,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not finish login. Check your connection and try again.';
 
   @override
+  String get nativeLoginStartError =>
+      'Could not open sign-in. Please try again.';
+
+  @override
   String get nativeLoggedIn => 'Logged in';
 
   @override
