@@ -1,6 +1,32 @@
 # Changelog
 
 
+## v2.4.6 - 2026-12-05
+
+
+### Bug Fixes
+
+- Keep measured waveform inside its canvas
+
+- Correlate early command results through bounded replay
+
+- Preserve toolbar space during dictation
+
+- Keep retry controls compact on phones
+
+
+### Chores
+
+- Synchronize Cortex 2.4.5 release
+
+
+### Features
+
+- Add Android dictation and typed remote commands
+
+- Display bounded typed command output
+
+
 ## v2.4.5 - 2026-12-05
 
 
