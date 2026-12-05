@@ -95,10 +95,10 @@ class ComposerState extends State<Composer> {
     final raw = text.text;
     final value = raw.trim();
     if ((range.isValid && !range.isCollapsed) ||
-        value.isEmpty ||
+        (value.isEmpty && chat.files.isEmpty) ||
         chat.overLimit(raw) ||
         chat.running != null ||
-        chat.files.any((file) => file.uploading)) {
+        chat.hasUnreadyFiles) {
       return;
     }
     chat.options.topic = _topic.text.trim();
@@ -399,12 +399,18 @@ class ComposerState extends State<Composer> {
   /// characters), the size in `caption1` `muted`, a 2 px upload bar at the
   /// bottom while it uploads and a 16 px dismiss button. An error gives a
   /// `dangerBorder` border and the message as a tooltip and a live region.
+  String? _attachmentError(AppLocalizations l, AttachedFile file) {
+    if (file.uploading ||
+        (file.fileId != null && file.fileId!.trim().isNotEmpty)) {
+      return null;
+    }
+    if (file.errorNumber != null) return processMessage(l, file.errorNumber);
+    if (file.errorMessage != null) return l.networkOffline;
+    return l.process1040;
+  }
+
   Widget _attachment(AppLocalizations l, Palette p, AttachedFile file) {
-    final error = file.errorNumber != null
-        ? processMessage(l, file.errorNumber)
-        : file.errorMessage != null
-        ? l.networkOffline
-        : null;
+    final error = _attachmentError(l, file);
     final name = file.name.characters.length <= 24
         ? file.name
         : '${file.name.characters.take(23)}…';
@@ -448,6 +454,7 @@ class ComposerState extends State<Composer> {
                     style: TextStyles.caption1.copyWith(color: p.muted),
                   ),
                   IconButton(
+                    key: Key('remove-file-${file.name}'),
                     tooltip: l.removePersonaItem,
                     onPressed: () => widget.chat.removeFile(file),
                     style: IconButton.styleFrom(
@@ -529,6 +536,13 @@ class ComposerState extends State<Composer> {
         !modelUnavailable && tokens > max * Controls.budgetWarningFraction;
     final canAttachImages = chat.selectedModel?.supportsVision == true;
     final uploading = chat.files.any((file) => file.uploading);
+    final failedFiles = chat.files
+        .where(
+          (file) =>
+              !file.uploading &&
+              (file.fileId == null || file.fileId!.trim().isEmpty),
+        )
+        .toList();
     final reason = running
         ? null
         : modelUnavailable
@@ -537,7 +551,9 @@ class ComposerState extends State<Composer> {
         ? l.overLimit
         : uploading
         ? l.composerUploadReason
-        : text.text.trim().isEmpty
+        : failedFiles.isNotEmpty
+        ? l.process1040
+        : text.text.trim().isEmpty && chat.files.isEmpty
         ? l.composerEmptyReason
         : null;
     final summary = [
@@ -796,6 +812,45 @@ class ComposerState extends State<Composer> {
                                       color: p.dangerForeground,
                                     ),
                                   ),
+                                ),
+                              ),
+                            if (failedFiles.isNotEmpty)
+                              Padding(
+                                key: const Key('attachment-upload-error'),
+                                padding: const EdgeInsets.only(top: Space.s4),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      AppIcons.error,
+                                      size: IconSizes.small,
+                                      color: p.dangerForeground,
+                                    ),
+                                    const SizedBox(width: Space.s4),
+                                    Expanded(
+                                      child: Semantics(
+                                        liveRegion: true,
+                                        child: Text(
+                                          _attachmentError(
+                                            l,
+                                            failedFiles.first,
+                                          )!,
+                                          key: const Key(
+                                            'attachment-upload-error-message',
+                                          ),
+                                          style: TextStyles.caption1.copyWith(
+                                            color: p.dangerForeground,
+                                          ),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ),
+                                    TextButton(
+                                      key: const Key('attachment-retry'),
+                                      onPressed: chat.retryFailedUploads,
+                                      child: Text(l.retry),
+                                    ),
+                                  ],
                                 ),
                               ),
                             // Only reasons the person can act on are written.
