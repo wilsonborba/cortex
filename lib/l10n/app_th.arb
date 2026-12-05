@@ -161,6 +161,7 @@
   "chatGreeting": "คุณอยากรู้อะไร",
   "composerHint": "ส่งข้อความถึง Cortex",
   "attach": "แนบไฟล์",
+  "attachmentPickerError": "เปิดตัวเลือกไฟล์ไม่ได้ โปรดลองอีกครั้ง",
   "webLabel": "เว็บ",
   "webOff": "ปิด",
   "memoryToggle": "ความจำ",

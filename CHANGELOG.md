@@ -1,6 +1,25 @@
 # Changelog
 
 
+## v2.4.3 - 2026-12-05
+
+
+### Bug Fixes
+
+- Authenticate native chat and remote event streams
+
+- Integrate authenticated native streams
+
+- Enable bounded native file picking
+
+- Integrate native attachment selection
+
+
+### Chores
+
+- Synchronize Cortex 2.4.2 release
+
+
 ## v2.4.2 - 2026-12-05
 
 
