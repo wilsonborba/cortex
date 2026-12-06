@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/utils/file_picker.dart';
-import '../../../../core/utils/remote_image_picker.dart';
 import '../../../../domain/models/api.dart';
 import '../../../../domain/models/voice.dart';
 import '../../../../domain/models/remote_cli.dart';
@@ -20,18 +19,18 @@ import '../../widgets/common/buttons.dart';
 import '../../widgets/common/states.dart';
 import '../../widgets/voice_input.dart';
 
-typedef RemoteImagePicker = Future<List<PickedFile>> Function();
+typedef RemoteFilePicker = Future<List<PickedFile>> Function();
 
 class RemoteSessionsScreen extends StatefulWidget {
   const RemoteSessionsScreen({
     super.key,
     required this.controller,
-    this.imagePicker,
+    this.filePicker,
     this.transcribeVoice,
     this.voiceRecorder,
   });
   final RemoteCliController controller;
-  final RemoteImagePicker? imagePicker;
+  final RemoteFilePicker? filePicker;
   final VoiceTranscriber? transcribeVoice;
   final VoiceRecorder? voiceRecorder;
 
@@ -45,7 +44,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
   final _promptFocus = FocusNode();
   final _turnScrollController = ScrollController();
   int _scrollInteractionGeneration = 0;
-  bool selectingImage = false;
+  bool selectingFiles = false;
   bool _voiceBusy = false;
   int _voiceEpoch = 0;
 
@@ -822,14 +821,14 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                               width: 44,
                               height: 44,
                               child: IconButton(
-                                tooltip: l.remoteAttachImage,
-                                onPressed: selectingImage ? null : _pickImages,
+                                tooltip: l.attach,
+                                onPressed: selectingFiles ? null : _pickFiles,
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints.tightFor(
                                   width: 44,
                                   height: 44,
                                 ),
-                                icon: selectingImage
+                                icon: selectingFiles
                                     ? const SizedBox.square(
                                         dimension: 18,
                                         child: CircularProgressIndicator(
@@ -980,23 +979,48 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
     );
   }
 
-  Future<void> _pickImages() async {
+  Future<void> _pickFiles() async {
     final selectedSession = remote.activeSession;
     if (selectedSession == null) return;
     final epoch = remote.operationEpoch;
-    setState(() => selectingImage = true);
+    setState(() => selectingFiles = true);
     try {
-      final selected = await (widget.imagePicker ?? pickRemoteImages)();
+      final selected = await (widget.filePicker ?? pickFiles)();
       for (final PickedFile file in selected) {
-        if (!remote.isCurrentSession(selectedSession.id, epoch)) return;
-        await remote.attachImage(
+        if (!mounted || !remote.isCurrentSession(selectedSession.id, epoch))
+          return;
+        final mime = remoteAttachmentType(file);
+        if (mime == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                '${file.name} — ${AppLocalizations.of(context).process1030}',
+              ),
+            ),
+          );
+          continue;
+        }
+        await remote.attachFile(
           name: file.name,
           bytes: file.bytes,
-          contentType: file.contentType,
+          contentType: mime,
+        );
+      }
+    } catch (error) {
+      if (mounted && remote.isCurrentSession(selectedSession.id, epoch)) {
+        final l = AppLocalizations.of(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error is AttachmentTooLargeException
+                  ? l.process1031
+                  : l.attachmentPickerError,
+            ),
+          ),
         );
       }
     } finally {
-      if (mounted) setState(() => selectingImage = false);
+      if (mounted) setState(() => selectingFiles = false);
     }
   }
 }

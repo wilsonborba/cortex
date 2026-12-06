@@ -1095,7 +1095,7 @@ class RemoteCliController extends ChangeNotifier {
     }
   }
 
-  Future<void> attachImage({
+  Future<void> attachFile({
     required String name,
     required List<int> bytes,
     required String contentType,
@@ -1106,7 +1106,7 @@ class RemoteCliController extends ChangeNotifier {
     failure = null;
     _notify();
     try {
-      final id = await gateway.uploadImage(
+      final id = await gateway.uploadFile(
         name: name,
         bytes: bytes,
         contentType: contentType,

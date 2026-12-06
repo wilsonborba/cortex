@@ -374,7 +374,7 @@ class RemoteCliApi implements RemoteCliGateway, RemoteCliHistoryGateway {
   }
 
   @override
-  Future<String> uploadImage({
+  Future<String> uploadFile({
     required String name,
     required List<int> bytes,
     required String contentType,
@@ -384,7 +384,10 @@ class RemoteCliApi implements RemoteCliGateway, RemoteCliHistoryGateway {
         .timeout(requestTimeout);
     final id = result.fileId;
     if (id == null || id.isEmpty) {
-      throw const RemoteCliFailure(422, 'The selected image was not saved.');
+      throw const RemoteCliFailure(
+        422,
+        'The selected file could not be saved.',
+      );
     }
     return id;
   }
