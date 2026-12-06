@@ -14,4 +14,5 @@ abstract interface class RemoteCliHistoryGateway {
     String outputId, {
     required int after,
   });
+  Future<void> deleteConversation(String chatId);
 }
