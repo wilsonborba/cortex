@@ -91,4 +91,4 @@ grep -Fq 'REPOSITORY="wilsonborba/cortex_cli"' "$installer_path" || \
 grep -Fq 'Downloads one versioned Cortex CLI release, verifies its SHA-256 checksum' \
   "$installer_path" || fail 'the downloaded file is not the CLI installer.'
 
-bash "$installer_path" --version "$version" "${forward_args[@]}"
+bash "$installer_path" --version "$version" ${forward_args[@]+"${forward_args[@]}"}
