@@ -350,6 +350,7 @@ class CortexApi {
     List<int> bytes,
     String contentType, {
     bool temporary = false,
+    bool requireReadable = false,
   }) async {
     final request = http.MultipartRequest('POST', _uri('/files'))
       ..headers.addAll(_headers(json: false))
@@ -363,6 +364,7 @@ class CortexApi {
         ),
       );
     if (temporary) request.fields['temporary'] = 'true';
+    if (requireReadable) request.fields['require_readable'] = 'true';
     final data =
         ((await _checkedBody(
               await http.Response.fromStream(await _client.send(request)),
