@@ -151,8 +151,10 @@ class Gateway extends History implements RemoteCliGateway {
     required String contentType,
   }) async => 'selected-file';
   @override
-  Future<DownloadedFileContent> artifactImage(String fileId) async =>
-      const DownloadedFileContent(contentType: 'image/png', bytes: []);
+  Future<DownloadedFileContent> fileContent(
+    String fileId, {
+    int maxBytes = 5 * 1024 * 1024,
+  }) async => const DownloadedFileContent(contentType: 'image/png', bytes: []);
   @override
   Future<void> close() async {
     await control.close();

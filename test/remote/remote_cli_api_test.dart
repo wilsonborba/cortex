@@ -279,7 +279,7 @@ void main() {
         filesApi: filesApi,
       );
 
-      final content = await api.artifactImage('file-9');
+      final content = await api.fileContent('file-9');
 
       expect(content.contentType, 'image/png');
       expect(content.bytes, image);

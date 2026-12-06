@@ -29,5 +29,8 @@ abstract interface class RemoteCliGateway {
     required String contentType,
   });
 
-  Future<DownloadedFileContent> artifactImage(String fileId);
+  Future<DownloadedFileContent> fileContent(
+    String fileId, {
+    int maxBytes = 5 * 1024 * 1024,
+  });
 }
