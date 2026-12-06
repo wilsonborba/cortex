@@ -145,7 +145,7 @@ class Gateway extends History implements RemoteCliGateway {
     required bool approved,
   }) async {}
   @override
-  Future<String> uploadImage({
+  Future<String> uploadFile({
     required String name,
     required List<int> bytes,
     required String contentType,
