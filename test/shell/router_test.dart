@@ -50,6 +50,9 @@ class _RemoteGateway implements RemoteCliGateway {
     int maxBytes = 5 * 1024 * 1024,
   }) async =>
       const DownloadedFileContent(contentType: 'image/png', bytes: [1, 2]);
+
+  @override
+  Future<void> deleteSession(String sessionId) async {}
 }
 
 class FakeAuth extends AuthService {
