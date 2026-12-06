@@ -24,12 +24,6 @@ enum RemoteCliCommandStatus {
   promptStatusUnknown,
 }
 
-class RemoteCliAttachment {
-  const RemoteCliAttachment({required this.name, required this.fileId});
-  final String name;
-  final String fileId;
-}
-
 enum RemoteCliTurnStatus {
   queued,
   awaitingResponse,
@@ -49,11 +43,13 @@ class RemoteCliTurn {
     required this.prompt,
     this.remoteTurnId,
     this.commandId,
+    this.attachments = const [],
     this.status = RemoteCliTurnStatus.awaitingResponse,
   });
 
   final String key;
   String prompt;
+  List<RemoteCliAttachment> attachments;
   String? remoteTurnId;
   int? commandId;
   int? cancelCommandId;
@@ -472,6 +468,7 @@ class RemoteCliController extends ChangeNotifier {
           ..inputId = input.id
           ..prompt = input.text
           ..transcriptOutput = history.views[output.id];
+        if (input.attachments.isNotEmpty) turn.attachments = input.attachments;
         final view = history.views[output.id];
         if (view != null && !view.running && !turn.childExecutionPending) {
           turn.status = switch (view.status) {
@@ -998,6 +995,7 @@ class RemoteCliController extends ChangeNotifier {
     final turn = RemoteCliTurn(
       key: 'local-${++_legacyTurnSequence}',
       prompt: text,
+      attachments: sentAttachments,
       status: session.online
           ? RemoteCliTurnStatus.awaitingResponse
           : RemoteCliTurnStatus.queued,
@@ -1226,7 +1224,7 @@ class RemoteCliController extends ChangeNotifier {
     required int epoch,
   }) async {
     if (!isCurrentSession(sessionId, epoch)) return null;
-    final content = await gateway.artifactImage(fileId);
+    final content = await gateway.fileContent(fileId);
     return isCurrentSession(sessionId, epoch) ? content : null;
   }
 
