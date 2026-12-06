@@ -23,7 +23,7 @@ abstract interface class RemoteCliGateway {
   Future<int> cancel(String sessionId, {String? turnId});
 
   /// Uploads only a file explicitly selected by the user through `/files`.
-  Future<String> uploadImage({
+  Future<String> uploadFile({
     required String name,
     required List<int> bytes,
     required String contentType,
