@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart' as native_picker;
@@ -43,4 +44,15 @@ Future<List<PickedFile>> pickFiles() async {
     ));
   }
   return picked;
+}
+
+Future<void> saveAttachment(String name, String mime, List<int> bytes) async {
+  final data = Uint8List.fromList(bytes);
+  final path = await native_picker.FilePicker.platform.saveFile(
+    fileName: name,
+    bytes: data,
+  );
+  if (path != null && !Platform.isAndroid && !Platform.isIOS) {
+    await File(path).writeAsBytes(data);
+  }
 }
