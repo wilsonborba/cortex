@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.3
+
+Fix the public CLI installer shim for zero-argument invocations on macOS Bash 3.2.
+
 ## 2.5.2
 
 Remote messages show their attached filenames after sending and when reopened. The API selects the document reader for Android and web uploads.
