@@ -108,6 +108,16 @@ class InstallShimTest(unittest.TestCase):
         )
         self.assertFalse(list(self.work.glob("tmp.*")))
 
+    def test_zero_arguments_works_with_set_u_and_empty_array(self) -> None:
+        result = self.run_shim()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.installed_args.read_text().splitlines(),
+            ["--version", "v1.2.3"],
+        )
+        self.assertNotIn("unbound variable", result.stderr)
+        self.assertNotIn("[@]", SHIM.read_text().splitlines()[-1].replace('${forward_args[@]+"${forward_args[@]}"}', ""))
+
     def test_missing_release_fails_before_download(self) -> None:
         result = self.run_shim(FAKE_LATEST_RESPONSE="302\nhttps://github.com/wilsonborba/cortex_cli/releases")
         self.assertNotEqual(result.returncode, 0)
