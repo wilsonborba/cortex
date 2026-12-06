@@ -380,7 +380,7 @@ class RemoteCliApi implements RemoteCliGateway, RemoteCliHistoryGateway {
     required String contentType,
   }) async {
     final result = await _filesApi
-        .upload(name, bytes, contentType)
+        .upload(name, bytes, contentType, requireReadable: true)
         .timeout(requestTimeout);
     final id = result.fileId;
     if (id == null || id.isEmpty) {
@@ -393,6 +393,8 @@ class RemoteCliApi implements RemoteCliGateway, RemoteCliHistoryGateway {
   }
 
   @override
-  Future<DownloadedFileContent> artifactImage(String fileId) =>
-      _filesApi.downloadFileContent(fileId);
+  Future<DownloadedFileContent> fileContent(
+    String fileId, {
+    int maxBytes = 5 * 1024 * 1024,
+  }) => _filesApi.downloadFileContent(fileId, maxBytes: maxBytes);
 }

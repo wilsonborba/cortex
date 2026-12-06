@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:cortex/domain/models/remote_cli.dart';
+import 'package:cortex/domain/models/remote_cli_history.dart';
 import 'package:cortex/domain/models/api.dart';
 import 'package:cortex/domain/services/remote_cli_controller.dart';
 import 'package:cortex/domain/services/remote_cli_gateway.dart';
@@ -88,7 +89,10 @@ class _Gateway implements RemoteCliGateway {
   }
 
   @override
-  Future<DownloadedFileContent> artifactImage(String fileId) async {
+  Future<DownloadedFileContent> fileContent(
+    String fileId, {
+    int maxBytes = 5 * 1024 * 1024,
+  }) async {
     artifactRequests.add(fileId);
     final error = artifactErrors[fileId];
     if (error != null) throw error;
@@ -255,7 +259,11 @@ void main() {
             contentType: 'application/pdf',
             bytes: [37, 80, 68, 70],
           ),
-          (name: 'brief.docx', contentType: 'application/zip', bytes: [80, 75]),
+          (
+            name: 'brief.doc',
+            contentType: 'application/octet-stream',
+            bytes: [80, 75],
+          ),
         ],
       );
 
@@ -296,12 +304,9 @@ void main() {
       expect(gateway.uploads.map((f) => f.name), [
         'photo.jpg',
         'notes.pdf',
-        'brief.docx',
+        'brief.doc',
       ]);
-      expect(
-        gateway.uploads.last.contentType,
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      );
+      expect(gateway.uploads.last.contentType, 'application/octet-stream');
       expect(find.text('photo.jpg'), findsOneWidget);
 
       await tester.enterText(
@@ -312,6 +317,14 @@ void main() {
       await tester.tap(find.byKey(const Key('remote-send')));
       await tester.pump();
       await tester.pump();
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('sent-file-selected-file-3')),
+          matching: find.text('brief.doc'),
+        ),
+        findsOneWidget,
+      );
+      expect(controller.attachments, isEmpty);
       expect(gateway.prompts.single.prompt, 'Summarize this image');
       expect(gateway.prompts.single.fileIds, [
         'selected-file-1',
