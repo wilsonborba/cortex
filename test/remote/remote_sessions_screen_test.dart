@@ -29,6 +29,7 @@ class _Gateway implements RemoteCliGateway {
   int sessionCalls = 0;
   int cancelCount = 0;
   final cancelledTurnIds = <String?>[];
+  final deletedSessions = <String>[];
   final artifactRequests = <String>[];
   final artifactErrors = <String, Object>{};
   List<RemoteCliSession>? sessionsOverride;
@@ -100,6 +101,11 @@ class _Gateway implements RemoteCliGateway {
       contentType: 'image/png',
       bytes: _validTestPng,
     );
+  }
+
+  @override
+  Future<void> deleteSession(String sessionId) async {
+    deletedSessions.add(sessionId);
   }
 
   Future<void> dispose() => incoming.close();
@@ -895,5 +901,31 @@ void main() {
           .text,
       'new draft',
     );
+  });
+
+  testWidgets('delete action confirms and removes opened remote session', (
+    tester,
+  ) async {
+    final gateway = _Gateway();
+    final controller = RemoteCliController(
+      gateway: gateway,
+      reconnectDelay: const Duration(hours: 1),
+    );
+    addTearDown(gateway.dispose);
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, size: const Size(390, 844));
+
+    await tester.tap(find.byKey(const Key('remote-session-linux-session')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('remote-delete-conversation')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('remote-delete-conversation')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    expect(gateway.deletedSessions, ['linux-session']);
+    expect(controller.activeSession, isNull);
+    expect(controller.sessions.map((s) => s.id), ['offline-session']);
   });
 }
