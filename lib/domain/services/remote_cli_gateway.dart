@@ -33,4 +33,6 @@ abstract interface class RemoteCliGateway {
     String fileId, {
     int maxBytes = 5 * 1024 * 1024,
   });
+
+  Future<void> deleteSession(String sessionId);
 }

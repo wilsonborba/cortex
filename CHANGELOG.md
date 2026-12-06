@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.4
+
+Preserve chronological order for Remote slash commands across transcript refreshes, avoid blanking live streamed answers during running transcript sync, improve cross-client Remote event correlation, and add conversation/session delete controls in Remote.
+
 ## 2.5.3
 
 Fix the public CLI installer shim for zero-argument invocations on macOS Bash 3.2.
