@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.1
+
+- Attach PDFs, Word documents, text files, and images to Remote CLI sessions from the file picker.
+
 ## v2.5.0 - 2026-12-06
 
 ### Features
