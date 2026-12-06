@@ -42,3 +42,16 @@ Future<List<PickedFile>> pickFiles() async {
   input.click();
   return picked.future;
 }
+
+Future<void> saveAttachment(String name, String mime, List<int> bytes) async {
+  final blob = web.Blob(
+    [Uint8List.fromList(bytes).toJS].toJS,
+    web.BlobPropertyBag(type: mime),
+  );
+  final url = web.URL.createObjectURL(blob);
+  final anchor = web.HTMLAnchorElement()
+    ..href = url
+    ..download = name;
+  anchor.click();
+  Timer(const Duration(minutes: 1), () => web.URL.revokeObjectURL(url));
+}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.2
+
+Remote messages show their attached filenames after sending and when reopened. The API selects the document reader for Android and web uploads.
+
 ## 2.5.1
 
 - Attach PDFs, Word documents, text files, and images to Remote CLI sessions from the file picker.
