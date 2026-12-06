@@ -102,6 +102,12 @@ class History implements RemoteCliHistoryGateway {
       await stream.close();
     }
   }
+
+  final deletedChats = <String>[];
+  @override
+  Future<void> deleteConversation(String chatId) async {
+    deletedChats.add(chatId);
+  }
 }
 
 class Gateway extends History implements RemoteCliGateway {
@@ -155,6 +161,11 @@ class Gateway extends History implements RemoteCliGateway {
     String fileId, {
     int maxBytes = 5 * 1024 * 1024,
   }) async => const DownloadedFileContent(contentType: 'image/png', bytes: []);
+  final deletedSessions = <String>[];
+  @override
+  Future<void> deleteSession(String sessionId) async {
+    deletedSessions.add(sessionId);
+  }
   @override
   Future<void> close() async {
     await control.close();
@@ -863,6 +874,129 @@ void main() {
           .toList();
       expect(events.map((e) => e.name), ['replay_boundary', 'token']);
       expect(events.first.data['session_id'], chat);
+    },
+  );
+
+  test(
+    'slash command /web stays before later DB-synced prompts across transcript refreshes',
+    () async {
+      final gateway = Gateway()
+        ..binding = chat
+        ..current = page(entries: [10], status: 'done', answer: 'Sunny');
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(gateway.session);
+      await flush();
+
+      expect(await controller.sendPrompt('/web'), isTrue);
+      gateway.control.add(
+        RemoteCliEvent(
+          id: 1,
+          kind: 'progress',
+          payload: {
+            'stage': 'cli_command_result_v1',
+            'command_id': 7,
+            'status': 'completed',
+            'command_result': {'version': 1, 'text': 'Web search is on.'},
+          },
+          createdAt: DateTime.utc(2026, 12, 5, 10, 0, 20),
+        ),
+      );
+      await flush();
+
+      gateway.pendingPrompt = Completer<int?>()..complete(8);
+      gateway.current = RemoteCliHistoryPage.fromJson({
+        'chat': pageJson(chatId: chat)['chat'],
+        'inputs': [
+          {
+            'input_id': id(10),
+            'session_id': chat,
+            'text': 'Repeated question',
+            'created_at': '2026-12-05T10:00:10Z',
+          },
+          {
+            'input_id': id(11),
+            'session_id': chat,
+            'text': 'both files are related?',
+            'created_at': '2026-12-05T10:02:00Z',
+          },
+        ],
+        'outputs': [
+          {
+            'output_id': id(20),
+            'input_id': id(10),
+            'session_id': chat,
+            'status': 'done',
+            'text': 'Sunny',
+            'created_at': '2026-12-05T10:00:12Z',
+          },
+          {
+            'output_id': id(21),
+            'input_id': id(11),
+            'session_id': chat,
+            'status': 'running',
+            'text': '',
+            'created_at': '2026-12-05T10:02:01Z',
+          },
+        ],
+      });
+
+      expect(await controller.sendPrompt('both files are related?'), isTrue);
+      gateway.control.add(
+        RemoteCliEvent(
+          id: 2,
+          kind: 'progress',
+          payload: {
+            'event': 'stage',
+            'stage': 'accept',
+            'status': 'started',
+            'command_id': 8,
+            'turn_id': id(21),
+          },
+          createdAt: DateTime.utc(2026, 12, 5, 10, 2, 1),
+        ),
+      );
+      gateway.control.add(
+        RemoteCliEvent(
+          id: 3,
+          kind: 'answer_part',
+          payload: {'turn_id': id(21), 'text': 'Live streamed chunk'},
+          createdAt: DateTime.utc(2026, 12, 5, 10, 2, 2),
+        ),
+      );
+      await flush();
+
+      expect(
+        controller.turns.map((t) => t.prompt).toList(),
+        ['Repeated question', '/web', 'both files are related?'],
+      );
+      expect(controller.turns.last.transcriptOutput?.running, isTrue);
+      expect(controller.turns.last.answer, 'Live streamed chunk');
+
+      controller.dispose();
+      await gateway.close();
+    },
+  );
+
+  test(
+    'deleteConversation removes history, bound sessions, and closes open transcript',
+    () async {
+      final gateway = Gateway()
+        ..binding = chat
+        ..current = page();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.refreshSessions();
+      await controller.openSession(controller.sessions.single);
+      await flush();
+
+      expect(await controller.deleteConversation(chat), isTrue);
+      expect(gateway.deletedChats, [chat]);
+      expect(controller.conversations, isEmpty);
+      expect(controller.sessions, isEmpty);
+      expect(controller.activeSession, isNull);
+      expect(controller.turns, isEmpty);
+
+      controller.dispose();
+      await gateway.close();
     },
   );
 }

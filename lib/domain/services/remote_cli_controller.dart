@@ -58,6 +58,8 @@ class RemoteCliTurn {
   String? inputId;
   bool childExecutionPending = false;
   bool remoteEnded = false;
+  DateTime? serverCreatedAt;
+  int? firstEventId;
   final List<RemoteCliEvent> events = [];
   final StringBuffer _answer = StringBuffer();
   RemoteCliTurnStatus status;
@@ -65,8 +67,14 @@ class RemoteCliTurn {
   bool get cancellationUnknown =>
       active && cancelReplayTruncated && !cancelPending;
 
-  String get answer =>
-      transcriptOutput?.answer.toString() ?? _answer.toString();
+  String get answer {
+    final output = transcriptOutput;
+    if (output == null) return _answer.toString();
+    if (!output.running) return output.answer.toString();
+    final streamed = output.answer.toString();
+    final live = _answer.toString();
+    return streamed.length >= live.length ? streamed : live;
+  }
   bool get active =>
       status == RemoteCliTurnStatus.queued ||
       status == RemoteCliTurnStatus.awaitingResponse ||
@@ -445,6 +453,7 @@ class RemoteCliController extends ChangeNotifier {
       return;
     }
     final order = <RemoteCliTurn>[];
+    final dbCreatedAt = <RemoteCliTurn, DateTime>{};
     for (final input in history.orderedInputs) {
       final outputs =
           history.outputs.values.where((o) => o.inputId == input.id).toList()
@@ -496,14 +505,74 @@ class RemoteCliController extends ChangeNotifier {
         }
         _historyTurnIds.add(output.id);
         order.add(turn);
+        dbCreatedAt[turn] = input.createdAt;
       }
     }
-    final remaining = turns.where((t) => !order.contains(t)).toList();
+    final merged = _mergeTranscriptTurns(order, dbCreatedAt);
     turns
       ..clear()
-      ..addAll(order)
-      ..addAll(remaining);
+      ..addAll(merged);
     _notify();
+  }
+
+  List<RemoteCliTurn> _mergeTranscriptTurns(
+    List<RemoteCliTurn> order,
+    Map<RemoteCliTurn, DateTime> dbCreatedAt,
+  ) {
+    final orderSet = order.toSet();
+    final previousIndex = <RemoteCliTurn, int>{
+      for (var i = 0; i < turns.length; i++) turns[i]: i,
+    };
+    final remaining = turns.where((t) => !orderSet.contains(t)).toList();
+    final nextOrderAnchor = <RemoteCliTurn, RemoteCliTurn?>{};
+    for (final turn in remaining) {
+      final start = previousIndex[turn];
+      RemoteCliTurn? anchor;
+      if (start != null) {
+        for (var i = start + 1; i < turns.length; i++) {
+          if (orderSet.contains(turns[i])) {
+            anchor = turns[i];
+            break;
+          }
+        }
+      }
+      nextOrderAnchor[turn] = anchor;
+    }
+    final merged = <RemoteCliTurn>[];
+    final placed = <RemoteCliTurn>{};
+    for (final item in order) {
+      final itemIndex = previousIndex[item];
+      final itemTime = dbCreatedAt[item];
+      for (final candidate in remaining) {
+        if (placed.contains(candidate)) continue;
+        final anchor = nextOrderAnchor[candidate];
+        if (identical(anchor, item)) {
+          merged.add(candidate);
+          placed.add(candidate);
+          continue;
+        }
+        if (anchor == null) {
+          final candidateIndex = previousIndex[candidate];
+          final wasAfterItem =
+              itemIndex != null &&
+              candidateIndex != null &&
+              itemIndex < candidateIndex;
+          final candidateTime = candidate.serverCreatedAt;
+          if (!wasAfterItem &&
+              candidateTime != null &&
+              itemTime != null &&
+              candidateTime.isBefore(itemTime)) {
+            merged.add(candidate);
+            placed.add(candidate);
+          }
+        }
+      }
+      merged.add(item);
+    }
+    for (final candidate in remaining) {
+      if (placed.add(candidate)) merged.add(candidate);
+    }
+    return merged;
   }
 
   Future<void> _listen(String sessionId, int generation) async {
@@ -531,6 +600,11 @@ class RemoteCliController extends ChangeNotifier {
                           event.payload['stage'] == 'cli_command_result_v1')) ||
                   (activeSession?.chatSessionId == null &&
                       event.kind == 'answer_part'))) {
+            if (activeSession?.chatSessionId != null &&
+                transcript!.chatId == activeSession!.chatSessionId &&
+                event.payload['stage'] != 'cli_command_result_v1') {
+              unawaited(transcript!.refresh());
+            }
             unawaited(_refreshBinding(sessionId, generation));
           }
           reconnecting = false;
@@ -645,7 +719,9 @@ class RemoteCliController extends ChangeNotifier {
   }
 
   void _finishCliCommand(RemoteCliTurn turn, RemoteCliEvent event) {
-    if (!turn.active || !turn.prompt.startsWith('/')) return;
+    if (!turn.active) return;
+    turn.serverCreatedAt ??= event.createdAt;
+    turn.firstEventId ??= event.id;
     turn.events.add(event);
     _turnsByEventId[event.id] = turn;
     final success = event.payload['status'] == 'completed';
@@ -672,6 +748,8 @@ class RemoteCliController extends ChangeNotifier {
     final suppliedTurnId = _remoteTurnId(event);
     final turn = _turnForEvent(event, suppliedTurnId);
     if (turn != null) {
+      turn.serverCreatedAt ??= event.createdAt;
+      turn.firstEventId ??= event.id;
       _turnsByEventId[event.id] = turn;
       turn.events.add(event);
     }
@@ -782,9 +860,10 @@ class RemoteCliController extends ChangeNotifier {
     if (event.kind != 'answer_part') return;
     final turn =
         _turnsByEventId[event.id] ?? _turnForEvent(event, _remoteTurnId(event));
-    if (turn?.transcriptOutput == null) {
-      turn?.appendAnswer(event.payload['text']);
-    }
+    if (turn == null) return;
+    turn.serverCreatedAt ??= event.createdAt;
+    turn.firstEventId ??= event.id;
+    turn.appendAnswer(event.payload['text']);
   }
 
   void _clearTurns() {
@@ -921,9 +1000,23 @@ class RemoteCliController extends ChangeNotifier {
         remoteTurnId == null) {
       final commandId = event.payload['command_id'];
       if (commandId is! num) return null;
-      return turns
-          .where((turn) => turn.commandId == commandId.toInt())
+      final id = commandId.toInt();
+      final existing = turns
+          .where((turn) => turn.commandId == id)
           .firstOrNull;
+      if (existing != null) return existing;
+      if (id <= 0) return null;
+      final turn = RemoteCliTurn(
+        key: 'cmd-$id',
+        commandId: id,
+        prompt: '',
+        status: RemoteCliTurnStatus.running,
+      )
+        ..serverCreatedAt = event.createdAt
+        ..firstEventId = event.id;
+      turns.add(turn);
+      _pruneTurns();
+      return turn;
     }
     final lifecycleOnly =
         event.kind == 'turn_end' ||
@@ -1226,6 +1319,40 @@ class RemoteCliController extends ChangeNotifier {
     if (!isCurrentSession(sessionId, epoch)) return null;
     final content = await gateway.fileContent(fileId);
     return isCurrentSession(sessionId, epoch) ? content : null;
+  }
+
+  Future<bool> deleteConversation(String chatId) async {
+    final history = transcript?.gateway;
+    if (_disposed || history == null) return false;
+    final generation = _generation;
+    await history.deleteConversation(chatId);
+    if (_disposed || generation != _generation) return false;
+    conversations.removeWhere((item) => item.id == chatId);
+    sessions.removeWhere((item) => item.chatSessionId == chatId);
+    final matchesCurrent =
+        activeSession?.chatSessionId == chatId ||
+        browsedConversation?.id == chatId ||
+        transcript?.chatId == chatId;
+    if (matchesCurrent) {
+      await closeSession();
+    } else {
+      _notify();
+    }
+    return true;
+  }
+
+  Future<bool> deleteSession(String sessionId) async {
+    if (_disposed) return false;
+    final generation = _generation;
+    await gateway.deleteSession(sessionId);
+    if (_disposed || generation != _generation) return false;
+    sessions.removeWhere((item) => item.id == sessionId);
+    if (activeSession?.id == sessionId) {
+      await closeSession();
+    } else {
+      _notify();
+    }
+    return true;
   }
 
   Future<void> closeSession({bool clearSessions = false}) async {

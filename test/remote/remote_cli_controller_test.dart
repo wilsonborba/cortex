@@ -83,6 +83,13 @@ class _Gateway implements RemoteCliGateway {
   }) async =>
       const DownloadedFileContent(contentType: 'image/png', bytes: [1, 2]);
 
+  @override
+  Future<void> deleteSession(String sessionId) async {
+    deletedSessionIds.add(sessionId);
+  }
+
+  final deletedSessionIds = <String>[];
+
   Future<void> dispose() => stream.close();
 }
 
@@ -1267,4 +1274,46 @@ void main() {
     controller.dispose();
     await gateway.dispose();
   });
+
+  test(
+    'cross-client command_received and cli_command_result_v1 populate turn on observer',
+    () async {
+      final gateway = _Gateway();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      await Future<void>.delayed(Duration.zero);
+
+      gateway.stream.add(
+        _event(10, 'progress', {'status': 'command_received', 'command_id': 2}),
+      );
+      gateway.stream.add(
+        _event(11, 'progress', {
+          'stage': 'cli_command_result_v1',
+          'command_id': 2,
+          'status': 'completed',
+          'message': 'Command completed',
+          'command_result': {
+            'version': 1,
+            'text': 'Web search for the next prompt is on (fast).',
+          },
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(controller.turns, hasLength(1));
+      expect(controller.turns.single.commandId, 2);
+      expect(controller.turns.single.status, RemoteCliTurnStatus.complete);
+      expect(
+        controller.turns.single.events.last.payload['command_result']['text'],
+        'Web search for the next prompt is on (fast).',
+      );
+
+      await controller.deleteSession('session-1');
+      expect(gateway.deletedSessionIds, ['session-1']);
+      expect(controller.activeSession, isNull);
+
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
 }
