@@ -18,6 +18,7 @@ import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/common/buttons.dart';
 import '../../widgets/common/states.dart';
+import '../../widgets/common/surfaces.dart';
 import '../../widgets/voice_input.dart';
 
 typedef RemoteFilePicker = Future<List<PickedFile>> Function();
@@ -137,6 +138,60 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
         curve: Curves.easeOut,
       );
     });
+  }
+
+  Future<void> _deleteConversation(String chatId) async {
+    final l = AppLocalizations.of(context);
+    final confirmed = await showConfirmDialog(
+      context,
+      title: l.deleteChatTitle,
+      message: l.deleteChatMessage,
+      confirm: l.delete,
+      cancel: l.cancel,
+      destructive: true,
+    );
+    if (!confirmed || !mounted) return;
+    try {
+      await remote.deleteConversation(chatId);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error is ApiError
+                ? processMessage(l, error.number)
+                : l.deleteFailed,
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _deleteSession(String sessionId) async {
+    final l = AppLocalizations.of(context);
+    final confirmed = await showConfirmDialog(
+      context,
+      title: l.deleteChatTitle,
+      message: l.deleteChatMessage,
+      confirm: l.delete,
+      cancel: l.cancel,
+      destructive: true,
+    );
+    if (!confirmed || !mounted) return;
+    try {
+      await remote.deleteSession(sessionId);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error is ApiError
+                ? processMessage(l, error.number)
+                : l.deleteFailed,
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _openSession(RemoteCliSession session) async {
@@ -343,6 +398,14 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                       session: session,
                       selected: remote.activeSession?.id == session.id,
                       onTap: () => _openSession(session),
+                      onDelete: () {
+                        final chatId = session.chatSessionId;
+                        if (chatId != null) {
+                          _deleteConversation(chatId);
+                        } else {
+                          _deleteSession(session.id);
+                        }
+                      },
                     ),
                   ),
                 if (remote.conversations.isNotEmpty)
@@ -368,6 +431,12 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                       ).add_Hm().format(chat.updatedAt.toLocal()),
                     ),
                     selected: remote.transcript?.chatId == chat.id,
+                    trailing: IconButton(
+                      key: Key('remote-delete-history-${chat.id}'),
+                      tooltip: l.delete,
+                      onPressed: () => _deleteConversation(chat.id),
+                      icon: const Icon(AppIcons.delete),
+                    ),
                     onTap: () => remote.openConversation(chat),
                   ),
               ],
@@ -452,6 +521,19 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                 ),
               ),
               _OnlineBadge(online: session.online),
+              IconButton(
+                key: const Key('remote-delete-conversation'),
+                tooltip: l.delete,
+                onPressed: () {
+                  final chatId = remote.transcript?.chatId ?? session.chatSessionId;
+                  if (chatId != null) {
+                    _deleteConversation(chatId);
+                  } else {
+                    _deleteSession(session.id);
+                  }
+                },
+                icon: const Icon(AppIcons.delete),
+              ),
             ],
           ),
         ),
@@ -594,6 +676,12 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                   ClipboardData(text: 'cortex resume ${conversation.id}'),
                 ),
                 icon: const Icon(AppIcons.copy),
+              ),
+              IconButton(
+                key: const Key('remote-delete-conversation'),
+                tooltip: l.delete,
+                onPressed: () => _deleteConversation(conversation.id),
+                icon: const Icon(AppIcons.delete),
               ),
             ],
           ),
@@ -1022,10 +1110,12 @@ class _SessionTile extends StatelessWidget {
     required this.session,
     required this.selected,
     required this.onTap,
+    required this.onDelete,
   });
   final RemoteCliSession session;
   final bool selected;
   final VoidCallback onTap;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -1071,6 +1161,12 @@ class _SessionTile extends StatelessWidget {
               ),
               const SizedBox(width: Space.s8),
               _OnlineBadge(online: session.online),
+              IconButton(
+                key: Key('remote-delete-session-${session.id}'),
+                tooltip: l.delete,
+                onPressed: onDelete,
+                icon: const Icon(AppIcons.delete),
+              ),
             ],
           ),
         ),

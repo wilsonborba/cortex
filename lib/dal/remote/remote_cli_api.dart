@@ -110,6 +110,13 @@ class RemoteCliApi implements RemoteCliGateway, RemoteCliHistoryGateway {
     return _checkedDecode(response);
   }
 
+  Future<Map<String, dynamic>> _delete(String path) async {
+    final response = await _client
+        .delete(_uri(path), headers: _headers(json: false))
+        .timeout(requestTimeout);
+    return _checkedDecode(response);
+  }
+
   String _sessionPath(String sessionId) =>
       '/remote/sessions/${Uri.encodeComponent(sessionId)}';
 
@@ -397,4 +404,17 @@ class RemoteCliApi implements RemoteCliGateway, RemoteCliHistoryGateway {
     String fileId, {
     int maxBytes = 5 * 1024 * 1024,
   }) => _filesApi.downloadFileContent(fileId, maxBytes: maxBytes);
+
+  @override
+  Future<void> deleteConversation(String chatId) async {
+    if (!isRemoteChatId(chatId)) {
+      throw const FormatException('Invalid CLI history request.');
+    }
+    await _delete('/chats/${Uri.encodeComponent(chatId)}');
+  }
+
+  @override
+  Future<void> deleteSession(String sessionId) async {
+    await _delete(_sessionPath(sessionId));
+  }
 }
