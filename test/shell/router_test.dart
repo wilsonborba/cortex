@@ -45,7 +45,10 @@ class _RemoteGateway implements RemoteCliGateway {
   }) async => 'unused';
 
   @override
-  Future<DownloadedFileContent> artifactImage(String fileId) async =>
+  Future<DownloadedFileContent> fileContent(
+    String fileId, {
+    int maxBytes = 5 * 1024 * 1024,
+  }) async =>
       const DownloadedFileContent(contentType: 'image/png', bytes: [1, 2]);
 }
 
