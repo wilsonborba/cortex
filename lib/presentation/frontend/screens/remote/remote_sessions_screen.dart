@@ -12,6 +12,7 @@ import '../../../../domain/models/remote_cli_history.dart';
 import '../../../../domain/services/remote_cli_controller.dart';
 import '../../../../domain/services/voice_input_controller.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../handlers/process_messages.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
@@ -205,9 +206,10 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
     );
   }
 
-  String _errorText(AppLocalizations l) =>
-      remote.failure is RemoteCliFailure &&
-          (remote.failure! as RemoteCliFailure).expired
+  String _errorText(AppLocalizations l) => remote.failure is ApiError
+      ? processMessage(l, (remote.failure! as ApiError).number)
+      : remote.failure is RemoteCliFailure &&
+            (remote.failure! as RemoteCliFailure).expired
       ? l.remoteSessionExpired
       : l.remoteRequestFailed;
 
@@ -716,6 +718,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
     final hasText = prompt.text.trim().isNotEmpty;
     final canSend =
         hasText &&
+        !selectingFiles &&
         !_voiceBusy &&
         !remote.streamExpired &&
         remote.resumeStatus != RemoteCliResumeStatus.pending &&
@@ -989,21 +992,10 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
       for (final PickedFile file in selected) {
         if (!mounted || !remote.isCurrentSession(selectedSession.id, epoch))
           return;
-        final mime = remoteAttachmentType(file);
-        if (mime == null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                '${file.name} — ${AppLocalizations.of(context).process1030}',
-              ),
-            ),
-          );
-          continue;
-        }
         await remote.attachFile(
           name: file.name,
           bytes: file.bytes,
-          contentType: mime,
+          contentType: file.contentType,
         );
       }
     } catch (error) {
@@ -1148,9 +1140,50 @@ class _TurnCard extends StatelessWidget {
                     color: p.surface,
                     borderRadius: BorderRadius.circular(Radii.dialog),
                   ),
-                  child: SelectableText(
-                    turn.prompt,
-                    style: TextStyles.body2.copyWith(color: p.text),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SelectableText(
+                        turn.prompt,
+                        style: TextStyles.body2.copyWith(color: p.text),
+                      ),
+                      for (final file in turn.attachments)
+                        TextButton.icon(
+                          key: ValueKey('sent-file-${file.fileId}'),
+                          onPressed: () async {
+                            try {
+                              final data = await controller.gateway.fileContent(
+                                file.fileId,
+                                maxBytes: 25 * 1024 * 1024,
+                              );
+                              if (!context.mounted ||
+                                  controller.operationEpoch != epoch)
+                                return;
+                              await saveAttachment(
+                                file.name.isEmpty ? 'attachment' : file.name,
+                                data.contentType,
+                                data.bytes,
+                              );
+                            } catch (error) {
+                              if (!context.mounted ||
+                                  controller.operationEpoch != epoch)
+                                return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    error is ApiError
+                                        ? processMessage(l, error.number)
+                                        : l.remoteRequestFailed,
+                                  ),
+                                ),
+                              );
+                            }
+                          },
+                          icon: const Icon(AppIcons.attach, size: 16),
+                          label: Text(file.name.isEmpty ? l.attach : file.name),
+                        ),
+                    ],
                   ),
                 ),
               ),

@@ -36,14 +36,22 @@ class RemoteCliConversation {
   }
 }
 
+class RemoteCliAttachment {
+  const RemoteCliAttachment({required this.name, required this.fileId});
+  final String name;
+  final String fileId;
+}
+
 class RemoteCliHistoryInput {
   const RemoteCliHistoryInput({
     required this.id,
     required this.text,
     required this.createdAt,
+    this.attachments = const [],
   });
   final String id;
   final String text;
+  final List<RemoteCliAttachment> attachments;
   final DateTime createdAt;
 }
 
@@ -96,6 +104,17 @@ class RemoteCliHistoryPage {
         RemoteCliHistoryInput(
           id: row['input_id'] as String,
           text: row['text'] as String,
+          attachments: [
+            for (final file
+                in (json['input_attachments'] as Map?)?[row['input_id']]
+                        as List? ??
+                    const [])
+              if (file is Map && file['file_id'] is String)
+                RemoteCliAttachment(
+                  name: file['name'] as String? ?? '',
+                  fileId: file['file_id'] as String,
+                ),
+          ],
           createdAt: created,
         ),
       );
