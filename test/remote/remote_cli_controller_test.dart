@@ -67,7 +67,7 @@ class _Gateway implements RemoteCliGateway {
   }
 
   @override
-  Future<String> uploadImage({
+  Future<String> uploadFile({
     required String name,
     required List<int> bytes,
     required String contentType,
@@ -694,7 +694,7 @@ void main() {
       final gateway = _Gateway();
       final controller = RemoteCliController(gateway: gateway);
       await controller.openSession(_session());
-      await controller.attachImage(
+      await controller.attachFile(
         name: 'phone.jpg',
         bytes: [1, 2, 3],
         contentType: 'image/jpeg',
@@ -717,7 +717,7 @@ void main() {
       final gateway = _Gateway()..promptGate = Completer<void>();
       final controller = RemoteCliController(gateway: gateway);
       await controller.openSession(_session());
-      await controller.attachImage(
+      await controller.attachFile(
         name: 'before.jpg',
         bytes: [1],
         contentType: 'image/jpeg',
@@ -726,7 +726,7 @@ void main() {
       expect(controller.sendingPrompt, isTrue);
       expect(await controller.sendPrompt('duplicate'), isFalse);
 
-      await controller.attachImage(
+      await controller.attachFile(
         name: 'during.jpg',
         bytes: [2],
         contentType: 'image/jpeg',

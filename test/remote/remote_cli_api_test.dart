@@ -243,7 +243,7 @@ void main() {
       );
 
       expect(
-        await api.uploadImage(
+        await api.uploadFile(
           name: 'photo.jpg',
           bytes: [1, 2],
           contentType: 'image/jpeg',
