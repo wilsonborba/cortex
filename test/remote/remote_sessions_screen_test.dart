@@ -78,13 +78,13 @@ class _Gateway implements RemoteCliGateway {
   }
 
   @override
-  Future<String> uploadImage({
+  Future<String> uploadFile({
     required String name,
     required List<int> bytes,
     required String contentType,
   }) async {
     uploads.add((name: name, bytes: bytes, contentType: contentType));
-    return 'selected-file-1';
+    return 'selected-file-${uploads.length}';
   }
 
   @override
@@ -125,7 +125,7 @@ Future<void> _pump(
   WidgetTester tester,
   RemoteCliController controller, {
   required Size size,
-  RemoteImagePicker? picker,
+  RemoteFilePicker? picker,
   Brightness brightness = Brightness.dark,
   double textScale = 1,
   double keyboardInset = 0,
@@ -148,7 +148,7 @@ Future<void> _pump(
           child: Scaffold(
             body: RemoteSessionsScreen(
               controller: controller,
-              imagePicker: picker,
+              filePicker: picker,
             ),
           ),
         ),
@@ -250,6 +250,12 @@ void main() {
         size: const Size(390, 844),
         picker: () async => [
           (name: 'photo.jpg', contentType: 'image/jpeg', bytes: [1, 2, 3]),
+          (
+            name: 'notes.pdf',
+            contentType: 'application/pdf',
+            bytes: [37, 80, 68, 70],
+          ),
+          (name: 'brief.docx', contentType: 'application/zip', bytes: [80, 75]),
         ],
       );
 
@@ -285,9 +291,17 @@ void main() {
       gateway.incoming.add(_event(3, 'turn_end', {'status': 'complete'}));
       await tester.pump();
 
-      await tester.tap(find.byTooltip('Attach image'));
+      await tester.tap(find.byTooltip('Attach files'));
       await tester.pumpAndSettle();
-      expect(gateway.uploads.single.name, 'photo.jpg');
+      expect(gateway.uploads.map((f) => f.name), [
+        'photo.jpg',
+        'notes.pdf',
+        'brief.docx',
+      ]);
+      expect(
+        gateway.uploads.last.contentType,
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      );
       expect(find.text('photo.jpg'), findsOneWidget);
 
       await tester.enterText(
@@ -299,7 +313,11 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(gateway.prompts.single.prompt, 'Summarize this image');
-      expect(gateway.prompts.single.fileIds, ['selected-file-1']);
+      expect(gateway.prompts.single.fileIds, [
+        'selected-file-1',
+        'selected-file-2',
+        'selected-file-3',
+      ]);
 
       gateway.incoming.add(
         _event(4, 'progress', {
@@ -588,7 +606,7 @@ void main() {
         find.byKey(const Key('remote-composer-surface')),
       );
       final promptRect = tester.getRect(prompt);
-      final attachRect = tester.getRect(find.byTooltip('Attach image'));
+      final attachRect = tester.getRect(find.byTooltip('Attach files'));
       final send = find.byKey(const Key('remote-send'));
       final sendRect = tester.getRect(send);
       final availableBottom = size.height - keyboardInset;
@@ -807,7 +825,7 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('remote-session-linux-session')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Attach image'));
+      await tester.tap(find.byTooltip('Attach files'));
       await tester.pump();
 
       await controller.openSession(
