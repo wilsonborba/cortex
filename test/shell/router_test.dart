@@ -18,6 +18,7 @@ import 'package:cortex/l10n/generated/app_localizations.dart';
 import 'package:cortex/presentation/frontend/router.dart';
 import 'package:cortex/presentation/frontend/shell/details_panel.dart';
 import 'package:cortex/presentation/frontend/theme/theme.dart';
+import 'package:cortex/core/settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -328,6 +329,14 @@ void main() {
     expect(find.text('Remote sessions'), findsOneWidget);
     await tester.tap(find.byKey(const Key('account-button')));
     await tester.pumpAndSettle();
+    // The running build's version (BUILD_VERSION), not a fixed number.
+    expect(
+      tester
+          .widget<SelectableText>(find.byKey(const Key('account-version')))
+          .data,
+      'Version ${AppSettings.buildVersion}',
+    );
+    expect(AppSettings.buildVersion, 'development');
     await tester.tap(find.byKey(const Key('account-usage')));
     await tester.pumpAndSettle();
     expect(path(router), '/v1/settings/usage');
@@ -352,14 +361,20 @@ void main() {
         }
         if (p == '/models') {
           return http.StreamedResponse(
-            Stream.value(utf8.encode('{"message":"","data":{"max_input_tokens":5120}}')),
+            Stream.value(
+              utf8.encode('{"message":"","data":{"max_input_tokens":5120}}'),
+            ),
             200,
             headers: {'content-type': 'application/json'},
           );
         }
         if (p == '/me/settings') {
           return http.StreamedResponse(
-            Stream.value(utf8.encode('{"message":"","data":{"effort":"low","memory_scope":"local"}}')),
+            Stream.value(
+              utf8.encode(
+                '{"message":"","data":{"effort":"low","memory_scope":"local"}}',
+              ),
+            ),
             200,
             headers: {'content-type': 'application/json'},
           );
