@@ -46,11 +46,6 @@ class HttpAndroidDownloadApi implements AndroidDownloadGateway {
     : _client = client,
       _gatewayBaseUrl = gatewayBaseUrl ?? AppSettings.apiForAppsBaseUrl;
 
-  /// Public fallback APK on GitHub Releases when the API download service fails.
-  static final Uri githubFallbackApkUri = Uri.parse(
-    'https://github.com/wilsonborba/cortex/releases/latest/download/cortex-android.apk',
-  );
-
   final http.Client? _client;
   final String _gatewayBaseUrl;
 
