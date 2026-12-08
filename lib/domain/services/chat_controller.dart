@@ -38,29 +38,44 @@ enum WebChoice { off, fast, medium, deep }
 class InputOptions {
   WebChoice web = WebChoice.off;
   bool memory = false;
+  String memoryScope = 'off';
+  String effort = 'low';
   String? topic;
   bool thinking = false;
   String? personaId;
-  Map<String, Object?> toBody() => {
-    'needs_web': web != WebChoice.off,
-    if (web != WebChoice.off) 'web_mode': web.name,
-    'use_memory': memory,
-    if (memory && topic != null && topic!.isNotEmpty) 'memory_topic': topic,
-    'thinking': thinking,
-  };
+  Map<String, Object?> toBody() {
+    final effectiveScope = memoryScope != 'off'
+        ? memoryScope
+        : (memory ? 'local' : 'off');
+    return {
+      'needs_web': web != WebChoice.off,
+      if (web != WebChoice.off) 'web_mode': web.name,
+      'use_memory': memory || effectiveScope != 'off',
+      'memory_scope': effectiveScope,
+      'effort': effort,
+      if ((memory || effectiveScope != 'off') &&
+          topic != null &&
+          topic!.isNotEmpty)
+        'memory_topic': topic,
+      'thinking': thinking,
+    };
+  }
 }
 
 /// State of one chat screen (issue #30).
 class ChatController extends ChangeNotifier {
+  static const int maxAttachments = 10;
   ChatController({
     required this.api,
     this.sessionId,
     this.temporary = false,
+    this.loadDefaults = false,
     this.reconnectDelay = const Duration(seconds: 2),
   });
   final CortexApi api;
   String? sessionId;
   final bool temporary;
+  final bool loadDefaults;
   final Duration reconnectDelay;
   final exchanges = <Exchange>[];
   final files = <AttachedFile>[];
@@ -88,6 +103,7 @@ class ChatController extends ChangeNotifier {
     (file) =>
         file.uploading || file.fileId == null || file.fileId!.trim().isEmpty,
   );
+  bool get atFileLimit => files.length >= maxAttachments;
   ChatModelProfile? get selectedModel => modelCatalog?.find(selectedModelId);
   bool get selectedModelUnavailable => selectedModel == null;
   int get selectedInputLimit => selectedModel?.maxInputTokens ?? 0;
@@ -122,6 +138,14 @@ class ChatController extends ChangeNotifier {
       try {
         personas = await api.botPersonas();
       } catch (_) {}
+      if (loadDefaults) {
+        try {
+          final defaults = await api.meSettings().timeout(
+            const Duration(seconds: 5),
+          );
+          _applySettingsMap(defaults);
+        } catch (_) {}
+      }
     }
     if (sessionId != null) await _loadPage();
     loading = false;
@@ -154,6 +178,12 @@ class ChatController extends ChangeNotifier {
             : 'cortex-t0';
         _modelSelectionRestored = true;
       }
+      if (before == null && chat != null) {
+        _applySettingsMap(chat!);
+      }
+      final rawAttachments =
+          (page['input_attachments'] as Map?)?.cast<String, dynamic>() ??
+          const <String, dynamic>{};
       final outputs = {
         for (final o in (page['outputs'] as List? ?? const []))
           o['input_id']: o,
@@ -164,6 +194,7 @@ class ChatController extends ChangeNotifier {
             text: '${i['text']}',
             inputId: '${i['input_id']}',
             createdAt: DateTime.tryParse('${i['created_at']}')?.toLocal(),
+            files: _filenamesForInput(rawAttachments['${i['input_id']}']),
             output: outputs[i['input_id']] == null
                 ? OutputView(status: 'failed')
                 : OutputView.fromHistory(
@@ -204,11 +235,103 @@ class ChatController extends ChangeNotifier {
     _notify();
   }
 
-  /// Files go first through POST /files, then file_ids in the input (30.3).
+  static List<String> _filenamesForInput(Object? raw) {
+    if (raw is! List) return const [];
+    final out = <String>[];
+    for (final item in raw) {
+      if (item is String && item.trim().isNotEmpty) {
+        out.add(item.trim());
+      } else if (item is Map) {
+        final name = item['filename'] ?? item['name'];
+        if (name is String && name.trim().isNotEmpty) {
+          out.add(name.trim());
+        }
+      }
+    }
+    return out;
+  }
+
+  void _applySettingsMap(Map<String, dynamic> map) {
+    final effort = map['effort'];
+    if (effort == 'low' || effort == 'medium' || effort == 'high') {
+      options.effort = effort as String;
+    }
+    final scope = map['memory_scope'];
+    if (scope == 'off' || scope == 'local' || scope == 'global') {
+      options.memoryScope = scope as String;
+      options.memory = scope != 'off';
+    }
+    if (map['thinking'] is bool) options.thinking = map['thinking'] as bool;
+    if (map['needs_web'] == true) {
+      final mode = map['web_mode'];
+      options.web = switch (mode) {
+        'medium' => WebChoice.medium,
+        'deep' => WebChoice.deep,
+        _ => WebChoice.fast,
+      };
+    } else if (map['needs_web'] == false) {
+      options.web = WebChoice.off;
+    }
+  }
+
+  /// Files go first through POST /files (or /files/batch), then file_ids in the input (30.3).
   Future<void> attach(AttachedFile file) async {
-    if (_disposed) return;
+    if (_disposed || files.length >= maxAttachments) return;
     files.add(file);
     await _uploadFile(file);
+  }
+
+  /// Attaches up to [maxAttachments] files and uploads them as a batch.
+  Future<void> attachMany(List<AttachedFile> incoming) async {
+    if (_disposed || incoming.isEmpty) return;
+    final room = maxAttachments - files.length;
+    if (room <= 0) return;
+    final accepted = incoming.take(room).toList();
+    if (accepted.length == 1) {
+      await attach(accepted.first);
+      return;
+    }
+    for (final file in accepted) {
+      file
+        ..fileId = null
+        ..errorNumber = null
+        ..errorMessage = null
+        ..uploading = true;
+      files.add(file);
+    }
+    _notify();
+    try {
+      final results = await api.uploadBatch([
+        for (final file in accepted)
+          (name: file.name, bytes: file.bytes, contentType: file.contentType),
+      ], temporary: temporary);
+      if (_disposed) return;
+      for (var i = 0; i < accepted.length; i++) {
+        final file = accepted[i];
+        if (!files.contains(file)) continue;
+        if (i < results.length) {
+          file.fileId = results[i].fileId;
+          file.errorNumber = results[i].noticeNumber;
+        } else {
+          file.errorMessage = '';
+        }
+        file.uploading = false;
+      }
+    } on ApiError catch (e) {
+      for (final file in accepted) {
+        if (!files.contains(file)) continue;
+        file.errorNumber = e.number;
+        file.errorMessage = e.message;
+        file.uploading = false;
+      }
+    } catch (_) {
+      for (final file in accepted) {
+        if (!files.contains(file)) continue;
+        file.errorMessage = '';
+        file.uploading = false;
+      }
+    }
+    _notify();
   }
 
   Future<void> retryFailedUploads() async {

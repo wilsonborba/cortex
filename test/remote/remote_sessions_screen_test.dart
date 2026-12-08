@@ -928,4 +928,16 @@ void main() {
     expect(controller.activeSession, isNull);
     expect(controller.sessions.map((s) => s.id), ['offline-session']);
   });
+
+  test('RemoteCliSession parses workspace_path', () {
+    final parsed = RemoteCliSession.fromJson({
+      'session_id': 's1',
+      'device_name': 'Laptop',
+      'platform': 'linux',
+      'last_seen_ms': 1000,
+      'online': true,
+      'workspace_path': '/home/dev/project',
+    });
+    expect(parsed.workspacePath, '/home/dev/project');
+  });
 }
