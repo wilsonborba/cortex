@@ -352,11 +352,17 @@ abstract class AppLocalizations {
   /// **'Start a chat'**
   String get startChat;
 
-  /// No description provided for @seeHow.
+  /// No description provided for @heroInstallCli.
   ///
   /// In en, this message translates to:
-  /// **'See how it works'**
-  String get seeHow;
+  /// **'Install the Cortex CLI'**
+  String get heroInstallCli;
+
+  /// No description provided for @heroCopyCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy command'**
+  String get heroCopyCommand;
 
   /// No description provided for @example.
   ///
@@ -637,7 +643,7 @@ abstract class AppLocalizations {
   /// No description provided for @whatFilesText.
   ///
   /// In en, this message translates to:
-  /// **'PDF (with OCR for scanned pages), DOCX with tables, audio up to 10 minutes and images.'**
+  /// **'PDF (with OCR for scanned pages), DOC and DOCX with tables, CSV, Markdown and text, audio and video up to 10 minutes, and images.'**
   String get whatFilesText;
 
   /// No description provided for @whatThinking.
