@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.7.0 - 2026-12-08
+
+### Features
+
+- Show the CLI install command and the Android download in the landing hero, next to Start chat.
+- Show the running build version (version, commit and build time) in the account menu.
+- Add Settings > Chats for the account chat defaults. The chat options menu now changes only the current chat, marks the default value and can go back to the account defaults.
+
+### Fixes
+
+- Upload each attachment alone with a 10 minute limit and an explicit error for each file. Attachments no longer need a vision model, and images wait until a vision model is selected.
+- Hide `/resume` from the phone command picker for Remote sessions.
+
 ## v2.6.1 - 2026-12-08
 
 ### Fixes
