@@ -107,6 +107,7 @@ void main() {
         client: errClient,
       ).fetchAvailability();
       expect(unavail.available, isFalse);
+      expect(unavail.error, isTrue);
       expect(unavail.downloadUri, isNull);
     },
   );
@@ -185,10 +186,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final disabled = tester.widget<AppButton>(
+      final button = tester.widget<AppButton>(
         find.byKey(const Key('android-download')),
       );
-      expect(disabled.onPressed, isNull);
+      expect(button.onPressed, isNull);
     },
   );
 
