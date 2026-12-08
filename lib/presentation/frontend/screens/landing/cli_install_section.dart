@@ -154,7 +154,9 @@ class _AndroidInstallSectionState extends State<AndroidInstallSection> {
     final p = Palette.from(context);
     final downloadUri = _availability.available
         ? _availability.downloadUri
-        : null;
+        : (_availability.error
+              ? HttpAndroidDownloadApi.githubFallbackApkUri
+              : null);
     final statusParts = <String>[
       if (_availability.version != null && _availability.version!.isNotEmpty)
         'v${_availability.version}',

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.5
+
+Fall back to the GitHub Releases Android APK download when the gateway download service is unavailable.
+
 ## 2.5.4
 
 Preserve chronological order for Remote slash commands across transcript refreshes, avoid blanking live streamed answers during running transcript sync, improve cross-client Remote event correlation, and add conversation/session delete controls in Remote.
