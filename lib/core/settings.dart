@@ -1,9 +1,12 @@
 class AppSettings {
   AppSettings._();
   static const bool isDevelopment = bool.fromEnvironment('DEVELOPMENT_MODE');
+
+  /// Set by scripts/build_version.sh for every release build; a local run
+  /// shows "development".
   static const String buildVersion = String.fromEnvironment(
     'BUILD_VERSION',
-    defaultValue: '2.6.1',
+    defaultValue: 'development',
   );
   static const String cortexApiBaseUrl =
       'https://api.asodya.com/apps/cortex/v1';

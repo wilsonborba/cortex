@@ -140,7 +140,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get startChat => 'เริ่มแชท';
 
   @override
-  String get seeHow => 'ดูวิธีการทำงาน';
+  String get heroInstallCli => 'ติดตั้ง Cortex CLI';
+
+  @override
+  String get heroCopyCommand => 'คัดลอกคำสั่ง';
 
   @override
   String get example => 'ตัวอย่าง';
@@ -298,7 +301,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get whatFilesText =>
-      'PDF (มี OCR สำหรับหน้าที่สแกน) DOCX พร้อมตาราง เสียงยาวถึง 10 นาที และรูปภาพ';
+      'PDF (มี OCR สำหรับหน้าที่สแกน) DOC และ DOCX พร้อมตาราง CSV, Markdown และข้อความ เสียงและวิดีโอยาวถึง 10 นาที และรูปภาพ';
 
   @override
   String get whatThinking => 'การคิด';
@@ -1134,7 +1137,8 @@ class AppLocalizationsTh extends AppLocalizations {
   String get process1029 => 'โหลดความจำไม่ได้';
 
   @override
-  String get process1030 => 'ไม่รองรับประเภทไฟล์นี้';
+  String get process1030 =>
+      'ไม่รองรับประเภทไฟล์นี้ ใช้ PDF, DOC, DOCX, TXT, MD, CSV, รูปภาพ, เสียง หรือวิดีโอ';
 
   @override
   String get process1031 => 'ไฟล์มีขนาดเกินขีดจำกัด';
@@ -1381,6 +1385,10 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get modelNoVision => 'โปรไฟล์นี้ไม่รองรับไฟล์แนบรูปภาพ';
+
+  @override
+  String get attachmentTimeout =>
+      'การอัปโหลดใช้เวลานานเกินไป ลองส่งไฟล์อีกครั้ง';
 
   @override
   String get composerEmptyReason => 'เขียนข้อความก่อนส่ง';
@@ -2535,4 +2543,55 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get memoryScopeGlobal => 'ความจำทั้งหมด';
+
+  @override
+  String settingDefaultMark(String choice) {
+    return '$choice (ค่าเริ่มต้น)';
+  }
+
+  @override
+  String get useAccountDefaults => 'ใช้ค่าเริ่มต้นของบัญชี';
+
+  @override
+  String get chatSettingsNotSaved =>
+      'ยังไม่ได้บันทึกการตั้งค่าแชท เปลี่ยนการตั้งค่าอีกครั้งเพื่อลองใหม่';
+
+  @override
+  String get settingsChats => 'แชท';
+
+  @override
+  String get chatDefaultsTitle => 'ค่าเริ่มต้นสำหรับแชทใหม่';
+
+  @override
+  String get chatDefaultsIntro =>
+      'แชทใหม่เริ่มด้วยการตั้งค่าเหล่านี้ ในแชท เมนูตัวเลือกจะเปลี่ยนการตั้งค่าของแชทนั้นเท่านั้น';
+
+  @override
+  String get chatDefaultsEffortHint =>
+      'ต่ำตอบเร็ว สูงจะวางแผน ตรวจสอบ และอ่านแหล่งข้อมูลมากขึ้น';
+
+  @override
+  String get chatDefaultsMemoryHint =>
+      'แชทนี้ค้นหาเฉพาะความจำของแชท ความจำทั้งหมดค้นหาทุกแชท';
+
+  @override
+  String get chatDefaultsWebHint =>
+      'ปิดจะตอบโดยไม่ใช้อินเทอร์เน็ต ปานกลางและลึกจะอ่านหน้าเว็บมากขึ้น';
+
+  @override
+  String get chatDefaultsThinkingHint => 'แสดงขั้นตอนการคิดก่อนคำตอบสุดท้าย';
+
+  @override
+  String get chatDefaultsCliUpdateHint =>
+      'Cortex CLI จะติดตั้งรุ่นใหม่เมื่อเริ่มทำงาน';
+
+  @override
+  String get cliAutoUpdate => 'อัปเดต CLI อัตโนมัติ';
+
+  @override
+  String get chatDefaultsLoadFailed => 'โหลดค่าเริ่มต้นของแชทไม่ได้';
+
+  @override
+  String get chatDefaultsSaveFailed =>
+      'ยังไม่ได้บันทึกการเปลี่ยนแปลง ลองอีกครั้ง';
 }

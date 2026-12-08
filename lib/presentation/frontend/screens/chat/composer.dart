@@ -142,7 +142,8 @@ class ComposerState extends State<Composer> {
     final room = ChatController.maxAttachments - chat.files.length;
     if (picked.length > room) {
       setState(
-        () => _pickerError = AppLocalizations.of(context).composerMaxFilesNotice,
+        () =>
+            _pickerError = AppLocalizations.of(context).composerMaxFilesNotice,
       );
     }
     final batch = <AttachedFile>[
@@ -274,10 +275,92 @@ class ComposerState extends State<Composer> {
           AppIcons.copied,
           color: mode == widget.chat.options.web ? null : Colors.transparent,
         ),
-        onPressed: () => setState(() => widget.chat.options.web = mode),
-        child: Text('${l.webLabel}: $label'),
+        onPressed: () => setState(() {
+          unawaited(widget.chat.setWeb(mode));
+        }),
+        child: Text(
+          _markDefault(l, '${l.webLabel}: $label', mode == _defaultWeb),
+        ),
       ),
   ];
+
+  List<Widget> _effortItems(AppLocalizations l) {
+    final chat = widget.chat, o = chat.options;
+    return [
+      for (final (effort, label) in _effortChoices(l))
+        MenuItemButton(
+          key: ValueKey('effort-$effort'),
+          closeOnActivate: false,
+          leadingIcon: Icon(
+            AppIcons.copied,
+            color: o.effort == effort ? null : Colors.transparent,
+          ),
+          onPressed: () => setState(() {
+            unawaited(chat.setEffort(effort));
+          }),
+          child: Text(
+            _markDefault(
+              l,
+              '${l.effortLabel}: $label',
+              chat.defaults['effort'] == effort,
+            ),
+          ),
+        ),
+    ];
+  }
+
+  List<Widget> _memoryItems(AppLocalizations l) {
+    final chat = widget.chat, o = chat.options;
+    return [
+      for (final (scope, label) in _memoryScopeChoices(l))
+        MenuItemButton(
+          key: ValueKey('memory-scope-$scope'),
+          closeOnActivate: false,
+          leadingIcon: Icon(
+            AppIcons.copied,
+            color:
+                (o.memoryScope == scope ||
+                    (o.memoryScope == 'off' && o.memory && scope == 'local'))
+                ? null
+                : Colors.transparent,
+          ),
+          onPressed: () => setState(() {
+            unawaited(chat.setMemoryScope(scope));
+          }),
+          child: Text(
+            _markDefault(
+              l,
+              '${l.memory}: $label',
+              chat.defaults['memory_scope'] == scope,
+            ),
+          ),
+        ),
+    ];
+  }
+
+  String _memoryLabel(AppLocalizations l) => _memoryScopeChoices(l)
+      .firstWhere(
+        (item) => item.$1 == widget.chat.options.memoryScope,
+        orElse: () => ('off', l.memoryScopeOff),
+      )
+      .$2;
+
+  /// The account default web choice, or null before the defaults load.
+  WebChoice? get _defaultWeb {
+    final defaults = widget.chat.defaults;
+    final needsWeb = defaults['needs_web'];
+    if (needsWeb is! bool) return null;
+    if (!needsWeb) return WebChoice.off;
+    return switch (defaults['web_mode']) {
+      'medium' => WebChoice.medium,
+      'deep' => WebChoice.deep,
+      _ => WebChoice.fast,
+    };
+  }
+
+  /// "Choice (default)" for the account default value (cortex 1.4).
+  String _markDefault(AppLocalizations l, String text, bool isDefault) =>
+      isDefault ? l.settingDefaultMark(text) : text;
 
   List<Widget> _personaItems(AppLocalizations l) => [
     MenuItemButton(
@@ -387,36 +470,9 @@ class ComposerState extends State<Composer> {
         if (_showModelPicker) const MenuGroupDivider(),
         ..._webItems(l),
         const MenuGroupDivider(),
-        for (final (effort, label) in _effortChoices(l))
-          MenuItemButton(
-            key: ValueKey('effort-$effort'),
-            closeOnActivate: false,
-            leadingIcon: Icon(
-              AppIcons.copied,
-              color: o.effort == effort ? null : Colors.transparent,
-            ),
-            onPressed: () => setState(() => o.effort = effort),
-            child: Text('${l.effortLabel}: $label'),
-          ),
+        ..._effortItems(l),
         const MenuGroupDivider(),
-        for (final (scope, label) in _memoryScopeChoices(l))
-          MenuItemButton(
-            key: ValueKey('memory-scope-$scope'),
-            closeOnActivate: false,
-            leadingIcon: Icon(
-              AppIcons.copied,
-              color:
-                  (o.memoryScope == scope ||
-                      (o.memoryScope == 'off' && o.memory && scope == 'local'))
-                  ? null
-                  : Colors.transparent,
-            ),
-            onPressed: () => setState(() {
-              o.memoryScope = scope;
-              o.memory = scope != 'off';
-            }),
-            child: Text('${l.memory}: $label'),
-          ),
+        ..._memoryItems(l),
         if (o.memory)
           Padding(
             padding: const EdgeInsets.all(Space.s12),
@@ -427,9 +483,23 @@ class ComposerState extends State<Composer> {
           closeOnActivate: false,
           leadingIcon: Icon(o.thinking ? AppIcons.noteSelected : AppIcons.note),
           trailingIcon: o.thinking ? const Icon(AppIcons.copied) : null,
-          onPressed: () => setState(() => o.thinking = !o.thinking),
+          onPressed: () => setState(() {
+            unawaited(chat.setThinking(!o.thinking));
+          }),
           child: Text(l.thinkingToggle),
         ),
+        if (!chat.temporary && chat.hasOverrides) ...[
+          const MenuGroupDivider(),
+          MenuItemButton(
+            key: const Key('use-account-defaults'),
+            closeOnActivate: false,
+            leadingIcon: const Icon(AppIcons.settings),
+            onPressed: () => setState(() {
+              unawaited(chat.useAccountDefaults());
+            }),
+            child: Text(l.useAccountDefaults),
+          ),
+        ],
         if (chat.isNew && !chat.temporary && chat.personas.isNotEmpty)
           SubmenuButton(
             leadingIcon: const Icon(AppIcons.personas),
@@ -461,6 +531,8 @@ class ComposerState extends State<Composer> {
         (file.fileId != null && file.fileId!.trim().isNotEmpty)) {
       return null;
     }
+    if (file.needsVision) return l.modelNoVision;
+    if (file.timedOut) return l.attachmentTimeout;
     if (file.errorNumber != null) return processMessage(l, file.errorNumber);
     if (file.errorMessage != null) return l.networkOffline;
     return l.process1040;
@@ -591,7 +663,6 @@ class ComposerState extends State<Composer> {
     final over = chat.overLimit(text.text);
     final near =
         !modelUnavailable && tokens > max * Controls.budgetWarningFraction;
-    final canAttachImages = chat.selectedModel?.supportsVision == true;
     final uploading = chat.files.any((file) => file.uploading);
     final failedFiles = chat.files
         .where(
@@ -750,9 +821,7 @@ class ComposerState extends State<Composer> {
                                   key: const Key('attach'),
                                   tooltip: chat.selectedModel == null
                                       ? l.modelUnavailableMessage
-                                      : canAttachImages
-                                      ? l.attach
-                                      : l.modelNoVision,
+                                      : l.attach,
                                   style: IconButton.styleFrom(
                                     fixedSize: const Size.square(Space.s32),
                                     minimumSize: const Size.square(Space.s32),
@@ -765,7 +834,9 @@ class ComposerState extends State<Composer> {
                                     size: IconSizes.action,
                                   ),
                                   onPressed:
-                                      running || _voiceBusy || !canAttachImages
+                                      running ||
+                                          _voiceBusy ||
+                                          chat.selectedModel == null
                                       ? null
                                       : _attach,
                                 ),
@@ -815,15 +886,21 @@ class ComposerState extends State<Composer> {
                                               label: _webLabel(l),
                                               items: _webItems(l),
                                             ),
-                                            _toggle(
-                                              key: const Key('memory-switch'),
-                                              icon: AppIcons.memory,
-                                              selectedIcon:
-                                                  AppIcons.memorySelected,
-                                              label: l.memoryToggle,
-                                              value: o.memory,
-                                              onChanged: (v) =>
-                                                  setState(() => o.memory = v),
+                                            _menuButton(
+                                              key: const Key('effort-choice'),
+                                              icon: AppIcons.activity,
+                                              label:
+                                                  '${l.effortLabel}: ${_effortLabel(l)}',
+                                              items: _effortItems(l),
+                                            ),
+                                            _menuButton(
+                                              key: const Key('memory-choice'),
+                                              icon: o.memory
+                                                  ? AppIcons.memorySelected
+                                                  : AppIcons.memory,
+                                              label:
+                                                  '${l.memory}: ${_memoryLabel(l)}',
+                                              items: _memoryItems(l),
                                             ),
                                             if (o.memory) _topicInput(l),
                                             _toggle(
@@ -833,9 +910,9 @@ class ComposerState extends State<Composer> {
                                                   AppIcons.noteSelected,
                                               label: l.thinkingToggle,
                                               value: o.thinking,
-                                              onChanged: (v) => setState(
-                                                () => o.thinking = v,
-                                              ),
+                                              onChanged: (v) => setState(() {
+                                                unawaited(chat.setThinking(v));
+                                              }),
                                             ),
                                             if (chat.isNew &&
                                                 !chat.temporary &&
@@ -884,6 +961,20 @@ class ComposerState extends State<Composer> {
                                 ),
                               ],
                             ),
+                            if (widget.chat.settingsSaveFailed)
+                              Padding(
+                                key: const Key('chat-settings-error'),
+                                padding: const EdgeInsets.only(top: Space.s4),
+                                child: Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    l.chatSettingsNotSaved,
+                                    style: TextStyles.caption1.copyWith(
+                                      color: p.dangerForeground,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             if (_pickerError != null)
                               Padding(
                                 key: const Key('attachment-picker-error'),
