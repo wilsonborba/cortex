@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.7.1 - 2026-12-08
+
+### Fixes
+
+- Fix the web release build: the file picker removes its hidden input in a closure, because dart2js refuses tear-offs of browser interop members. Version 2.7.0 did not compile for the web.
+
 ## v2.7.0 - 2026-12-08
 
 ### Features
