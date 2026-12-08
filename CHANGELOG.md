@@ -1,5 +1,30 @@
 # Changelog
 
+## v2.6.1 - 2026-12-08
+
+### Fixes
+
+- Remove direct client-side GitHub fallback URLs for Android APK downloads; rely solely on the `api.asodya.com` backend proxy (`/apps/cortex/v1/downloads/android` and `/downloads/android/apk`).
+- Add `scripts/package_android_app.sh` for verified release-signed Android APK packaging.
+
+## v2.6.0 - 2026-12-08
+
+### Features
+
+- Move Usage from the sidebar/rail to the User account button and Settings tabs (`/v1/settings/usage`), keeping Remote sessions in the primary sidebar/rail.
+- Subscribe to user events (`GET /me/events`) for cross-device `chat_deleted` synchronization and active route closing across Chat and Remote views.
+- Add multi-file batch upload (`POST /files/batch`, max 10 attachments per turn) with saved `input_attachments` hydration and per-turn effort/memory-scope controls backed by `/me/settings` and `PATCH /chats/{id}/settings`.
+- Display the workspace path on Remote CLI sessions and add a collapsible work trace accordion on Remote turns.
+- Sync Cortex API process numbers 1051..1068 across EN, PT, and TH localizations.
+
+### Bug Fixes
+
+- Handle `RemoteCliFailure` when deleting a Remote CLI conversation or session so real gateway/API error details surface cleanly.
+
+## 2.5.5
+
+Fall back to the GitHub Releases Android APK download when the gateway download service is unavailable.
+
 ## 2.5.4
 
 Preserve chronological order for Remote slash commands across transcript refreshes, avoid blanking live streamed answers during running transcript sync, improve cross-client Remote event correlation, and add conversation/session delete controls in Remote.

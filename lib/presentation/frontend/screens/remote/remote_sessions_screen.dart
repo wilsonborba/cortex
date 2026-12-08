@@ -156,13 +156,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            error is ApiError
-                ? processMessage(l, error.number)
-                : l.deleteFailed,
-          ),
-        ),
+        SnackBar(content: Text(_deleteFailureText(l, error))),
       );
     }
   }
@@ -183,13 +177,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            error is ApiError
-                ? processMessage(l, error.number)
-                : l.deleteFailed,
-          ),
-        ),
+        SnackBar(content: Text(_deleteFailureText(l, error))),
       );
     }
   }
@@ -197,6 +185,15 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
   Future<void> _openSession(RemoteCliSession session) async {
     await remote.openSession(session);
     _scrollToLatest();
+  }
+
+  String _deleteFailureText(AppLocalizations l, Object error) {
+    if (error is ApiError) return processMessage(l, error.number);
+    if (error is RemoteCliFailure) {
+      if (error.number != null) return processMessage(l, error.number);
+      if (error.message.trim().isNotEmpty) return error.message.trim();
+    }
+    return l.deleteFailed;
   }
 
   List<RemoteCliCommand> get _matchingCommands {
@@ -517,6 +514,14 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyles.caption1.copyWith(color: p.muted),
                     ),
+                    if (session.workspacePath != null &&
+                        session.workspacePath!.trim().isNotEmpty)
+                      Text(
+                        session.workspacePath!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyles.caption1.copyWith(color: p.muted),
+                      ),
                   ],
                 ),
               ),
@@ -1078,8 +1083,9 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
     try {
       final selected = await (widget.filePicker ?? pickFiles)();
       for (final PickedFile file in selected) {
-        if (!mounted || !remote.isCurrentSession(selectedSession.id, epoch))
+        if (!mounted || !remote.isCurrentSession(selectedSession.id, epoch)) {
           return;
+        }
         await remote.attachFile(
           name: file.name,
           bytes: file.bytes,
@@ -1148,6 +1154,14 @@ class _SessionTile extends StatelessWidget {
                       session.platform,
                       style: TextStyles.caption1.copyWith(color: p.muted),
                     ),
+                    if (session.workspacePath != null &&
+                        session.workspacePath!.trim().isNotEmpty)
+                      Text(
+                        session.workspacePath!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyles.caption1.copyWith(color: p.muted),
+                      ),
                     Text(
                       l.remoteLastSeen(
                         DateFormat.yMMMd(
@@ -1254,8 +1268,9 @@ class _TurnCard extends StatelessWidget {
                                 maxBytes: 25 * 1024 * 1024,
                               );
                               if (!context.mounted ||
-                                  controller.operationEpoch != epoch)
+                                  controller.operationEpoch != epoch) {
                                 return;
+                              }
                               await saveAttachment(
                                 file.name.isEmpty ? 'attachment' : file.name,
                                 data.contentType,
@@ -1263,8 +1278,9 @@ class _TurnCard extends StatelessWidget {
                               );
                             } catch (error) {
                               if (!context.mounted ||
-                                  controller.operationEpoch != epoch)
+                                  controller.operationEpoch != epoch) {
                                 return;
+                              }
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
@@ -1328,20 +1344,33 @@ class _TurnCard extends StatelessWidget {
             ],
           ),
           for (final event in turn.events)
-            if (event.kind == 'progress')
-              if (event.payload['stage'] == 'cli_command_result_v1')
-                SelectableText(
-                  RemoteCliCommandResult.parse(
-                        event.payload['command_result'],
-                      )?.text ??
-                      _progressText(l, event),
-                  style: TextStyles.body2.copyWith(color: p.text),
-                )
-              else
-                _EventLine(
-                  text: _progressText(l, event),
-                  icon: AppIcons.activity,
-                ),
+            if (event.kind == 'progress' &&
+                event.payload['stage'] == 'cli_command_result_v1')
+              SelectableText(
+                RemoteCliCommandResult.parse(
+                      event.payload['command_result'],
+                    )?.text ??
+                    _progressText(l, event),
+                style: TextStyles.body2.copyWith(color: p.text),
+              ),
+          if (turn.events.any(
+            (e) =>
+                e.kind == 'progress' &&
+                e.payload['stage'] != 'cli_command_result_v1',
+          ))
+            _WorkTrace(
+              key: ValueKey('remote-work-${turn.key}'),
+              turnKey: turn.key,
+              running: turn.status == RemoteCliTurnStatus.running ||
+                  turn.status == RemoteCliTurnStatus.awaitingResponse,
+              hasAnswer: turn.answer.isNotEmpty,
+              steps: [
+                for (final event in turn.events)
+                  if (event.kind == 'progress' &&
+                      event.payload['stage'] != 'cli_command_result_v1')
+                    _progressText(l, event),
+              ].where((line) => line.isNotEmpty).toList(),
+            ),
           if (turn.answer.isNotEmpty) ...[
             const SizedBox(height: Space.s8),
             SelectableText(
@@ -1401,6 +1430,66 @@ class _TurnCard extends StatelessWidget {
     final notice = payload['notice_number'];
     if (notice is int) return l.remoteTurnProgressNotice(notice);
     return '';
+  }
+}
+
+class _WorkTrace extends StatefulWidget {
+  const _WorkTrace({
+    super.key,
+    required this.turnKey,
+    required this.running,
+    required this.hasAnswer,
+    required this.steps,
+  });
+
+  final String turnKey;
+  final bool running;
+  final bool hasAnswer;
+  final List<String> steps;
+
+  @override
+  State<_WorkTrace> createState() => _WorkTraceState();
+}
+
+class _WorkTraceState extends State<_WorkTrace> {
+  bool? _manualExpanded;
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.steps.isEmpty) return const SizedBox.shrink();
+    final l = AppLocalizations.of(context);
+    final p = Palette.from(context);
+    final expanded =
+        _manualExpanded ?? (widget.running && !widget.hasAnswer);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextButton.icon(
+          key: Key('remote-work-toggle-${widget.turnKey}'),
+          onPressed: () => setState(() => _manualExpanded = !expanded),
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.s8,
+              vertical: Space.s4,
+            ),
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          icon: Icon(
+            expanded ? AppIcons.collapse : AppIcons.expand,
+            size: 16,
+            color: p.muted,
+          ),
+          label: Text(
+            '${expanded ? l.remoteHideWork : l.remoteShowWork} (${widget.steps.length})',
+            style: TextStyles.caption1.copyWith(color: p.muted),
+          ),
+        ),
+        if (expanded)
+          for (final line in widget.steps)
+            _EventLine(text: line, icon: AppIcons.activity),
+      ],
+    );
   }
 }
 

@@ -1,6 +1,13 @@
 import 'package:cortex/presentation/frontend/theme/tokens.dart';
+import 'dart:async';
+import 'dart:convert';
 import 'package:cortex/core/utils/return_path.dart';
 import 'package:cortex/dal/remote/auth_api_adapter.dart';
+import 'package:cortex/dal/remote/cortex_api.dart';
+import 'package:cortex/presentation/frontend/preferences.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'account_settings_test.dart' show Store;
 import 'package:cortex/domain/services/auth_service.dart';
 import 'package:cortex/domain/services/session_controller.dart';
 import 'package:cortex/domain/services/session_service.dart';
@@ -276,7 +283,7 @@ void main() {
       expect(find.byKey(const Key('account-button')), findsOneWidget);
       expect(
         tester.getTopLeft(find.byKey(const Key('account-button'))).dy,
-        greaterThan(tester.getTopLeft(find.text('Usage')).dy),
+        greaterThan(tester.getTopLeft(find.text('Remote sessions')).dy),
       );
       details.show(const Text('step detail'));
       await tester.pumpAndSettle();
@@ -318,8 +325,99 @@ void main() {
     await tester.tap(find.byKey(const Key('drawer-button')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('account-button')), findsOneWidget);
-    await tester.tap(find.text('Usage'));
+    expect(find.text('Remote sessions'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('account-button')));
     await tester.pumpAndSettle();
-    expect(path(router), '/v1/usage');
+    await tester.tap(find.byKey(const Key('account-usage')));
+    await tester.pumpAndSettle();
+    expect(path(router), '/v1/settings/usage');
+  });
+
+  testWidgets('user event chat_deleted closes active chat route', (
+    tester,
+  ) async {
+    signedIn = true;
+    const chatId = '01a24afc-541f-73a4-9196-833c899b68e3';
+    final events = StreamController<List<int>>();
+    final api = CortexApi(
+      baseUrl: 'https://api.test/apps/cortex/v1',
+      client: MockClient.streaming((req, _) async {
+        final p = req.url.path.replaceFirst('/apps/cortex/v1', '');
+        if (p == '/me/events') {
+          return http.StreamedResponse(
+            events.stream,
+            200,
+            headers: {'content-type': 'text/event-stream'},
+          );
+        }
+        if (p == '/models') {
+          return http.StreamedResponse(
+            Stream.value(utf8.encode('{"message":"","data":{"max_input_tokens":5120}}')),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (p == '/me/settings') {
+          return http.StreamedResponse(
+            Stream.value(utf8.encode('{"message":"","data":{"effort":"low","memory_scope":"local"}}')),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (p == '/chats/$chatId') {
+          return http.StreamedResponse(
+            Stream.value(
+              utf8.encode(
+                '{"message":"","data":{"chat":{"session_id":"$chatId","title":"Test"},"inputs":[],"outputs":[]}}',
+              ),
+            ),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.StreamedResponse(
+          Stream.value(utf8.encode('{"message":"","data":[]}')),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+    final session = SessionController(
+      service: SessionService(cookieReader: () => 'fake-cookie'),
+    );
+    await session.refresh();
+    final router = buildRouter(
+      isNativeApp: false,
+      session: session,
+      auth: FakeAuth(),
+      api: api,
+      remoteGateway: _RemoteGateway(),
+      emailLoader: () async => 'reader@example.test',
+      initialLocation: '/v1/chats/$chatId',
+    );
+    await tester.pumpWidget(
+      PreferencesScope(
+        preferences: Preferences(store: Store()),
+        child: MaterialApp.router(
+          theme: cortexTheme(Brightness.dark),
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(path(router), '/v1/chats/$chatId');
+    expect(events.hasListener, isTrue);
+    events.add(
+      utf8.encode(
+        'id: 1\nevent: chat_deleted\ndata: {"message":"Deleted","data":{"session_id":"$chatId"}}\n\n',
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pumpAndSettle();
+    expect(path(router), '/v1/chats');
+    await events.close();
   });
 }
