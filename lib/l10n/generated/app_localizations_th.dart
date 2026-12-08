@@ -2543,4 +2543,55 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get memoryScopeGlobal => 'ความจำทั้งหมด';
+
+  @override
+  String settingDefaultMark(String choice) {
+    return '$choice (ค่าเริ่มต้น)';
+  }
+
+  @override
+  String get useAccountDefaults => 'ใช้ค่าเริ่มต้นของบัญชี';
+
+  @override
+  String get chatSettingsNotSaved =>
+      'ยังไม่ได้บันทึกการตั้งค่าแชท เปลี่ยนการตั้งค่าอีกครั้งเพื่อลองใหม่';
+
+  @override
+  String get settingsChats => 'แชท';
+
+  @override
+  String get chatDefaultsTitle => 'ค่าเริ่มต้นสำหรับแชทใหม่';
+
+  @override
+  String get chatDefaultsIntro =>
+      'แชทใหม่เริ่มด้วยการตั้งค่าเหล่านี้ ในแชท เมนูตัวเลือกจะเปลี่ยนการตั้งค่าของแชทนั้นเท่านั้น';
+
+  @override
+  String get chatDefaultsEffortHint =>
+      'ต่ำตอบเร็ว สูงจะวางแผน ตรวจสอบ และอ่านแหล่งข้อมูลมากขึ้น';
+
+  @override
+  String get chatDefaultsMemoryHint =>
+      'แชทนี้ค้นหาเฉพาะความจำของแชท ความจำทั้งหมดค้นหาทุกแชท';
+
+  @override
+  String get chatDefaultsWebHint =>
+      'ปิดจะตอบโดยไม่ใช้อินเทอร์เน็ต ปานกลางและลึกจะอ่านหน้าเว็บมากขึ้น';
+
+  @override
+  String get chatDefaultsThinkingHint => 'แสดงขั้นตอนการคิดก่อนคำตอบสุดท้าย';
+
+  @override
+  String get chatDefaultsCliUpdateHint =>
+      'Cortex CLI จะติดตั้งรุ่นใหม่เมื่อเริ่มทำงาน';
+
+  @override
+  String get cliAutoUpdate => 'อัปเดต CLI อัตโนมัติ';
+
+  @override
+  String get chatDefaultsLoadFailed => 'โหลดค่าเริ่มต้นของแชทไม่ได้';
+
+  @override
+  String get chatDefaultsSaveFailed =>
+      'ยังไม่ได้บันทึกการเปลี่ยนแปลง ลองอีกครั้ง';
 }
