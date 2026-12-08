@@ -1154,7 +1154,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get process1029 => 'Não foi possível carregar a memória.';
 
   @override
-  String get process1030 => 'O tipo de arquivo não é compatível.';
+  String get process1030 =>
+      'O tipo de arquivo não é compatível. Use PDF, DOC, DOCX, TXT, MD, CSV, imagem, áudio ou vídeo.';
 
   @override
   String get process1031 => 'O arquivo ultrapassa o limite de tamanho.';
@@ -1407,6 +1408,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get modelNoVision => 'Este perfil não aceita anexos de imagem.';
+
+  @override
+  String get attachmentTimeout =>
+      'O envio demorou demais. Tente enviar o arquivo de novo.';
 
   @override
   String get composerEmptyReason => 'Escreva uma mensagem antes de enviar.';

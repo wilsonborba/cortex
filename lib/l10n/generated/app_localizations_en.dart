@@ -1144,7 +1144,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get process1029 => 'Memory could not be loaded';
 
   @override
-  String get process1030 => 'The file type is not supported';
+  String get process1030 =>
+      'The file type is not supported. Use PDF, DOC, DOCX, TXT, MD, CSV, an image, audio or video.';
 
   @override
   String get process1031 => 'The file is over the size limit';
@@ -1390,6 +1391,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get modelNoVision =>
       'This profile does not support image attachments.';
+
+  @override
+  String get attachmentTimeout => 'The upload took too long. Retry the file.';
 
   @override
   String get composerEmptyReason => 'Write a message before sending.';

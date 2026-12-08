@@ -352,14 +352,20 @@ void main() {
         }
         if (p == '/models') {
           return http.StreamedResponse(
-            Stream.value(utf8.encode('{"message":"","data":{"max_input_tokens":5120}}')),
+            Stream.value(
+              utf8.encode('{"message":"","data":{"max_input_tokens":5120}}'),
+            ),
             200,
             headers: {'content-type': 'application/json'},
           );
         }
         if (p == '/me/settings') {
           return http.StreamedResponse(
-            Stream.value(utf8.encode('{"message":"","data":{"effort":"low","memory_scope":"local"}}')),
+            Stream.value(
+              utf8.encode(
+                '{"message":"","data":{"effort":"low","memory_scope":"local"}}',
+              ),
+            ),
             200,
             headers: {'content-type': 'application/json'},
           );

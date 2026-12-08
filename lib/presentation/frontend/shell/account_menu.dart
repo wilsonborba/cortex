@@ -234,7 +234,8 @@ class _AccountMenuState extends State<AccountMenu> {
           MenuItemButton(
             key: const Key('account-usage'),
             leadingIcon: const Icon(AppIcons.usage),
-            onPressed: widget.onUsage ?? () => context.push('/v1/settings/usage'),
+            onPressed:
+                widget.onUsage ?? () => context.push('/v1/settings/usage'),
             child: Text(l.usage),
           ),
           MenuItemButton(
