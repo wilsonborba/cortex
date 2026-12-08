@@ -801,5 +801,19 @@
   "effortHigh": "สูง",
   "memoryScopeOff": "ปิด",
   "memoryScopeLocal": "แชทนี้",
-  "memoryScopeGlobal": "ความจำทั้งหมด"
+  "memoryScopeGlobal": "ความจำทั้งหมด",
+  "settingDefaultMark": "{choice} (ค่าเริ่มต้น)",
+  "useAccountDefaults": "ใช้ค่าเริ่มต้นของบัญชี",
+  "chatSettingsNotSaved": "ยังไม่ได้บันทึกการตั้งค่าแชท เปลี่ยนการตั้งค่าอีกครั้งเพื่อลองใหม่",
+  "settingsChats": "แชท",
+  "chatDefaultsTitle": "ค่าเริ่มต้นสำหรับแชทใหม่",
+  "chatDefaultsIntro": "แชทใหม่เริ่มด้วยการตั้งค่าเหล่านี้ ในแชท เมนูตัวเลือกจะเปลี่ยนการตั้งค่าของแชทนั้นเท่านั้น",
+  "chatDefaultsEffortHint": "ต่ำตอบเร็ว สูงจะวางแผน ตรวจสอบ และอ่านแหล่งข้อมูลมากขึ้น",
+  "chatDefaultsMemoryHint": "แชทนี้ค้นหาเฉพาะความจำของแชท ความจำทั้งหมดค้นหาทุกแชท",
+  "chatDefaultsWebHint": "ปิดจะตอบโดยไม่ใช้อินเทอร์เน็ต ปานกลางและลึกจะอ่านหน้าเว็บมากขึ้น",
+  "chatDefaultsThinkingHint": "แสดงขั้นตอนการคิดก่อนคำตอบสุดท้าย",
+  "chatDefaultsCliUpdateHint": "Cortex CLI จะติดตั้งรุ่นใหม่เมื่อเริ่มทำงาน",
+  "cliAutoUpdate": "อัปเดต CLI อัตโนมัติ",
+  "chatDefaultsLoadFailed": "โหลดค่าเริ่มต้นของแชทไม่ได้",
+  "chatDefaultsSaveFailed": "ยังไม่ได้บันทึกการเปลี่ยนแปลง ลองอีกครั้ง"
 }

@@ -1169,5 +1169,20 @@
   "effortHigh": "High",
   "memoryScopeOff": "Off",
   "memoryScopeLocal": "This chat",
-  "memoryScopeGlobal": "All memory"
+  "memoryScopeGlobal": "All memory",
+  "settingDefaultMark": "{choice} (default)",
+  "@settingDefaultMark": {"placeholders": {"choice": {"type": "String"}}},
+  "useAccountDefaults": "Use account defaults",
+  "chatSettingsNotSaved": "The chat settings were not saved. Change the setting again to retry.",
+  "settingsChats": "Chats",
+  "chatDefaultsTitle": "Defaults for new chats",
+  "chatDefaultsIntro": "A new chat starts with these settings. In a chat, the Options menu changes the settings of that chat only.",
+  "chatDefaultsEffortHint": "Low answers fast. High plans, checks and reads more sources.",
+  "chatDefaultsMemoryHint": "This chat searches only the memories of the chat. All memory searches every chat.",
+  "chatDefaultsWebHint": "Off answers without the internet. Medium and deep read more pages.",
+  "chatDefaultsThinkingHint": "Shows the thinking steps before the final answer.",
+  "chatDefaultsCliUpdateHint": "Cortex CLI installs a new release when it starts.",
+  "cliAutoUpdate": "CLI automatic updates",
+  "chatDefaultsLoadFailed": "The chat defaults could not be loaded.",
+  "chatDefaultsSaveFailed": "The change was not saved. Try again."
 }

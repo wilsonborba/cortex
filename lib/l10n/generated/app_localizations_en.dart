@@ -2564,4 +2564,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get memoryScopeGlobal => 'All memory';
+
+  @override
+  String settingDefaultMark(String choice) {
+    return '$choice (default)';
+  }
+
+  @override
+  String get useAccountDefaults => 'Use account defaults';
+
+  @override
+  String get chatSettingsNotSaved =>
+      'The chat settings were not saved. Change the setting again to retry.';
+
+  @override
+  String get settingsChats => 'Chats';
+
+  @override
+  String get chatDefaultsTitle => 'Defaults for new chats';
+
+  @override
+  String get chatDefaultsIntro =>
+      'A new chat starts with these settings. In a chat, the Options menu changes the settings of that chat only.';
+
+  @override
+  String get chatDefaultsEffortHint =>
+      'Low answers fast. High plans, checks and reads more sources.';
+
+  @override
+  String get chatDefaultsMemoryHint =>
+      'This chat searches only the memories of the chat. All memory searches every chat.';
+
+  @override
+  String get chatDefaultsWebHint =>
+      'Off answers without the internet. Medium and deep read more pages.';
+
+  @override
+  String get chatDefaultsThinkingHint =>
+      'Shows the thinking steps before the final answer.';
+
+  @override
+  String get chatDefaultsCliUpdateHint =>
+      'Cortex CLI installs a new release when it starts.';
+
+  @override
+  String get cliAutoUpdate => 'CLI automatic updates';
+
+  @override
+  String get chatDefaultsLoadFailed => 'The chat defaults could not be loaded.';
+
+  @override
+  String get chatDefaultsSaveFailed => 'The change was not saved. Try again.';
 }
