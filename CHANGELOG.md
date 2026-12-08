@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.6.1 - 2026-12-08
+
+### Fixes
+
+- Remove direct client-side GitHub fallback URLs for Android APK downloads; rely solely on the `api.asodya.com` backend proxy (`/apps/cortex/v1/downloads/android` and `/downloads/android/apk`).
+- Add `scripts/package_android_app.sh` for verified release-signed Android APK packaging.
+
 ## v2.6.0 - 2026-12-08
 
 ### Features
