@@ -142,7 +142,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get startChat => 'Começar uma conversa';
 
   @override
-  String get seeHow => 'Veja como funciona';
+  String get heroInstallCli => 'Instale o Cortex CLI';
+
+  @override
+  String get heroCopyCommand => 'Copiar comando';
 
   @override
   String get example => 'Exemplo';
@@ -302,7 +305,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get whatFilesText =>
-      'PDF (com OCR para páginas digitalizadas), DOCX com tabelas, áudio de até 10 minutos e imagens.';
+      'PDF (com OCR para páginas digitalizadas), DOC e DOCX com tabelas, CSV, Markdown e texto, áudio e vídeo de até 10 minutos e imagens.';
 
   @override
   String get whatThinking => 'Raciocínio';
