@@ -107,6 +107,7 @@ void main() {
         client: errClient,
       ).fetchAvailability();
       expect(unavail.available, isFalse);
+      expect(unavail.error, isTrue);
       expect(unavail.downloadUri, isNull);
     },
   );
@@ -170,8 +171,9 @@ void main() {
   );
 
   testWidgets(
-    'AndroidInstallSection keeps download disabled when gateway returns 503',
+    'AndroidInstallSection falls back to GitHub Releases APK when gateway returns 503',
     (tester) async {
+      final launched = <Uri>[];
       final errClient = MockClient(
         (_) async => http.Response('unavailable', 503),
       );
@@ -181,14 +183,21 @@ void main() {
             key: const ValueKey('error-fixture'),
             availabilityLoader: () =>
                 HttpAndroidDownloadApi(client: errClient).fetchAvailability(),
+            launchDownload: (uri) async {
+              launched.add(uri);
+              return true;
+            },
           ),
         ),
       );
       await tester.pumpAndSettle();
-      final disabled = tester.widget<AppButton>(
+      final button = tester.widget<AppButton>(
         find.byKey(const Key('android-download')),
       );
-      expect(disabled.onPressed, isNull);
+      expect(button.onPressed, isNotNull);
+      await tester.tap(find.byKey(const Key('android-download')));
+      await tester.pump();
+      expect(launched, [HttpAndroidDownloadApi.githubFallbackApkUri]);
     },
   );
 
