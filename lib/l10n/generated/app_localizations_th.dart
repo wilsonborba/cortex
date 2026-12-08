@@ -1134,7 +1134,8 @@ class AppLocalizationsTh extends AppLocalizations {
   String get process1029 => 'โหลดความจำไม่ได้';
 
   @override
-  String get process1030 => 'ไม่รองรับประเภทไฟล์นี้';
+  String get process1030 =>
+      'ไม่รองรับประเภทไฟล์นี้ ใช้ PDF, DOC, DOCX, TXT, MD, CSV, รูปภาพ, เสียง หรือวิดีโอ';
 
   @override
   String get process1031 => 'ไฟล์มีขนาดเกินขีดจำกัด';
@@ -1381,6 +1382,10 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get modelNoVision => 'โปรไฟล์นี้ไม่รองรับไฟล์แนบรูปภาพ';
+
+  @override
+  String get attachmentTimeout =>
+      'การอัปโหลดใช้เวลานานเกินไป ลองส่งไฟล์อีกครั้ง';
 
   @override
   String get composerEmptyReason => 'เขียนข้อความก่อนส่ง';

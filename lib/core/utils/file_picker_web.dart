@@ -8,6 +8,10 @@ Future<List<PickedFile>> pickFiles() async {
   final input = web.HTMLInputElement()
     ..type = 'file'
     ..multiple = true;
+  // A detached input can be collected before its change event on some
+  // browsers, so it stays hidden in the page while the picker is open.
+  input.style.display = 'none';
+  web.document.body?.append(input);
   final picked = Completer<List<PickedFile>>();
   input.oncancel = (web.Event _) {
     if (!picked.isCompleted) picked.complete(const []);
@@ -40,7 +44,7 @@ Future<List<PickedFile>> pickFiles() async {
     Future.wait(futures).then(picked.complete, onError: picked.completeError);
   }.toJS;
   input.click();
-  return picked.future;
+  return picked.future.whenComplete(input.remove);
 }
 
 Future<void> saveAttachment(String name, String mime, List<int> bytes) async {

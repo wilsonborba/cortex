@@ -155,9 +155,9 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
       await remote.deleteConversation(chatId);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_deleteFailureText(l, error))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_deleteFailureText(l, error))));
     }
   }
 
@@ -176,9 +176,9 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
       await remote.deleteSession(sessionId);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_deleteFailureText(l, error))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_deleteFailureText(l, error))));
     }
   }
 
@@ -530,7 +530,8 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                 key: const Key('remote-delete-conversation'),
                 tooltip: l.delete,
                 onPressed: () {
-                  final chatId = remote.transcript?.chatId ?? session.chatSessionId;
+                  final chatId =
+                      remote.transcript?.chatId ?? session.chatSessionId;
                   if (chatId != null) {
                     _deleteConversation(chatId);
                   } else {
@@ -1361,7 +1362,8 @@ class _TurnCard extends StatelessWidget {
             _WorkTrace(
               key: ValueKey('remote-work-${turn.key}'),
               turnKey: turn.key,
-              running: turn.status == RemoteCliTurnStatus.running ||
+              running:
+                  turn.status == RemoteCliTurnStatus.running ||
                   turn.status == RemoteCliTurnStatus.awaitingResponse,
               hasAnswer: turn.answer.isNotEmpty,
               steps: [
@@ -1459,8 +1461,7 @@ class _WorkTraceState extends State<_WorkTrace> {
     if (widget.steps.isEmpty) return const SizedBox.shrink();
     final l = AppLocalizations.of(context);
     final p = Palette.from(context);
-    final expanded =
-        _manualExpanded ?? (widget.running && !widget.hasAnswer);
+    final expanded = _manualExpanded ?? (widget.running && !widget.hasAnswer);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

@@ -142,7 +142,8 @@ class ComposerState extends State<Composer> {
     final room = ChatController.maxAttachments - chat.files.length;
     if (picked.length > room) {
       setState(
-        () => _pickerError = AppLocalizations.of(context).composerMaxFilesNotice,
+        () =>
+            _pickerError = AppLocalizations.of(context).composerMaxFilesNotice,
       );
     }
     final batch = <AttachedFile>[
@@ -461,6 +462,8 @@ class ComposerState extends State<Composer> {
         (file.fileId != null && file.fileId!.trim().isNotEmpty)) {
       return null;
     }
+    if (file.needsVision) return l.modelNoVision;
+    if (file.timedOut) return l.attachmentTimeout;
     if (file.errorNumber != null) return processMessage(l, file.errorNumber);
     if (file.errorMessage != null) return l.networkOffline;
     return l.process1040;
@@ -591,7 +594,6 @@ class ComposerState extends State<Composer> {
     final over = chat.overLimit(text.text);
     final near =
         !modelUnavailable && tokens > max * Controls.budgetWarningFraction;
-    final canAttachImages = chat.selectedModel?.supportsVision == true;
     final uploading = chat.files.any((file) => file.uploading);
     final failedFiles = chat.files
         .where(
@@ -750,9 +752,7 @@ class ComposerState extends State<Composer> {
                                   key: const Key('attach'),
                                   tooltip: chat.selectedModel == null
                                       ? l.modelUnavailableMessage
-                                      : canAttachImages
-                                      ? l.attach
-                                      : l.modelNoVision,
+                                      : l.attach,
                                   style: IconButton.styleFrom(
                                     fixedSize: const Size.square(Space.s32),
                                     minimumSize: const Size.square(Space.s32),
@@ -765,7 +765,9 @@ class ComposerState extends State<Composer> {
                                     size: IconSizes.action,
                                   ),
                                   onPressed:
-                                      running || _voiceBusy || !canAttachImages
+                                      running ||
+                                          _voiceBusy ||
+                                          chat.selectedModel == null
                                       ? null
                                       : _attach,
                                 ),
