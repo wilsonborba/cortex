@@ -2596,4 +2596,57 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get memoryScopeGlobal => 'Toda a memória';
+
+  @override
+  String settingDefaultMark(String choice) {
+    return '$choice (padrão)';
+  }
+
+  @override
+  String get useAccountDefaults => 'Usar os padrões da conta';
+
+  @override
+  String get chatSettingsNotSaved =>
+      'As configurações da conversa não foram salvas. Altere a opção de novo para tentar outra vez.';
+
+  @override
+  String get settingsChats => 'Conversas';
+
+  @override
+  String get chatDefaultsTitle => 'Padrões para novas conversas';
+
+  @override
+  String get chatDefaultsIntro =>
+      'Uma nova conversa começa com estas configurações. Em uma conversa, o menu Opções altera só as configurações daquela conversa.';
+
+  @override
+  String get chatDefaultsEffortHint =>
+      'Baixo responde rápido. Alto planeja, confere e lê mais fontes.';
+
+  @override
+  String get chatDefaultsMemoryHint =>
+      'Esta conversa busca só as memórias da conversa. Toda a memória busca em todas as conversas.';
+
+  @override
+  String get chatDefaultsWebHint =>
+      'Desligado responde sem internet. Médio e profundo leem mais páginas.';
+
+  @override
+  String get chatDefaultsThinkingHint =>
+      'Mostra as etapas de raciocínio antes da resposta final.';
+
+  @override
+  String get chatDefaultsCliUpdateHint =>
+      'O Cortex CLI instala uma nova versão ao iniciar.';
+
+  @override
+  String get cliAutoUpdate => 'Atualização automática do CLI';
+
+  @override
+  String get chatDefaultsLoadFailed =>
+      'Não foi possível carregar os padrões das conversas.';
+
+  @override
+  String get chatDefaultsSaveFailed =>
+      'A alteração não foi salva. Tente de novo.';
 }

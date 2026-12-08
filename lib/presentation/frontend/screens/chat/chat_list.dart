@@ -54,8 +54,13 @@ class _ChatListState extends State<ChatList> {
   @override
   void didUpdateWidget(ChatList old) {
     super.didUpdateWidget(old);
-    // A new path can mean a new, renamed or deleted chat.
-    if (old.location != widget.location) list.refresh();
+    // A new path can mean a new, renamed or deleted chat. The refresh
+    // notifies other screens, so it runs after this build, not inside it.
+    if (old.location != widget.location) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) list.refresh();
+      });
+    }
   }
 
   @override
