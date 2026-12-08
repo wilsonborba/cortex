@@ -193,6 +193,57 @@ void main() {
     },
   );
 
+  testWidgets('hero install actions download the release when available', (
+    tester,
+  ) async {
+    final launched = <Uri>[];
+    final target = Uri.parse(
+      'https://api.asodya.com/apps/cortex/v1/downloads/android/apk',
+    );
+    await tester.pumpWidget(
+      _wrapSection(
+        HeroInstallActions(
+          availabilityLoader: () async => AndroidDownloadAvailability(
+            available: true,
+            version: '2.6.1',
+            downloadUri: target,
+          ),
+          launchDownload: (uri) async {
+            launched.add(uri);
+            return true;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('v2.6.1'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('hero-android-download')));
+    await tester.pump();
+    expect(launched, [target]);
+  });
+
+  testWidgets('hero install actions say when the release is unavailable', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrapSection(
+        HeroInstallActions(
+          availabilityLoader: () async =>
+              const AndroidDownloadAvailability.unavailable(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final button = tester.widget<AppButton>(
+      find.byKey(const Key('hero-android-download')),
+    );
+    expect(button.onPressed, isNull);
+    expect(
+      find.text('The signed Android app is not available for download yet.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets(
     'AndroidInstallSection enables download button and launches gateway APK URL when available',
     (tester) async {
