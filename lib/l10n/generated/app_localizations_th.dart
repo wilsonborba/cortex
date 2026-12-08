@@ -140,7 +140,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get startChat => 'เริ่มแชท';
 
   @override
-  String get seeHow => 'ดูวิธีการทำงาน';
+  String get heroInstallCli => 'ติดตั้ง Cortex CLI';
+
+  @override
+  String get heroCopyCommand => 'คัดลอกคำสั่ง';
 
   @override
   String get example => 'ตัวอย่าง';
@@ -298,7 +301,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get whatFilesText =>
-      'PDF (มี OCR สำหรับหน้าที่สแกน) DOCX พร้อมตาราง เสียงยาวถึง 10 นาที และรูปภาพ';
+      'PDF (มี OCR สำหรับหน้าที่สแกน) DOC และ DOCX พร้อมตาราง CSV, Markdown และข้อความ เสียงและวิดีโอยาวถึง 10 นาที และรูปภาพ';
 
   @override
   String get whatThinking => 'การคิด';

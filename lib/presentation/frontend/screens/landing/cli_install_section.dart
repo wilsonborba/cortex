@@ -52,7 +52,7 @@ class CliInstallSection extends StatelessWidget {
             child: Text(cliWebInstallerUrl, softWrap: true),
           ),
           const SizedBox(height: Space.s12),
-          _CommandBox(
+          CommandBox(
             command: cliReleaseInstallCommand,
             copyLabel: l.cliCopy,
             containerKey: 'cli-install-command',
@@ -113,7 +113,11 @@ class AndroidInstallSection extends StatefulWidget {
   State<AndroidInstallSection> createState() => _AndroidInstallSectionState();
 }
 
-class _AndroidInstallSectionState extends State<AndroidInstallSection> {
+/// Loads the Android release once per widget and starts its download.
+mixin _AndroidAvailability<T extends StatefulWidget> on State<T> {
+  Future<AndroidDownloadAvailability> Function()? get availabilityLoader;
+  Future<bool> Function(Uri uri)? get launchDownload;
+
   AndroidDownloadAvailability _availability =
       const AndroidDownloadAvailability.unavailable();
 
@@ -123,18 +127,17 @@ class _AndroidInstallSectionState extends State<AndroidInstallSection> {
     _loadAvailability();
   }
 
-  @override
-  void didUpdateWidget(covariant AndroidInstallSection oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.availabilityLoader != oldWidget.availabilityLoader) {
-      _availability = const AndroidDownloadAvailability.unavailable();
-      _loadAvailability();
-    }
+  void _reloadIfChanged(
+    Future<AndroidDownloadAvailability> Function()? oldLoader,
+  ) {
+    if (availabilityLoader == oldLoader) return;
+    _availability = const AndroidDownloadAvailability.unavailable();
+    _loadAvailability();
   }
 
   Future<void> _loadAvailability() async {
     final loader =
-        widget.availabilityLoader ??
+        availabilityLoader ??
         () => const HttpAndroidDownloadApi().fetchAvailability();
     final result = await loader();
     if (!mounted) return;
@@ -143,9 +146,24 @@ class _AndroidInstallSectionState extends State<AndroidInstallSection> {
 
   Future<void> _startDownload(Uri uri) async {
     final launcher =
-        widget.launchDownload ??
+        launchDownload ??
         (target) => launchUrl(target, mode: LaunchMode.externalApplication);
     await launcher(uri);
+  }
+}
+
+class _AndroidInstallSectionState extends State<AndroidInstallSection>
+    with _AndroidAvailability {
+  @override
+  Future<AndroidDownloadAvailability> Function()? get availabilityLoader =>
+      widget.availabilityLoader;
+  @override
+  Future<bool> Function(Uri uri)? get launchDownload => widget.launchDownload;
+
+  @override
+  void didUpdateWidget(covariant AndroidInstallSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _reloadIfChanged(oldWidget.availabilityLoader);
   }
 
   @override
@@ -229,8 +247,90 @@ class _AndroidInstallSectionState extends State<AndroidInstallSection> {
   }
 }
 
-class _CommandBox extends StatelessWidget {
-  const _CommandBox({
+/// The landing hero actions (cortex 1.2): the copyable CLI install command
+/// and the Android download, above the fold.
+class HeroInstallActions extends StatefulWidget {
+  const HeroInstallActions({
+    super.key,
+    this.availabilityLoader,
+    this.launchDownload,
+  });
+
+  final Future<AndroidDownloadAvailability> Function()? availabilityLoader;
+  final Future<bool> Function(Uri uri)? launchDownload;
+
+  @override
+  State<HeroInstallActions> createState() => _HeroInstallActionsState();
+}
+
+class _HeroInstallActionsState extends State<HeroInstallActions>
+    with _AndroidAvailability {
+  @override
+  Future<AndroidDownloadAvailability> Function()? get availabilityLoader =>
+      widget.availabilityLoader;
+  @override
+  Future<bool> Function(Uri uri)? get launchDownload => widget.launchDownload;
+
+  @override
+  void didUpdateWidget(covariant HeroInstallActions oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _reloadIfChanged(oldWidget.availabilityLoader);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final p = Palette.from(context);
+    final downloadUri = _availability.available
+        ? _availability.downloadUri
+        : null;
+    final version = _availability.version;
+    return Column(
+      key: const Key('hero-install'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l.heroInstallCli, style: TextStyles.subtitle1),
+        const SizedBox(height: Space.s8),
+        CommandBox(
+          command: cliReleaseInstallCommand,
+          copyLabel: l.heroCopyCommand,
+          containerKey: 'hero-install-command',
+          commandKey: 'hero-install-command-text',
+          copyKey: 'hero-copy-command',
+        ),
+        const SizedBox(height: Space.s12),
+        Wrap(
+          spacing: Space.s12,
+          runSpacing: Space.s8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            AppButton(
+              key: const Key('hero-android-download'),
+              label: l.androidDownload,
+              icon: AppIcons.file,
+              onPressed: downloadUri == null
+                  ? null
+                  : () => _startDownload(downloadUri),
+            ),
+            Text(
+              downloadUri == null
+                  ? l.androidReleaseStatus
+                  : version == null || version.isEmpty
+                  ? ''
+                  : 'v$version',
+              key: const Key('hero-android-status'),
+              style: TextStyles.caption1.copyWith(color: p.muted),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class CommandBox extends StatelessWidget {
+  const CommandBox({
+    super.key,
     required this.command,
     required this.copyLabel,
     this.containerKey = 'cli-install-command',
