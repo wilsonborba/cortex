@@ -75,6 +75,7 @@ class RemoteCliTurn {
     final live = _answer.toString();
     return streamed.length >= live.length ? streamed : live;
   }
+
   bool get active =>
       status == RemoteCliTurnStatus.queued ||
       status == RemoteCliTurnStatus.awaitingResponse ||
@@ -1001,19 +1002,18 @@ class RemoteCliController extends ChangeNotifier {
       final commandId = event.payload['command_id'];
       if (commandId is! num) return null;
       final id = commandId.toInt();
-      final existing = turns
-          .where((turn) => turn.commandId == id)
-          .firstOrNull;
+      final existing = turns.where((turn) => turn.commandId == id).firstOrNull;
       if (existing != null) return existing;
       if (id <= 0) return null;
-      final turn = RemoteCliTurn(
-        key: 'cmd-$id',
-        commandId: id,
-        prompt: '',
-        status: RemoteCliTurnStatus.running,
-      )
-        ..serverCreatedAt = event.createdAt
-        ..firstEventId = event.id;
+      final turn =
+          RemoteCliTurn(
+              key: 'cmd-$id',
+              commandId: id,
+              prompt: '',
+              status: RemoteCliTurnStatus.running,
+            )
+            ..serverCreatedAt = event.createdAt
+            ..firstEventId = event.id;
       turns.add(turn);
       _pruneTurns();
       return turn;
