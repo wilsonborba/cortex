@@ -4610,6 +4610,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All memory'**
   String get memoryScopeGlobal;
+
+  /// No description provided for @settingDefaultMark.
+  ///
+  /// In en, this message translates to:
+  /// **'{choice} (default)'**
+  String settingDefaultMark(String choice);
+
+  /// No description provided for @useAccountDefaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Use account defaults'**
+  String get useAccountDefaults;
+
+  /// No description provided for @chatSettingsNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The chat settings were not saved. Change the setting again to retry.'**
+  String get chatSettingsNotSaved;
+
+  /// No description provided for @settingsChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get settingsChats;
+
+  /// No description provided for @chatDefaultsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Defaults for new chats'**
+  String get chatDefaultsTitle;
+
+  /// No description provided for @chatDefaultsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A new chat starts with these settings. In a chat, the Options menu changes the settings of that chat only.'**
+  String get chatDefaultsIntro;
+
+  /// No description provided for @chatDefaultsEffortHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Low answers fast. High plans, checks and reads more sources.'**
+  String get chatDefaultsEffortHint;
+
+  /// No description provided for @chatDefaultsMemoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat searches only the memories of the chat. All memory searches every chat.'**
+  String get chatDefaultsMemoryHint;
+
+  /// No description provided for @chatDefaultsWebHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Off answers without the internet. Medium and deep read more pages.'**
+  String get chatDefaultsWebHint;
+
+  /// No description provided for @chatDefaultsThinkingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the thinking steps before the final answer.'**
+  String get chatDefaultsThinkingHint;
+
+  /// No description provided for @chatDefaultsCliUpdateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Cortex CLI installs a new release when it starts.'**
+  String get chatDefaultsCliUpdateHint;
+
+  /// No description provided for @cliAutoUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'CLI automatic updates'**
+  String get cliAutoUpdate;
+
+  /// No description provided for @chatDefaultsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The chat defaults could not be loaded.'**
+  String get chatDefaultsLoadFailed;
+
+  /// No description provided for @chatDefaultsSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The change was not saved. Try again.'**
+  String get chatDefaultsSaveFailed;
 }
 
 class _AppLocalizationsDelegate
