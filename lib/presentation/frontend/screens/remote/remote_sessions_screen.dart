@@ -201,9 +201,15 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
     if (!value.startsWith('/') || value.contains(RegExp(r'\s'))) {
       return const [];
     }
+    // The CLI advertises /resume so that the phone knows it can resume a
+    // chat by ID from the chat list. A bare /resume opens a terminal picker,
+    // so the phone does not suggest it.
     return remote.commands
         .where(
-          (command) => command.remoteSafe && command.name.startsWith(value),
+          (command) =>
+              command.remoteSafe &&
+              command.name != '/resume' &&
+              command.name.startsWith(value),
         )
         .toList();
   }
