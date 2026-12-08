@@ -162,7 +162,13 @@ void main() {
             findsOneWidget,
           );
           expect(find.text(l.androidInstallTitle), findsOneWidget);
-          expect(find.text(l.androidReleaseStatus), findsOneWidget);
+          expect(
+            find.descendant(
+              of: find.byKey(const Key('android-install-section')),
+              matching: find.text(l.androidReleaseStatus),
+            ),
+            findsOneWidget,
+          );
           final androidDownload = tester.widget<AppButton>(
             find.byKey(const Key('android-download')),
           );
@@ -273,6 +279,50 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+  }
+
+  for (final (name, size) in [
+    ('expanded', const Size(1300, 900)),
+    ('compact', const Size(390, 844)),
+  ]) {
+    testWidgets('$name hero shows the install command and Android download '
+        'on the first screen', (tester) async {
+      String? clipboardText;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            clipboardText =
+                (call.arguments as Map<Object?, Object?>)['text'] as String?;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await pump(tester, '/v1/home', size: size);
+      expect(find.byKey(const Key('see-how')), findsNothing);
+      final copy = find.byKey(const Key('hero-copy-command'));
+      final download = find.byKey(const Key('hero-android-download'));
+      expect(
+        tester
+            .widget<SelectableText>(
+              find.byKey(const Key('hero-install-command-text')),
+            )
+            .data,
+        cliReleaseInstallCommand,
+      );
+      // Both actions are inside the first viewport, with no scrolling.
+      expect(tester.getRect(copy).bottom, lessThanOrEqualTo(size.height));
+      expect(tester.getRect(download).bottom, lessThanOrEqualTo(size.height));
+      await tester.tap(copy);
+      expect(clipboardText, cliReleaseInstallCommand);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets('CLI install command copy button writes the full command', (
