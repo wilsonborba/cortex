@@ -166,6 +166,7 @@ class Gateway extends History implements RemoteCliGateway {
   Future<void> deleteSession(String sessionId) async {
     deletedSessions.add(sessionId);
   }
+
   @override
   Future<void> close() async {
     await control.close();
@@ -965,10 +966,11 @@ void main() {
       );
       await flush();
 
-      expect(
-        controller.turns.map((t) => t.prompt).toList(),
-        ['Repeated question', '/web', 'both files are related?'],
-      );
+      expect(controller.turns.map((t) => t.prompt).toList(), [
+        'Repeated question',
+        '/web',
+        'both files are related?',
+      ]);
       expect(controller.turns.last.transcriptOutput?.running, isTrue);
       expect(controller.turns.last.answer, 'Live streamed chunk');
 

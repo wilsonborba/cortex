@@ -136,6 +136,7 @@ GoRouter buildRouter({
       cancelOnError: true,
     );
   }
+
   session.addListener(syncUserEvents);
   Future<void> signOut() async {
     await auth.signOut();
