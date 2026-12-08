@@ -221,6 +221,7 @@ Future<(ChatController, Api)> pump(
   Size viewport = const Size(1200, 900),
   Locale locale = const Locale('en'),
   double textScale = 1,
+  bool loadDefaults = false,
 }) async {
   tester.view.physicalSize = viewport;
   tester.view.devicePixelRatio = 1;
@@ -233,6 +234,7 @@ Future<(ChatController, Api)> pump(
   final chat = ChatController(
     api: cortex,
     sessionId: session,
+    loadDefaults: loadDefaults,
     reconnectDelay: const Duration(milliseconds: 10),
   );
   await tester.pumpWidget(
@@ -1054,6 +1056,130 @@ void main() {
     },
   );
 
+  group('chat settings (cortex 1.4)', () {
+    List<Object?> settingsPatches(Api api) => [
+      for (final r in api.requests)
+        if (r.$1 == 'PATCH' && r.$2 == '/chats/$sid/settings') jsonDecode(r.$3),
+    ];
+
+    test('a saved chat uses its overrides over the account defaults', () async {
+      final api = Api();
+      api.page = {
+        ...api.page,
+        'chat': {
+          'session_id': sid,
+          'title': 'Saved chat',
+          'effort_override': 'high',
+          'needs_web_override': true,
+          'web_mode_override': 'deep',
+        },
+      };
+      final chat = ChatController(
+        api: CortexApi(
+          baseUrl: 'https://api.test/apps/cortex/v1',
+          client: api.client,
+        ),
+        sessionId: sid,
+        loadDefaults: true,
+      );
+      addTearDown(chat.dispose);
+      await chat.open();
+      expect(chat.options.effort, 'high');
+      expect(chat.options.web, WebChoice.deep);
+      expect(chat.options.memoryScope, 'local');
+      expect(chat.hasOverrides, isTrue);
+
+      // The account default value is stored as "inherit".
+      await chat.setEffort('low');
+      await chat.setMemoryScope('global');
+      await chat.useAccountDefaults();
+      expect(settingsPatches(api), [
+        {'effort_override': null},
+        {'memory_scope_override': 'global'},
+        {
+          'effort_override': null,
+          'memory_scope_override': null,
+          'thinking_override': null,
+          'needs_web_override': null,
+          'web_mode_override': null,
+        },
+      ]);
+      expect(chat.hasOverrides, isFalse);
+      expect(chat.options.web, WebChoice.off);
+      expect(chat.options.memoryScope, 'local');
+      expect(chat.options.effort, 'low');
+    });
+
+    testWidgets('a new chat saves its changed settings once it has an id', (
+      tester,
+    ) async {
+      final (chat, api) = await pump(tester);
+      await chat.setEffort('high');
+      await chat.setWeb(WebChoice.medium);
+      expect(settingsPatches(api), isEmpty);
+      await send(tester, 'hello');
+      final input = jsonDecode(
+        api.requests.firstWhere((r) => r.$1 == 'POST' && r.$2 == '/chats').$3,
+      );
+      expect(input['effort'], 'high');
+      expect(input['web_mode'], 'medium');
+      expect(settingsPatches(api), [
+        {
+          'effort_override': 'high',
+          'needs_web_override': true,
+          'web_mode_override': 'medium',
+        },
+      ]);
+      await stopReconnecting(tester, chat);
+    });
+
+    testWidgets('the options menu marks defaults and can reset the chat', (
+      tester,
+    ) async {
+      // The fake account defaults: effort low, memory local, web off.
+      final (chat, _) = await pump(
+        tester,
+        viewport: const Size(390, 844),
+        loadDefaults: true,
+      );
+      await tester.tap(find.byKey(const Key('composer-options')));
+      await tester.pumpAndSettle();
+      expect(find.text('Effort: Low (default)'), findsOneWidget);
+      expect(find.text('Memory: This chat (default)'), findsOneWidget);
+      expect(find.text('Web: Off (default)'), findsOneWidget);
+      expect(find.byKey(const Key('use-account-defaults')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('effort-high')));
+      await tester.pumpAndSettle();
+      expect(chat.overrides['effort'], 'high');
+      await tester.tap(find.byKey(const Key('use-account-defaults')));
+      await tester.pumpAndSettle();
+      expect(chat.hasOverrides, isFalse);
+      expect(chat.options.effort, 'low');
+      await stopReconnecting(tester, chat);
+    });
+  });
+
+  testWidgets('wide composer sets effort and memory scope for the chat', (
+    tester,
+  ) async {
+    final (chat, _) = await pump(tester);
+    await tester.tap(find.byKey(const Key('effort-choice')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('effort-high')));
+    await tester.pumpAndSettle();
+    expect(chat.options.effort, 'high');
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('memory-choice')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('memory-scope-global')));
+    await tester.pumpAndSettle();
+    expect(chat.options.memoryScope, 'global');
+    expect(chat.overrides, {'effort': 'high', 'memory_scope': 'global'});
+    expect(find.text('Memory: All memory'), findsWidgets);
+    await stopReconnecting(tester, chat);
+  });
+
   testWidgets('each attached file uploads alone and shows its own error', (
     tester,
   ) async {
@@ -1726,8 +1852,9 @@ void main() {
           'session_id': sid,
           'title': 'Multi-file chat',
           'is_pinned': false,
-          'effort': 'high',
-          'memory_scope': 'local',
+          // The chat page returns the overrides of this chat (cortex_api).
+          'effort_override': 'high',
+          'memory_scope_override': 'local',
         },
         'inputs': [
           {

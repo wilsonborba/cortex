@@ -99,6 +99,23 @@ class ChatController extends ChangeNotifier {
   bool hasOlder = false;
   bool loadingOlder = false;
   ApiError? loadError;
+
+  /// Account defaults from `/me/settings` (cortex 1.4).
+  Map<String, Object?> defaults = const {};
+
+  /// This chat's overrides; a missing or null value inherits the default.
+  final overrides = <String, Object?>{};
+
+  /// The last override save failed; the composer shows a notice.
+  bool settingsSaveFailed = false;
+  bool _overridesSaved = false;
+  static const settingKeys = [
+    'effort',
+    'memory_scope',
+    'thinking',
+    'needs_web',
+    'web_mode',
+  ];
   StreamSubscription<ChatEvent>? _sub;
   bool _disposed = false;
   int _chatMutationRevision = 0;
@@ -145,14 +162,12 @@ class ChatController extends ChangeNotifier {
       try {
         personas = await api.botPersonas();
       } catch (_) {}
-      if (loadDefaults) {
-        try {
-          final defaults = await api.meSettings().timeout(
-            const Duration(seconds: 5),
-          );
-          _applySettingsMap(defaults);
-        } catch (_) {}
-      }
+    }
+    if (loadDefaults && !temporary) {
+      try {
+        defaults = await api.meSettings().timeout(const Duration(seconds: 5));
+        _applyEffective();
+      } catch (_) {}
     }
     if (sessionId != null) await _loadPage();
     loading = false;
@@ -186,7 +201,15 @@ class ChatController extends ChangeNotifier {
         _modelSelectionRestored = true;
       }
       if (before == null && chat != null) {
-        _applySettingsMap(chat!);
+        overrides
+          ..clear()
+          ..addAll({
+            for (final key in settingKeys)
+              if (chat!['${key}_override'] != null)
+                key: chat!['${key}_override'],
+          });
+        _overridesSaved = true;
+        _applyEffective();
       }
       final rawAttachments =
           (page['input_attachments'] as Map?)?.cast<String, dynamic>() ??
@@ -256,6 +279,73 @@ class ChatController extends ChangeNotifier {
       }
     }
     return out;
+  }
+
+  /// The value in use: this chat's override, else the account default.
+  Object? setting(String key) => overrides[key] ?? defaults[key];
+
+  /// The composer shows the effective settings of this chat.
+  void _applyEffective() =>
+      _applySettingsMap({for (final key in settingKeys) key: setting(key)});
+
+  bool get hasOverrides => overrides.values.any((value) => value != null);
+
+  Future<void> setEffort(String effort) => _setSettings({'effort': effort});
+  Future<void> setMemoryScope(String scope) =>
+      _setSettings({'memory_scope': scope});
+  Future<void> setThinking(bool thinking) =>
+      _setSettings({'thinking': thinking});
+  Future<void> setWeb(WebChoice web) => _setSettings(
+    web == WebChoice.off
+        ? {'needs_web': false}
+        : {'needs_web': true, 'web_mode': web.name},
+  );
+
+  /// Clears every override of this chat, so it follows the account defaults.
+  Future<void> useAccountDefaults() =>
+      _setSettings({for (final key in settingKeys) key: null});
+
+  /// A value equal to the account default is stored as "inherit" (null), so a
+  /// later change of the default still reaches this chat.
+  Future<void> _setSettings(Map<String, Object?> change) async {
+    final stored = {
+      for (final MapEntry(:key, :value) in change.entries)
+        key: value != null && value == defaults[key] ? null : value,
+    };
+    overrides.addAll(stored);
+    _applyEffective();
+    settingsSaveFailed = false;
+    _notify();
+    if (temporary || sessionId == null) return;
+    await _saveOverrides(stored);
+  }
+
+  Future<void> _saveOverrides(Map<String, Object?> change) async {
+    final session = sessionId;
+    if (session == null || change.isEmpty) return;
+    try {
+      await api.patchChatSettings(session, {
+        for (final MapEntry(:key, :value) in change.entries)
+          '${key}_override': value,
+      });
+      _overridesSaved = true;
+    } catch (_) {
+      settingsSaveFailed = true;
+      _notify();
+    }
+  }
+
+  /// A new chat keeps its changed settings once the server gives its id.
+  void _sessionKnown() {
+    if (_overridesSaved || temporary || sessionId == null) return;
+    _overridesSaved = true;
+    if (!hasOverrides) return;
+    unawaited(
+      _saveOverrides({
+        for (final key in settingKeys)
+          if (overrides[key] != null) key: overrides[key],
+      }),
+    );
   }
 
   void _applySettingsMap(Map<String, dynamic> map) {
@@ -435,6 +525,7 @@ class ChatController extends ChangeNotifier {
         if (e.name == 'done') {
           sessionId ??= e.data['session_id'] as String?;
           output.outputId ??= e.data['output_id'] as String?;
+          _sessionKnown();
         }
         ended = output.apply(e) || ended;
         if (e.name == 'stage' &&
@@ -475,6 +566,7 @@ class ChatController extends ChangeNotifier {
         );
         sessionId = running.firstOrNull?['session_id'] as String?;
         chat = running.firstOrNull;
+        _sessionKnown();
       }
       if (sessionId == null) return;
       final page = await api.page(sessionId!, limit: 1);
