@@ -44,7 +44,7 @@ Future<List<PickedFile>> pickFiles() async {
     Future.wait(futures).then(picked.complete, onError: picked.completeError);
   }.toJS;
   input.click();
-  return picked.future.whenComplete(input.remove);
+  return picked.future.whenComplete(() => input.remove());
 }
 
 Future<void> saveAttachment(String name, String mime, List<int> bytes) async {
