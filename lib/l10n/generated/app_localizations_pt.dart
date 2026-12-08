@@ -12,6 +12,45 @@ class AppLocalizationsPt extends AppLocalizations {
   String get logIn => 'Entrar';
 
   @override
+  String get legalTerms => 'Termos de Serviço';
+
+  @override
+  String get legalPrivacy => 'Política de Privacidade';
+
+  @override
+  String get legalAcceptancePrompt => 'Leia e aceite os documentos atuais.';
+
+  @override
+  String get legalRead => 'Ler na íntegra';
+
+  @override
+  String get legalAccept => 'Aceitar';
+
+  @override
+  String legalReadDocument(String document) {
+    return 'Ler $document na íntegra';
+  }
+
+  @override
+  String legalAcceptDocument(String document) {
+    return 'Aceitar $document';
+  }
+
+  @override
+  String get legalStatusChecking => 'Verificando a aceitação dos documentos';
+
+  @override
+  String get legalStatusUnavailable =>
+      'Não foi possível verificar a aceitação dos documentos.';
+
+  @override
+  String get legalAcceptFailed =>
+      'Não foi possível salvar a aceitação. Tente novamente.';
+
+  @override
+  String get legalRetry => 'Tentar novamente';
+
+  @override
   String get logOut => 'Sair';
 
   @override
@@ -169,6 +208,80 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get whatTitle => 'O que ele faz';
+
+  @override
+  String get cliTitle => 'Cortex CLI';
+
+  @override
+  String get cliIntro =>
+      'Use o Cortex no Linux ou macOS. Os alvos compatíveis são x86_64 e ARM64.';
+
+  @override
+  String get cliSourceTitle => 'Compile a partir do código-fonte';
+
+  @override
+  String get cliSourceDetail =>
+      'Requer Rust 1.91.1 ou mais recente com Cargo. Estes comandos instalam o cortex a partir do repositório.';
+
+  @override
+  String get cliLinuxPrerequisite =>
+      'Para compilar no Linux, instale também as bibliotecas de desenvolvimento ALSA e D-Bus e o pkg-config. O macOS usa o Keychain.';
+
+  @override
+  String get cliSignIn =>
+      'Entre na sua conta Asodya pelo navegador com cortex login.';
+
+  @override
+  String get cliProviderNote =>
+      'Entrar na Asodya não dá acesso a provedores externos de IA. As credenciais de cada provedor são configuradas separadamente.';
+
+  @override
+  String get cliInstallTitle => 'Instale pelo instalador da versão';
+
+  @override
+  String get cliInstallDetail =>
+      'Para Linux e macOS em x86_64 ou ARM64. Este comando instala a versão estável mais recente.';
+
+  @override
+  String get cliReleaseStatus =>
+      'A CLI está disponível. O instalador seleciona a versão estável mais recente para sua plataforma.';
+
+  @override
+  String get androidInstallTitle => 'Cortex para Android';
+
+  @override
+  String get androidInstallDetail =>
+      'Instale o Cortex em celulares e tablets Android.';
+
+  @override
+  String get androidReleaseStatus =>
+      'O aplicativo Android assinado ainda não está disponível para download.';
+
+  @override
+  String get androidDownload => 'Baixar para Android';
+
+  @override
+  String get androidInstallHelp => 'Ajuda para instalação';
+
+  @override
+  String get androidHelpTitle => 'Instale o Cortex no Android';
+
+  @override
+  String get androidHelpDetail =>
+      'Quando o aplicativo assinado for lançado, baixe-o somente desta página da Asodya. Abra o arquivo baixado e siga as instruções do Android. Mantenha o Google Play Protect ativado. Se o Android pedir permissão para instalar pelo navegador ou gerenciador de arquivos, permita somente o aplicativo confiável usado para baixar o Cortex.';
+
+  @override
+  String get androidOfficialHelp =>
+      'Ajuda oficial de instalação e segurança do Android';
+
+  @override
+  String get cliCopy => 'Copiar comandos';
+
+  @override
+  String get cliReadme => 'README da CLI';
+
+  @override
+  String get cliReleases => 'Releases';
 
   @override
   String get whatMemory => 'Chat com memória';
@@ -426,6 +539,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get attach => 'Anexar arquivos';
 
   @override
+  String get attachmentPickerError =>
+      'Não foi possível abrir o seletor de arquivos. Tente novamente.';
+
+  @override
   String get webLabel => 'Web';
 
   @override
@@ -547,6 +664,16 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String statsLine(String time, String s, int input, int output) {
     return '$time · $s s · $input entrada, $output saída tokens';
+  }
+
+  @override
+  String statsTimingLine(String time, String s) {
+    return '$time · $s s';
+  }
+
+  @override
+  String statsDurationLine(Object s) {
+    return 'Duração: $s s';
   }
 
   @override
@@ -921,6 +1048,17 @@ class AppLocalizationsPt extends AppLocalizations {
   String get loadMore => 'Carregar mais';
 
   @override
+  String get pagePrevious => 'Anterior';
+
+  @override
+  String get pageNext => 'Próxima';
+
+  @override
+  String pageNumber(int page) {
+    return 'Página $page';
+  }
+
+  @override
   String get loading => 'Carregando';
 
   @override
@@ -1181,6 +1319,34 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get composerOptions => 'Opções';
+
+  @override
+  String get modelPicker => 'Modelo';
+
+  @override
+  String modelChoice(String name) {
+    return 'Modelo · $name';
+  }
+
+  @override
+  String modelUnavailableSelection(String id) {
+    return 'Perfil indisponível: $id';
+  }
+
+  @override
+  String get modelUnavailableMessage =>
+      'O modelo selecionado não está disponível. Escolha um perfil disponível para continuar.';
+
+  @override
+  String get modelCatalogUnavailable =>
+      'Não foi possível carregar os modelos. Tente novamente antes de enviar.';
+
+  @override
+  String get modelVisionPrepass =>
+      'A visão do Cortex resume as imagens antes da resposta deste perfil de texto.';
+
+  @override
+  String get modelNoVision => 'Este perfil não aceita anexos de imagem.';
 
   @override
   String get composerEmptyReason => 'Escreva uma mensagem antes de enviar.';
@@ -1983,10 +2149,348 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get remoteSessionsTitle => 'Sessões remotas';
+
+  @override
+  String get remoteSessionsDescription =>
+      'Controle sessões do CLI conectadas à sua conta Asodya.';
+
+  @override
+  String get remoteRefresh => 'Atualizar sessões';
+
+  @override
+  String get remoteNoSessionsTitle => 'Nenhuma sessão do CLI ainda';
+
+  @override
+  String get remoteNoSessionsBody =>
+      'Ative o controle remoto no Cortex CLI para ver uma sessão aqui.';
+
+  @override
+  String get remoteSelectSessionTitle => 'Selecione uma sessão CLI';
+
+  @override
+  String get remoteSelectSessionBody =>
+      'Escolha uma sessão à esquerda para ver o progresso e enviar comandos.';
+
+  @override
+  String get remoteOpenSession => 'Abrir sessão';
+
+  @override
+  String get remoteOnline => 'Conectado';
+
+  @override
+  String get remoteOffline => 'Desconectado';
+
+  @override
+  String remoteLastSeen(String time) {
+    return 'Visto por último $time';
+  }
+
+  @override
+  String get remoteBackToSessions => 'Todas as sessões';
+
+  @override
+  String get remoteProgress => 'Progresso';
+
+  @override
+  String get remoteAnswer => 'Resposta';
+
+  @override
+  String get remoteApprovals => 'Solicitações de aprovação';
+
+  @override
+  String get remoteApprovalDescription =>
+      'Escolha se o CLI pode continuar com esta ação.';
+
+  @override
+  String get remoteApprove => 'Aprovar';
+
+  @override
+  String get remoteDeny => 'Negar';
+
+  @override
+  String get remoteNoApprovals => 'Nenhuma aprovação pendente';
+
+  @override
+  String get remotePromptHint => 'Mensagem para esta sessão';
+
+  @override
+  String get remoteSendPrompt => 'Enviar';
+
+  @override
+  String get remoteAttachImage => 'Anexar imagem';
+
+  @override
+  String remoteRemoveAttachment(String name) {
+    return 'Remover $name';
+  }
+
+  @override
+  String get remoteCancelTurn => 'Cancelar';
+
+  @override
+  String get remoteCancelPending =>
+      'Cancelamento solicitado; aguardando o status do CLI.';
+
+  @override
+  String get remoteCancelled => 'Execução cancelada.';
+
+  @override
+  String get remotePromptSent => 'Solicitação enviada para a sessão do CLI.';
+
+  @override
+  String get remotePromptQueued =>
+      'Solicitação na fila. A sessão do CLI está desconectada.';
+
+  @override
+  String get remoteCommandExpired =>
+      'O comando expirou antes de ser recebido pelo CLI.';
+
+  @override
+  String get remoteReconnecting => 'Reconectando ao fluxo de eventos…';
+
+  @override
+  String get remoteSessionExpired => 'Esta sessão não está mais disponível.';
+
+  @override
+  String get remoteRequestFailed =>
+      'A solicitação falhou. Verifique a conexão e tente novamente.';
+
+  @override
+  String get remotePreparingImage => 'Enviando imagem selecionada…';
+
+  @override
+  String get remoteNoEvents => 'O progresso e as respostas aparecerão aqui.';
+
+  @override
+  String remoteArtifact(String name) {
+    return 'Arquivo da sessão: $name';
+  }
+
+  @override
+  String get remoteArtifactPreview => 'Pré-visualizar imagem';
+
+  @override
+  String get remoteArtifactExpand => 'Ampliar imagem';
+
+  @override
+  String get remoteArtifactExpired => 'Este arquivo não está mais disponível.';
+
+  @override
+  String get remoteArtifactMissingFile =>
+      'A pré-visualização não está disponível porque o evento não tem uma referência de arquivo salva.';
+
+  @override
+  String get remoteArtifactNotImage =>
+      'Este arquivo não é uma imagem compatível.';
+
+  @override
+  String get remoteArtifactTooLarge =>
+      'Esta imagem é grande demais para pré-visualizar.';
+
+  @override
+  String get remoteTurnWaiting => 'Aguardando o CLI';
+
+  @override
+  String get remoteTurnPrompt => 'Comando enviado';
+
+  @override
+  String get remoteTurnRunning => 'Em andamento';
+
+  @override
+  String get remoteTurnComplete => 'Concluído';
+
+  @override
+  String get remoteTurnIncomplete =>
+      'O fluxo do CLI terminou antes de informar um resultado.';
+
+  @override
+  String get remoteTurnNotActive =>
+      'O CLI não está mais executando este turno. O resultado final não está disponível.';
+
+  @override
+  String get remoteCancelStatusUnknown =>
+      'Não foi possível confirmar o cancelamento. Tente cancelar novamente.';
+
+  @override
+  String get remoteTurnStatusUnknown => 'Status desconhecido';
+
+  @override
+  String get remoteTurnFailed => 'O CLI não conseguiu concluir esta execução.';
+
+  @override
+  String remoteTurnProgressNotice(int number) {
+    return 'Aviso $number';
+  }
+
+  @override
+  String get remoteProgressCommandReceived => 'O CLI recebeu o comando.';
+
+  @override
+  String get remoteProgressActionCancelled => 'Uma ação foi cancelada.';
+
+  @override
+  String get remoteProgressCancelRequested => 'Cancelamento solicitado.';
+
+  @override
+  String get remoteProgressCancelFailed => 'O cancelamento falhou.';
+
+  @override
+  String get remoteProgressCancelPending => 'O cancelamento está pendente.';
+
+  @override
   String get heroDemoLabel =>
       'Exemplo gravado: dados reais do modelo, sem chamada ao vivo';
 
   @override
   String get heroDemoQuestion =>
       'Escreva uma história de duas frases sobre uma menina chamada Mira que encontra um mapa antigo sob uma figueira.';
+
+  @override
+  String get nativeWelcomeTitle => 'Bem-vindo ao Cortex';
+
+  @override
+  String get nativeWelcomeBody =>
+      'Converse e trabalhe com sua memória e personas em um só espaço.';
+
+  @override
+  String get nativeSignIn => 'Entrar com sua conta Asodya';
+
+  @override
+  String get nativeMatchCode =>
+      'Confirme este código na página de entrada do navegador';
+
+  @override
+  String get nativeBrowserOpened =>
+      'Conclua a entrada no navegador e volte para cá.';
+
+  @override
+  String get nativeFinishLogin => 'Concluir entrada';
+
+  @override
+  String get nativeCancelLogin => 'Cancelar entrada';
+
+  @override
+  String get nativeLoginChecking => 'Verificando o status da entrada…';
+
+  @override
+  String get nativeLoginNotFinished =>
+      'A entrada ainda não foi concluída. Termine no navegador e verifique novamente.';
+
+  @override
+  String get nativeLoginExpired => 'Esta entrada expirou. Comece novamente.';
+
+  @override
+  String get nativeLoginRefused =>
+      'Entrada recusada porque o navegador e o app estão em redes diferentes. Comece novamente na mesma rede.';
+
+  @override
+  String get nativeLoginCancelled =>
+      'Esta entrada foi cancelada. Comece novamente quando quiser.';
+
+  @override
+  String get nativeLoginUsed =>
+      'Esta entrada não pode ser usada novamente. Comece outra.';
+
+  @override
+  String get nativeLoginError =>
+      'Não foi possível concluir a entrada. Verifique a conexão e tente novamente.';
+
+  @override
+  String get nativeLoginStartError =>
+      'Não foi possível abrir o início de sessão. Tente novamente.';
+
+  @override
+  String get nativeLoggedIn => 'Conectado';
+
+  @override
+  String nativeLoggedInFrom(String location) {
+    return 'Conectado de $location';
+  }
+
+  @override
+  String get voiceStart => 'Ditar uma mensagem';
+
+  @override
+  String get voiceStop => 'Parar gravação';
+
+  @override
+  String get voiceCancel => 'Cancelar entrada de voz';
+
+  @override
+  String get voiceRecording => 'Gravando';
+
+  @override
+  String get voiceTranscribing => 'Transcrevendo';
+
+  @override
+  String get voicePermission =>
+      'Permita o acesso ao microfone para gravar sua voz.';
+
+  @override
+  String get voiceSettings =>
+      'Permita o acesso ao microfone nas configurações do Android.';
+
+  @override
+  String get voiceCaptureFailed =>
+      'Não foi possível gravar o áudio. Tente novamente.';
+
+  @override
+  String get voiceTranscriptionFailed =>
+      'Não foi possível transcrever esta gravação. Tente novamente ou grave outro áudio.';
+
+  @override
+  String get voiceTranscriptReady =>
+      'Voz adicionada ao rascunho. Revise antes de enviar.';
+
+  @override
+  String get remoteHistoryTitle => 'Conversas da CLI';
+
+  @override
+  String get remoteActiveSessions => 'Dispositivos';
+
+  @override
+  String get remoteHistoryOlder => 'Carregar mensagens anteriores';
+
+  @override
+  String get remoteHistoryFailed => 'Não foi possível carregar o histórico.';
+
+  @override
+  String get remoteHistoryReadOnly =>
+      'Inicie ou retome esta conversa no Cortex CLI para controlá-la por este dispositivo.';
+
+  @override
+  String get remoteCopyResumeCommand => 'Copiar comando para retomar';
+
+  @override
+  String get remoteHistoryLoading => 'Carregando conversa…';
+
+  @override
+  String get remoteTranscriptUnavailable =>
+      'Resposta ao vivo indisponível. Tente reconectar.';
+
+  @override
+  String get remotePromptStatusUnknown =>
+      'Não foi possível confirmar o envio. Confira a conversa antes de enviar novamente.';
+
+  @override
+  String get remoteChooseConversation => 'Escolha uma conversa';
+
+  @override
+  String get remoteChooseConversationBody =>
+      'Abra uma conversa salva da CLI ou um dispositivo conectado.';
+
+  @override
+  String get remoteResumeOnDevice => 'Retomar em um dispositivo';
+
+  @override
+  String get remoteResuming => 'Retomando conversa…';
+
+  @override
+  String get remoteResumeUnsupported =>
+      'Atualize o Cortex CLI neste dispositivo para retomar pelo celular.';
+
+  @override
+  String get remoteResumeBusy =>
+      'Esta CLI está trabalhando. Aguarde o turno atual antes de retomar outra conversa.';
 }

@@ -106,6 +106,72 @@ abstract class AppLocalizations {
   /// **'Log in'**
   String get logIn;
 
+  /// No description provided for @legalTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Service'**
+  String get legalTerms;
+
+  /// No description provided for @legalPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get legalPrivacy;
+
+  /// No description provided for @legalAcceptancePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Review and accept the current documents.'**
+  String get legalAcceptancePrompt;
+
+  /// No description provided for @legalRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read in full'**
+  String get legalRead;
+
+  /// No description provided for @legalAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get legalAccept;
+
+  /// No description provided for @legalReadDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Read {document} in full'**
+  String legalReadDocument(String document);
+
+  /// No description provided for @legalAcceptDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept {document}'**
+  String legalAcceptDocument(String document);
+
+  /// No description provided for @legalStatusChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking document acceptance'**
+  String get legalStatusChecking;
+
+  /// No description provided for @legalStatusUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check document acceptance.'**
+  String get legalStatusUnavailable;
+
+  /// No description provided for @legalAcceptFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save acceptance. Please try again.'**
+  String get legalAcceptFailed;
+
+  /// No description provided for @legalRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get legalRetry;
+
   /// No description provided for @logOut.
   ///
   /// In en, this message translates to:
@@ -411,6 +477,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What it does'**
   String get whatTitle;
+
+  /// No description provided for @cliTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cortex CLI'**
+  String get cliTitle;
+
+  /// No description provided for @cliIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Cortex from Linux or macOS. Supported targets are x86_64 and ARM64.'**
+  String get cliIntro;
+
+  /// No description provided for @cliSourceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Build from source'**
+  String get cliSourceTitle;
+
+  /// No description provided for @cliSourceDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires Rust 1.91.1 or newer with Cargo. These commands install cortex from its source checkout.'**
+  String get cliSourceDetail;
+
+  /// No description provided for @cliLinuxPrerequisite.
+  ///
+  /// In en, this message translates to:
+  /// **'Building from source on Linux also requires the ALSA and D-Bus development libraries and pkg-config. macOS uses Keychain.'**
+  String get cliLinuxPrerequisite;
+
+  /// No description provided for @cliSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Asodya in your browser with cortex login.'**
+  String get cliSignIn;
+
+  /// No description provided for @cliProviderNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Asodya sign-in does not provide external AI provider access. Provider credentials are configured separately.'**
+  String get cliProviderNote;
+
+  /// No description provided for @cliInstallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Install with the release installer'**
+  String get cliInstallTitle;
+
+  /// No description provided for @cliInstallDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'For Linux and macOS on x86_64 or ARM64. This command installs the latest stable release.'**
+  String get cliInstallDetail;
+
+  /// No description provided for @cliReleaseStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'The CLI is available. The installer selects the latest stable release for your platform.'**
+  String get cliReleaseStatus;
+
+  /// No description provided for @androidInstallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cortex for Android'**
+  String get androidInstallTitle;
+
+  /// No description provided for @androidInstallDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Install Cortex on Android phones and tablets.'**
+  String get androidInstallDetail;
+
+  /// No description provided for @androidReleaseStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'The signed Android app is not available for download yet.'**
+  String get androidReleaseStatus;
+
+  /// No description provided for @androidDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download for Android'**
+  String get androidDownload;
+
+  /// No description provided for @androidInstallHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Installation help'**
+  String get androidInstallHelp;
+
+  /// No description provided for @androidHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Install Cortex on Android'**
+  String get androidHelpTitle;
+
+  /// No description provided for @androidHelpDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'When the signed app is released, download it only from this Asodya page. Open the downloaded file and follow Android\'s prompts. Keep Google Play Protect on. If Android asks to allow installs from your browser or files app, allow only the trusted app you used to download Cortex.'**
+  String get androidHelpDetail;
+
+  /// No description provided for @androidOfficialHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Android safety and install help'**
+  String get androidOfficialHelp;
+
+  /// No description provided for @cliCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy commands'**
+  String get cliCopy;
+
+  /// No description provided for @cliReadme.
+  ///
+  /// In en, this message translates to:
+  /// **'CLI README'**
+  String get cliReadme;
+
+  /// No description provided for @cliReleases.
+  ///
+  /// In en, this message translates to:
+  /// **'Releases'**
+  String get cliReleases;
 
   /// No description provided for @whatMemory.
   ///
@@ -862,6 +1054,12 @@ abstract class AppLocalizations {
   /// **'Attach files'**
   String get attach;
 
+  /// No description provided for @attachmentPickerError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the file picker. Please try again.'**
+  String get attachmentPickerError;
+
   /// No description provided for @webLabel.
   ///
   /// In en, this message translates to:
@@ -1083,6 +1281,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{time} · {s} s · {input} in, {output} out tokens'**
   String statsLine(String time, String s, int input, int output);
+
+  /// No description provided for @statsTimingLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · {s} s'**
+  String statsTimingLine(String time, String s);
+
+  /// No description provided for @statsDurationLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration: {s} s'**
+  String statsDurationLine(Object s);
 
   /// No description provided for @cancelledLine.
   ///
@@ -1780,6 +1990,24 @@ abstract class AppLocalizations {
   /// **'Load more'**
   String get loadMore;
 
+  /// No description provided for @pagePrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get pagePrevious;
+
+  /// No description provided for @pageNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get pageNext;
+
+  /// No description provided for @pageNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String pageNumber(int page);
+
   /// No description provided for @loading.
   ///
   /// In en, this message translates to:
@@ -2277,6 +2505,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Options'**
   String get composerOptions;
+
+  /// No description provided for @modelPicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get modelPicker;
+
+  /// No description provided for @modelChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Model · {name}'**
+  String modelChoice(String name);
+
+  /// No description provided for @modelUnavailableSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable profile: {id}'**
+  String modelUnavailableSelection(String id);
+
+  /// No description provided for @modelUnavailableMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected model is unavailable. Choose an available profile to continue.'**
+  String get modelUnavailableMessage;
+
+  /// No description provided for @modelCatalogUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Model profiles could not be loaded. Try again before sending.'**
+  String get modelCatalogUnavailable;
+
+  /// No description provided for @modelVisionPrepass.
+  ///
+  /// In en, this message translates to:
+  /// **'Cortex vision summarizes images before this text profile responds.'**
+  String get modelVisionPrepass;
+
+  /// No description provided for @modelNoVision.
+  ///
+  /// In en, this message translates to:
+  /// **'This profile does not support image attachments.'**
+  String get modelNoVision;
 
   /// No description provided for @composerEmptyReason.
   ///
@@ -3555,6 +3825,342 @@ abstract class AppLocalizations {
   /// **'Continued from “{word}”'**
   String inspectionContinued(String word);
 
+  /// No description provided for @remoteSessionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote sessions'**
+  String get remoteSessionsTitle;
+
+  /// No description provided for @remoteSessionsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Control CLI sessions connected to your Asodya account.'**
+  String get remoteSessionsDescription;
+
+  /// No description provided for @remoteRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh sessions'**
+  String get remoteRefresh;
+
+  /// No description provided for @remoteNoSessionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No CLI sessions yet'**
+  String get remoteNoSessionsTitle;
+
+  /// No description provided for @remoteNoSessionsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on remote control in Cortex CLI to see a session here.'**
+  String get remoteNoSessionsBody;
+
+  /// No description provided for @remoteSelectSessionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a CLI session'**
+  String get remoteSelectSessionTitle;
+
+  /// No description provided for @remoteSelectSessionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a session on the left to view progress and send prompts.'**
+  String get remoteSelectSessionBody;
+
+  /// No description provided for @remoteOpenSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Open session'**
+  String get remoteOpenSession;
+
+  /// No description provided for @remoteOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get remoteOnline;
+
+  /// No description provided for @remoteOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get remoteOffline;
+
+  /// No description provided for @remoteLastSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen {time}'**
+  String remoteLastSeen(String time);
+
+  /// No description provided for @remoteBackToSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'All sessions'**
+  String get remoteBackToSessions;
+
+  /// No description provided for @remoteProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get remoteProgress;
+
+  /// No description provided for @remoteAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get remoteAnswer;
+
+  /// No description provided for @remoteApprovals.
+  ///
+  /// In en, this message translates to:
+  /// **'Approval requests'**
+  String get remoteApprovals;
+
+  /// No description provided for @remoteApprovalDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose whether the CLI may continue with this action.'**
+  String get remoteApprovalDescription;
+
+  /// No description provided for @remoteApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get remoteApprove;
+
+  /// No description provided for @remoteDeny.
+  ///
+  /// In en, this message translates to:
+  /// **'Deny'**
+  String get remoteDeny;
+
+  /// No description provided for @remoteNoApprovals.
+  ///
+  /// In en, this message translates to:
+  /// **'No pending approvals'**
+  String get remoteNoApprovals;
+
+  /// No description provided for @remotePromptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Message this session'**
+  String get remotePromptHint;
+
+  /// No description provided for @remoteSendPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Send prompt'**
+  String get remoteSendPrompt;
+
+  /// No description provided for @remoteAttachImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach image'**
+  String get remoteAttachImage;
+
+  /// No description provided for @remoteRemoveAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String remoteRemoveAttachment(String name);
+
+  /// No description provided for @remoteCancelTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel turn'**
+  String get remoteCancelTurn;
+
+  /// No description provided for @remoteCancelPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation requested; waiting for CLI status.'**
+  String get remoteCancelPending;
+
+  /// No description provided for @remoteCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn cancelled.'**
+  String get remoteCancelled;
+
+  /// No description provided for @remotePromptSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt sent to the CLI session.'**
+  String get remotePromptSent;
+
+  /// No description provided for @remotePromptQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt queued. The CLI session is offline.'**
+  String get remotePromptQueued;
+
+  /// No description provided for @remoteCommandExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The command expired before the CLI received it.'**
+  String get remoteCommandExpired;
+
+  /// No description provided for @remoteReconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting to the event stream…'**
+  String get remoteReconnecting;
+
+  /// No description provided for @remoteSessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This session is no longer available.'**
+  String get remoteSessionExpired;
+
+  /// No description provided for @remoteRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The request failed. Check your connection and try again.'**
+  String get remoteRequestFailed;
+
+  /// No description provided for @remotePreparingImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading selected image…'**
+  String get remotePreparingImage;
+
+  /// No description provided for @remoteNoEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress and answers will appear here.'**
+  String get remoteNoEvents;
+
+  /// No description provided for @remoteArtifact.
+  ///
+  /// In en, this message translates to:
+  /// **'Session file: {name}'**
+  String remoteArtifact(String name);
+
+  /// No description provided for @remoteArtifactPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview image'**
+  String get remoteArtifactPreview;
+
+  /// No description provided for @remoteArtifactExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'View image larger'**
+  String get remoteArtifactExpand;
+
+  /// No description provided for @remoteArtifactExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is no longer available.'**
+  String get remoteArtifactExpired;
+
+  /// No description provided for @remoteArtifactMissingFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Image preview is unavailable because this event has no saved file reference.'**
+  String get remoteArtifactMissingFile;
+
+  /// No description provided for @remoteArtifactNotImage.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a supported image.'**
+  String get remoteArtifactNotImage;
+
+  /// No description provided for @remoteArtifactTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This image is too large to preview.'**
+  String get remoteArtifactTooLarge;
+
+  /// No description provided for @remoteTurnWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the CLI'**
+  String get remoteTurnWaiting;
+
+  /// No description provided for @remoteTurnPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt'**
+  String get remoteTurnPrompt;
+
+  /// No description provided for @remoteTurnRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Working'**
+  String get remoteTurnRunning;
+
+  /// No description provided for @remoteTurnComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get remoteTurnComplete;
+
+  /// No description provided for @remoteTurnIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'The CLI stream ended before it reported a result.'**
+  String get remoteTurnIncomplete;
+
+  /// No description provided for @remoteTurnNotActive.
+  ///
+  /// In en, this message translates to:
+  /// **'The CLI is no longer running this turn. Its final result is unavailable.'**
+  String get remoteTurnNotActive;
+
+  /// No description provided for @remoteCancelStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not confirm cancellation. Try cancelling again.'**
+  String get remoteCancelStatusUnknown;
+
+  /// No description provided for @remoteTurnStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unknown'**
+  String get remoteTurnStatusUnknown;
+
+  /// No description provided for @remoteTurnFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The CLI could not complete this turn.'**
+  String get remoteTurnFailed;
+
+  /// No description provided for @remoteTurnProgressNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Notice {number}'**
+  String remoteTurnProgressNotice(int number);
+
+  /// No description provided for @remoteProgressCommandReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'The CLI received the command.'**
+  String get remoteProgressCommandReceived;
+
+  /// No description provided for @remoteProgressActionCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'An action was cancelled.'**
+  String get remoteProgressActionCancelled;
+
+  /// No description provided for @remoteProgressCancelRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation requested.'**
+  String get remoteProgressCancelRequested;
+
+  /// No description provided for @remoteProgressCancelFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation failed.'**
+  String get remoteProgressCancelFailed;
+
+  /// No description provided for @remoteProgressCancelPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation is pending.'**
+  String get remoteProgressCancelPending;
+
   /// No description provided for @heroDemoLabel.
   ///
   /// In en, this message translates to:
@@ -3566,6 +4172,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Write a two-sentence story about a girl named Mira who finds an old map under a fig tree.'**
   String get heroDemoQuestion;
+
+  /// No description provided for @nativeWelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Cortex'**
+  String get nativeWelcomeTitle;
+
+  /// No description provided for @nativeWelcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat and work with your memory and personas in one workspace.'**
+  String get nativeWelcomeBody;
+
+  /// No description provided for @nativeSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your Asodya account'**
+  String get nativeSignIn;
+
+  /// No description provided for @nativeMatchCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm this code on the browser sign-in page'**
+  String get nativeMatchCode;
+
+  /// No description provided for @nativeBrowserOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish signing in in your browser, then return here.'**
+  String get nativeBrowserOpened;
+
+  /// No description provided for @nativeFinishLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish login'**
+  String get nativeFinishLogin;
+
+  /// No description provided for @nativeCancelLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel login'**
+  String get nativeCancelLogin;
+
+  /// No description provided for @nativeLoginChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking login status…'**
+  String get nativeLoginChecking;
+
+  /// No description provided for @nativeLoginNotFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Login is not finished yet. Complete it in the browser, then check again.'**
+  String get nativeLoginNotFinished;
+
+  /// No description provided for @nativeLoginExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This login expired. Start again.'**
+  String get nativeLoginExpired;
+
+  /// No description provided for @nativeLoginRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Login refused because the browser and app are on different networks. Start again on the same network.'**
+  String get nativeLoginRefused;
+
+  /// No description provided for @nativeLoginCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'This login was cancelled. Start again when ready.'**
+  String get nativeLoginCancelled;
+
+  /// No description provided for @nativeLoginUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'This login cannot be used again. Start again.'**
+  String get nativeLoginUsed;
+
+  /// No description provided for @nativeLoginError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not finish login. Check your connection and try again.'**
+  String get nativeLoginError;
+
+  /// No description provided for @nativeLoginStartError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open sign-in. Please try again.'**
+  String get nativeLoginStartError;
+
+  /// No description provided for @nativeLoggedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged in'**
+  String get nativeLoggedIn;
+
+  /// No description provided for @nativeLoggedInFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged in from {location}'**
+  String nativeLoggedInFrom(String location);
+
+  /// No description provided for @voiceStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictate a message'**
+  String get voiceStart;
+
+  /// No description provided for @voiceStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop recording'**
+  String get voiceStop;
+
+  /// No description provided for @voiceCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel voice input'**
+  String get voiceCancel;
+
+  /// No description provided for @voiceRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get voiceRecording;
+
+  /// No description provided for @voiceTranscribing.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribing'**
+  String get voiceTranscribing;
+
+  /// No description provided for @voicePermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow microphone access to record your voice.'**
+  String get voicePermission;
+
+  /// No description provided for @voiceSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow microphone access in Android Settings.'**
+  String get voiceSettings;
+
+  /// No description provided for @voiceCaptureFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not record audio. Try again.'**
+  String get voiceCaptureFailed;
+
+  /// No description provided for @voiceTranscriptionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not transcribe this recording. Retry or record again.'**
+  String get voiceTranscriptionFailed;
+
+  /// No description provided for @voiceTranscriptReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice added to your draft. Review it before sending.'**
+  String get voiceTranscriptReady;
+
+  /// No description provided for @remoteHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'CLI conversations'**
+  String get remoteHistoryTitle;
+
+  /// No description provided for @remoteActiveSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices'**
+  String get remoteActiveSessions;
+
+  /// No description provided for @remoteHistoryOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Load earlier messages'**
+  String get remoteHistoryOlder;
+
+  /// No description provided for @remoteHistoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load conversation history.'**
+  String get remoteHistoryFailed;
+
+  /// No description provided for @remoteHistoryReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Start or resume this conversation in Cortex CLI to control it from this device.'**
+  String get remoteHistoryReadOnly;
+
+  /// No description provided for @remoteCopyResumeCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy resume command'**
+  String get remoteCopyResumeCommand;
+
+  /// No description provided for @remoteHistoryLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading conversation…'**
+  String get remoteHistoryLoading;
+
+  /// No description provided for @remoteTranscriptUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Live answer unavailable. Retry to reconnect.'**
+  String get remoteTranscriptUnavailable;
+
+  /// No description provided for @remotePromptStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not confirm delivery. Check the conversation before sending again.'**
+  String get remotePromptStatusUnknown;
+
+  /// No description provided for @remoteChooseConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a conversation'**
+  String get remoteChooseConversation;
+
+  /// No description provided for @remoteChooseConversationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a saved CLI conversation or a connected device.'**
+  String get remoteChooseConversationBody;
+
+  /// No description provided for @remoteResumeOnDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume on a device'**
+  String get remoteResumeOnDevice;
+
+  /// No description provided for @remoteResuming.
+  ///
+  /// In en, this message translates to:
+  /// **'Resuming conversation…'**
+  String get remoteResuming;
+
+  /// No description provided for @remoteResumeUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Cortex CLI on this device to resume from your phone.'**
+  String get remoteResumeUnsupported;
+
+  /// No description provided for @remoteResumeBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'This CLI is working. Wait for the current turn before resuming another conversation.'**
+  String get remoteResumeBusy;
 }
 
 class _AppLocalizationsDelegate

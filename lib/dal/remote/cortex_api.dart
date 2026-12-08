@@ -2,6 +2,7 @@ import '../../domain/models/answer_inspection.dart';
 import '../../domain/models/telemetry.dart';
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import '../../core/settings.dart';
@@ -9,18 +10,26 @@ import '../../core/utils/csrf.dart';
 import '../../domain/models/memory_overview.dart';
 import '../../domain/models/persona.dart';
 import '../../domain/models/api.dart';
+import '../../domain/models/voice.dart';
 import 'credentials_client.dart';
 import 'stream_client.dart';
 
 /// Client of the Cortex API v2 through the gateway (route map 06361aef).
 class CortexApi {
-  CortexApi({String? baseUrl, http.Client? client, http.Client? streamClient})
-    : base = baseUrl ?? AppSettings.cortexApiBaseUrl,
-      _client = client ?? createCredentialsClient(),
-      _stream = streamClient ?? client ?? createStreamClient();
+  static const maxFileContentBytes = 5 * 1024 * 1024;
+  static const maxFileErrorResponseBytes = 64 * 1024;
+  CortexApi({
+    String? baseUrl,
+    http.Client? client,
+    http.Client? streamClient,
+    this.onMissingSession,
+  }) : base = baseUrl ?? AppSettings.cortexApiBaseUrl,
+       _client = client ?? createCredentialsClient(),
+       _stream = streamClient ?? client ?? createStreamClient();
   final String base;
   final http.Client _client;
   final http.Client _stream;
+  Future<void> Function()? onMissingSession;
   static const appId = AppSettings.appIdentifier;
 
   Map<String, String> _headers({bool json = true}) {
@@ -45,7 +54,7 @@ class CortexApi {
       throw ApiError(
         r.statusCode,
         (data['error_number'] as num?)?.toInt(),
-        '${body['message'] ?? r.reasonPhrase}',
+        '${body['message'] ?? body['detail'] ?? r.reasonPhrase}',
         fieldErrors: {
           for (final error in data['errors'] as List? ?? const [])
             if (error is Map)
@@ -59,8 +68,34 @@ class CortexApi {
   Future<Map<String, dynamic>> _get(
     String path, [
     Map<String, String>? q,
-  ]) async =>
-      _body(await _client.get(_uri(path, q), headers: _headers(json: false)));
+  ]) async => _checkedBody(
+    await _client.get(_uri(path, q), headers: _headers(json: false)),
+  );
+
+  Future<Map<String, dynamic>> _checkedBody(http.Response response) async {
+    try {
+      return _body(response);
+    } on ApiError {
+      if (_isMissingSessionRejection(response)) {
+        await onMissingSession?.call();
+      }
+      rethrow;
+    }
+  }
+
+  bool _isMissingSessionRejection(http.Response response) {
+    if (response.statusCode != 403) return false;
+    try {
+      final body = jsonDecode(utf8.decode(response.bodyBytes));
+      if (body is! Map) return false;
+      final detail = body['detail'] ?? body['message'];
+      return detail is String &&
+          detail.trim() == 'Missing Authentications Parameters...';
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<Map<String, dynamic>> _send(
     String method,
     String path,
@@ -70,7 +105,9 @@ class CortexApi {
     final request = http.Request(method, _uri(path, q))
       ..headers.addAll(_headers());
     if (body != null) request.body = jsonEncode(body);
-    return _body(await http.Response.fromStream(await _client.send(request)));
+    return _checkedBody(
+      await http.Response.fromStream(await _client.send(request)),
+    );
   }
 
   Future<AnswerInspectionData> answerInspection(
@@ -106,8 +143,11 @@ class CortexApi {
           CallEvent.fromJson((item as Map).cast()),
       ];
 
-  Future<InputBudget> budget() async =>
-      InputBudget.fromJson(((await _get('/models'))['data'] as Map).cast());
+  Future<ChatModelCatalog> modelCatalog() async => ChatModelCatalog.fromJson(
+    ((await _get('/models'))['data'] as Map).cast<String, dynamic>(),
+  );
+
+  Future<InputBudget> budget() async => (await modelCatalog()).budget;
 
   Future<Map<String, dynamic>> page(
     String session, {
@@ -149,6 +189,7 @@ class CortexApi {
     String? query,
     String? cursor,
     int limit = 50,
+    bool groupPage = false,
   }) async => MemoryPage.fromJson(
     ((await _get('/memory-graph/items', {
               'app_id': appId,
@@ -158,6 +199,7 @@ class CortexApi {
               'q': ?(query == null || query.isEmpty ? null : query),
               'cursor': ?cursor,
               'limit': '$limit',
+              if (groupPage) 'group_page': 'true',
             }))['data']
             as Map)
         .cast(),
@@ -249,12 +291,66 @@ class CortexApi {
   Future<void> stopThinking(String session, String output) =>
       _send('PATCH', '/chats/$session/outputs/$output', {'thinking': false});
 
+  /// Foreground dictation uses the authenticated API, without an FSM upload.
+  Future<String> transcribeVoice(VoiceClip clip, Future<void> cancel) async {
+    if (clip.bytes.isEmpty || clip.bytes.length > 24 * 1024 * 1024) {
+      throw const FormatException('Invalid voice clip');
+    }
+    final abort = Completer<void>();
+    void stop() {
+      if (!abort.isCompleted) abort.complete();
+    }
+
+    unawaited(cancel.then((_) => stop()));
+    final timer = Timer(const Duration(minutes: 10), stop);
+    final request =
+        _VoiceMultipartRequest(_uri('/voice/transcriptions'), abort.future)
+          ..headers.addAll(_headers(json: false))
+          ..fields['app_id'] = appId
+          ..files.add(
+            http.MultipartFile.fromBytes(
+              'file',
+              clip.bytes,
+              filename: clip.name,
+              contentType: _media(clip.contentType),
+            ),
+          );
+    try {
+      final response = await _client.send(request);
+      final bytes = BytesBuilder(copy: false);
+      await for (final chunk in response.stream) {
+        if (bytes.length + chunk.length > 64 * 1024) {
+          stop();
+          throw const FormatException('Voice response is too large');
+        }
+        bytes.add(chunk);
+      }
+      final body = await _checkedBody(
+        http.Response.bytes(
+          bytes.takeBytes(),
+          response.statusCode,
+          headers: response.headers,
+          reasonPhrase: response.reasonPhrase,
+        ),
+      );
+      final data = body['data'];
+      final text = data is Map ? data['text'] : null;
+      if (text is! String || text.trim().isEmpty) {
+        throw const FormatException('No speech was recognized');
+      }
+      return text.trim();
+    } finally {
+      timer.cancel();
+    }
+  }
+
   /// POST /files (multipart, 8.2).
   Future<UploadResult> upload(
     String name,
     List<int> bytes,
     String contentType, {
     bool temporary = false,
+    bool requireReadable = false,
   }) async {
     final request = http.MultipartRequest('POST', _uri('/files'))
       ..headers.addAll(_headers(json: false))
@@ -268,15 +364,113 @@ class CortexApi {
         ),
       );
     if (temporary) request.fields['temporary'] = 'true';
+    if (requireReadable) request.fields['require_readable'] = 'true';
     final data =
-        (_body(
+        ((await _checkedBody(
               await http.Response.fromStream(await _client.send(request)),
-            )['data']
+            ))['data']
             as Map?) ??
         const {};
     return UploadResult(
       fileId: data['file_id'] as String?,
       noticeNumber: (data['notice_number'] as num?)?.toInt(),
+    );
+  }
+
+  /// Reads one authenticated file through the existing owner/app-scoped route.
+  /// The response is bounded while streaming so a large file cannot be
+  /// materialized in memory by the preview path.
+  Future<DownloadedFileContent> downloadFileContent(
+    String fileId, {
+    int maxBytes = maxFileContentBytes,
+  }) async {
+    if (fileId.isEmpty || maxBytes <= 0) {
+      throw const FormatException(
+        'A valid file id and byte limit are required.',
+      );
+    }
+    final request = http.Request(
+      'GET',
+      _uri('/files/${Uri.encodeComponent(fileId)}/content', {'app_id': appId}),
+    )..headers.addAll(_headers(json: false));
+    final response = await _client
+        .send(request)
+        .timeout(const Duration(seconds: 30));
+    if (response.statusCode >= 400) {
+      http.Response? errorResponse;
+      try {
+        errorResponse = await _boundedFileErrorResponse(response);
+      } on TimeoutException {
+        throw ApiError(
+          response.statusCode,
+          null,
+          'File error response timed out.',
+        );
+      }
+      if (errorResponse == null) {
+        throw ApiError(
+          response.statusCode,
+          null,
+          'File error response is too large to preview.',
+        );
+      }
+      await _checkedBody(errorResponse);
+    }
+    final declaredLength = response.contentLength;
+    if (declaredLength != null && declaredLength > maxBytes) {
+      await response.stream.listen(null).cancel();
+      throw const ApiError(413, null, 'File is too large to preview.');
+    }
+    final bytes = <int>[];
+    await for (final chunk in response.stream.timeout(
+      const Duration(seconds: 30),
+    )) {
+      if (bytes.length + chunk.length > maxBytes) {
+        throw const ApiError(413, null, 'File is too large to preview.');
+      }
+      bytes.addAll(chunk);
+    }
+    final contentType = response.headers['content-type']
+        ?.split(';')
+        .first
+        .trim()
+        .toLowerCase();
+    if (contentType == null || contentType.isEmpty) {
+      throw const FormatException('File response has no content type.');
+    }
+    return DownloadedFileContent(contentType: contentType, bytes: bytes);
+  }
+
+  Future<http.Response?> _boundedFileErrorResponse(
+    http.StreamedResponse response,
+  ) async {
+    final declaredLength = response.contentLength;
+    if (declaredLength != null && declaredLength > maxFileErrorResponseBytes) {
+      await response.stream.listen((_) {}).cancel();
+      return null;
+    }
+    final iterator = StreamIterator<List<int>>(response.stream);
+    final bytes = BytesBuilder(copy: false);
+    try {
+      while (await iterator.moveNext().timeout(const Duration(seconds: 30))) {
+        final chunk = iterator.current;
+        if (bytes.length + chunk.length > maxFileErrorResponseBytes) {
+          await iterator.cancel();
+          return null;
+        }
+        bytes.add(chunk);
+      }
+    } finally {
+      await iterator.cancel();
+    }
+    return http.Response.bytes(
+      bytes.takeBytes(),
+      response.statusCode,
+      headers: response.headers,
+      request: response.request,
+      isRedirect: response.isRedirect,
+      persistentConnection: response.persistentConnection,
+      reasonPhrase: response.reasonPhrase,
     );
   }
 
@@ -318,7 +512,7 @@ class CortexApi {
     if (body != null) request.body = jsonEncode(body);
     final response = await _stream.send(request);
     if (response.statusCode >= 400) {
-      _body(await http.Response.fromStream(response));
+      await _checkedBody(await http.Response.fromStream(response));
     }
     var buffer = '';
     await for (final chunk in response.stream.transform(utf8.decoder)) {
@@ -352,4 +546,11 @@ class CortexApi {
       ((body['data'] as Map?) ?? const {}).cast(),
     );
   }
+}
+
+/// Uses the locked HTTP client's native abort contract for this upload only.
+class _VoiceMultipartRequest extends http.MultipartRequest with http.Abortable {
+  _VoiceMultipartRequest(Uri uri, this.abortTrigger) : super('POST', uri);
+  @override
+  final Future<void>? abortTrigger;
 }

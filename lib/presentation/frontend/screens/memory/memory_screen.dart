@@ -10,6 +10,7 @@ import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/common/buttons.dart';
+import '../../widgets/common/page_controls.dart';
 import '../../widgets/common/states.dart';
 import '../../widgets/common/surfaces.dart';
 import 'tiny_map.dart';
@@ -211,7 +212,38 @@ class _MemoryScreenState extends State<MemoryScreen> {
           style: TextStyles.body2.copyWith(color: p.text),
         ),
         const SizedBox(height: Space.s16),
-        if (compact)
+        if (MediaQuery.textScalerOf(context).scale(1) > 1)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = constraints.maxWidth < 600
+                  ? 1
+                  : constraints.maxWidth < 840
+                  ? 2
+                  : 4;
+              if (columns == 1) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, value) in cards.indexed) ...[
+                      if (i > 0) const SizedBox(height: Space.s8),
+                      card(value),
+                    ],
+                  ],
+                );
+              }
+              final gap = Space.s8 * (columns - 1);
+              final width = (constraints.maxWidth - gap) / columns;
+              return Wrap(
+                spacing: Space.s8,
+                runSpacing: Space.s8,
+                children: [
+                  for (final value in cards)
+                    SizedBox(width: width, child: card(value)),
+                ],
+              );
+            },
+          )
+        else if (compact)
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
@@ -520,8 +552,8 @@ class _MemoryScreenState extends State<MemoryScreen> {
             onTap: () => _select(m.id),
             child: Semantics(
               selected: selected,
-              child: SizedBox(
-                height: 64,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 64),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Space.s8),
                   child: Row(
@@ -547,34 +579,38 @@ class _MemoryScreenState extends State<MemoryScreen> {
                                 ),
                                 if (m.stack != null) ...[
                                   const SizedBox(width: Space.s8),
-                                  Tooltip(
-                                    message: l.memShowSimilar,
-                                    child: InkWell(
-                                      key: Key('stack-${m.id}'),
-                                      borderRadius: BorderRadius.circular(
-                                        Radii.small,
-                                      ),
-                                      onTap: () => setState(() {
-                                        if (open) {
-                                          c.stacks.remove(m.id);
-                                        } else {
-                                          c.loadStack(m);
-                                        }
-                                      }),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: Space.s4,
+                                  Flexible(
+                                    child: Tooltip(
+                                      message: l.memShowSimilar,
+                                      child: InkWell(
+                                        key: Key('stack-${m.id}'),
+                                        borderRadius: BorderRadius.circular(
+                                          Radii.small,
                                         ),
-                                        decoration: BoxDecoration(
-                                          color: p.tagBackground,
-                                          borderRadius: BorderRadius.circular(
-                                            Radii.small,
+                                        onTap: () => setState(() {
+                                          if (open) {
+                                            c.stacks.remove(m.id);
+                                          } else {
+                                            c.loadStack(m);
+                                          }
+                                        }),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: Space.s4,
                                           ),
-                                        ),
-                                        child: Text(
-                                          l.memSimilar(m.stack!.count),
-                                          style: TextStyles.caption1Strong
-                                              .copyWith(color: p.text2),
+                                          decoration: BoxDecoration(
+                                            color: p.tagBackground,
+                                            borderRadius: BorderRadius.circular(
+                                              Radii.small,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            l.memSimilar(m.stack!.count),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyles.caption1Strong
+                                                .copyWith(color: p.text2),
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -658,7 +694,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
         ErrorState(
           message: apiFailure(l, c.error),
           retryLabel: l.retry,
-          onRetry: c.load,
+          onRetry: c.retryPage,
         ),
       ];
     }
@@ -729,18 +765,29 @@ class _MemoryScreenState extends State<MemoryScreen> {
         ),
       );
     }
-    if (c.nextCursor != null) {
+    if (c.error != null) {
       out.add(
         Padding(
           padding: const EdgeInsets.all(Space.s12),
-          child: Center(
-            child: AppButton(
-              key: const Key('memory-more'),
-              label: l.memLoadMore,
-              busy: c.loadingMore,
-              onPressed: c.loadMore,
-            ),
+          child: ErrorState(
+            message: apiFailure(l, c.error),
+            retryLabel: l.retry,
+            onRetry: c.retryPage,
           ),
+        ),
+      );
+    }
+    if (c.canGoPrevious || c.nextCursor != null) {
+      out.add(
+        PageControls(
+          key: const Key('memory-pagination'),
+          keyPrefix: 'memory-page',
+          page: c.pageNumber,
+          canPrevious: c.canGoPrevious,
+          canNext: c.canGoNext,
+          loading: c.loading,
+          onPrevious: c.loadPreviousPage,
+          onNext: c.loadNextPage,
         ),
       );
     }
@@ -749,25 +796,33 @@ class _MemoryScreenState extends State<MemoryScreen> {
 
   // Detail (Q4, Q5) ----------------------------------------------------------
 
-  Widget _detail(AppLocalizations l, Palette p, {bool page = false}) {
+  Widget _detail(AppLocalizations l, {bool page = false}) {
+    final detail = c.detail;
+    final Widget state;
     if (c.detailLoading && c.detail == null) {
-      return const Center(child: AppSpinner(page: true));
-    }
-    final d = c.detail;
-    if (d == null) {
-      return ErrorState(
+      state = const Center(child: AppSpinner(page: true));
+    } else if (detail == null) {
+      state = ErrorState(
         message: apiFailure(l, c.detailError),
         retryLabel: l.retry,
         onRetry: () => c.open(widget.nodeId),
       );
+    } else {
+      return _MemoryDetailView(
+        key: ValueKey('detail-${detail.item.id}'),
+        detail: detail,
+        page: page,
+        onClose: _close,
+        onConnection: _openConnection,
+        onDelete: () => _delete(detail),
+      );
     }
-    return _MemoryDetailView(
-      key: ValueKey('detail-${d.item.id}'),
-      detail: d,
-      page: page,
-      onClose: _close,
-      onConnection: _openConnection,
-      onDelete: () => _delete(d),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _MemoryDetailHeader(onClose: _close),
+        Expanded(child: state),
+      ],
     );
   }
 
@@ -791,7 +846,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
           final expanded = !compact && box.maxWidth >= 720;
           final detailInline = expanded && box.maxWidth >= 1080;
           if (compact && widget.nodeId != null) {
-            return _detail(l, p, page: true);
+            return _detail(l, page: true);
           }
           if (o != null && o.memories == 0 && !c.filtered) {
             return EmptyState(
@@ -909,7 +964,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
                         color: p.surface,
                         border: Border(left: BorderSide(color: p.divider)),
                       ),
-                      child: _detail(l, p),
+                      child: _detail(l),
                     ),
                 ],
               ),
@@ -932,7 +987,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
                       color: p.raised,
                       boxShadow: Shadows.shadow64(Theme.of(context).brightness),
                     ),
-                    child: _detail(l, p),
+                    child: _detail(l),
                   ),
                 ),
               ],
@@ -1023,26 +1078,7 @@ class _MemoryDetailViewState extends State<_MemoryDetailView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(Space.s16, Space.s12, Space.s8, 0),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l.memDetails,
-                  style: TextStyles.caption1Strong.copyWith(color: p.muted),
-                ),
-              ),
-              // A close button, also on the full page: no app style back arrow.
-              IconButton(
-                key: const Key('memory-detail-close'),
-                tooltip: l.close,
-                icon: const Icon(AppIcons.close, size: IconSizes.action),
-                onPressed: widget.onClose,
-              ),
-            ],
-          ),
-        ),
+        _MemoryDetailHeader(onClose: widget.onClose),
         Expanded(
           child: SingleChildScrollView(
             key: const Key('memory-detail'),
@@ -1255,6 +1291,38 @@ class _MemoryDetailViewState extends State<_MemoryDetailView> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _MemoryDetailHeader extends StatelessWidget {
+  const _MemoryDetailHeader({required this.onClose});
+
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final p = Palette.from(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Space.s16, Space.s12, Space.s8, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              l.memDetails,
+              style: TextStyles.caption1Strong.copyWith(color: p.muted),
+            ),
+          ),
+          // Keep the same Close action in loaded, loading and error details.
+          IconButton(
+            key: const Key('memory-detail-close'),
+            tooltip: l.close,
+            icon: const Icon(AppIcons.close, size: IconSizes.action),
+            onPressed: onClose,
+          ),
+        ],
+      ),
     );
   }
 }

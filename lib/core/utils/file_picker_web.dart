@@ -9,9 +9,19 @@ Future<List<PickedFile>> pickFiles() async {
     ..type = 'file'
     ..multiple = true;
   final picked = Completer<List<PickedFile>>();
+  input.oncancel = (web.Event _) {
+    if (!picked.isCompleted) picked.complete(const []);
+  }.toJS;
   input.onchange = (web.Event _) {
     final list = input.files;
     if (list == null) return picked.complete(const []);
+    if (List.generate(
+      list.length,
+      (i) => list.item(i)!,
+    ).any((f) => f.size > 25 * 1024 * 1024)) {
+      picked.completeError(AttachmentTooLargeException());
+      return;
+    }
     final futures = <Future<PickedFile>>[];
     for (var i = 0; i < list.length; i++) {
       final file = list.item(i)!;
@@ -27,8 +37,21 @@ Future<List<PickedFile>> pickFiles() async {
         ),
       );
     }
-    Future.wait(futures).then(picked.complete);
+    Future.wait(futures).then(picked.complete, onError: picked.completeError);
   }.toJS;
   input.click();
   return picked.future;
+}
+
+Future<void> saveAttachment(String name, String mime, List<int> bytes) async {
+  final blob = web.Blob(
+    [Uint8List.fromList(bytes).toJS].toJS,
+    web.BlobPropertyBag(type: mime),
+  );
+  final url = web.URL.createObjectURL(blob);
+  final anchor = web.HTMLAnchorElement()
+    ..href = url
+    ..download = name;
+  anchor.click();
+  Timer(const Duration(minutes: 1), () => web.URL.revokeObjectURL(url));
 }

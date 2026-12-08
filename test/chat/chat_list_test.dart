@@ -1,5 +1,12 @@
-import 'package:cortex/presentation/frontend/theme/app_icons.dart';
+import 'dart:async';
 import 'dart:convert';
+
+import 'package:cortex/dal/remote/auth_api_adapter.dart';
+import 'package:cortex/domain/services/auth_service.dart';
+import 'package:cortex/domain/services/session_controller.dart';
+import 'package:cortex/domain/services/session_service.dart';
+import 'package:cortex/presentation/frontend/router.dart';
+import 'package:cortex/presentation/frontend/theme/app_icons.dart';
 import 'package:cortex/dal/remote/cortex_api.dart';
 import 'package:cortex/domain/services/chat_list_controller.dart';
 import 'package:cortex/l10n/generated/app_localizations.dart';
@@ -21,6 +28,10 @@ final now = DateTime.utc(2026, 11, 10, 12);
 class Api {
   final requests = <(String, String, String)>[];
   int deleteFailures = 0;
+  Completer<void>? chatListStarted;
+  Completer<void>? chatListGate;
+  Completer<void>? pageStarted;
+  Completer<void>? pageGate;
   List<Map<String, dynamic>> chats = [
     {
       'session_id': a,
@@ -56,12 +67,22 @@ class Api {
     );
     if (path == '/chats' && request.method == 'GET') {
       final running = request.url.queryParameters['status'] == 'running';
-      return json({
-        'message': '',
-        'data': running
-            ? chats.where((x) => x['session_id'] == b).toList()
-            : chats,
-      });
+      final orderedChats = [...chats]
+        ..sort((left, right) {
+          final pinned = (right['is_pinned'] == true ? 1 : 0).compareTo(
+            left['is_pinned'] == true ? 1 : 0,
+          );
+          if (pinned != 0) return pinned;
+          return '${right['updated_at']}'.compareTo('${left['updated_at']}');
+        });
+      final responseChats = running
+          ? orderedChats.where((x) => x['session_id'] == b).toList()
+          : orderedChats;
+      if (!running && chatListGate != null) {
+        chatListStarted?.complete();
+        await chatListGate!.future;
+      }
+      return json({'message': '', 'data': responseChats});
     }
     if (path == '/models') {
       return json({
@@ -76,14 +97,29 @@ class Api {
         },
       });
     }
+    if (request.method == 'GET' && path.startsWith('/chats/')) {
+      final id = path.split('/').last;
+      final summary = chats.firstWhere((x) => x['session_id'] == id);
+      final responseChat = {...summary, 'memory_node_id': 'memory-$id'};
+      if (pageGate != null) {
+        pageStarted?.complete();
+        await pageGate!.future;
+      }
+      return json({
+        'message': 'Chat loaded',
+        'data': {'chat': responseChat, 'inputs': [], 'outputs': []},
+      });
+    }
     if (path == '/personas') return json({'message': '', 'data': []});
     final id = path.split('/').last;
     if (request.method == 'PATCH') {
       final change = (jsonDecode(request.body) as Map).cast<String, dynamic>();
-      chats.firstWhere((x) => x['session_id'] == id).addAll(change);
+      final chat = chats.firstWhere((x) => x['session_id'] == id);
+      chat.addAll(change);
       return json({
         'message': 'ok',
-        'data': {'session_id': id},
+        // The PATCH response returns the base Chat without page enrichment.
+        'data': Map<String, dynamic>.of(chat)..remove('memory_node_id'),
       });
     }
     if (request.method == 'DELETE') {
@@ -95,13 +131,17 @@ class Api {
         }, 503);
       }
       chats.removeWhere((x) => x['session_id'] == id);
-      return json({'message': 'Chat deleted', 'data': {}});
+      return json({
+        'message': 'Chat deleted',
+        'data': {'session_id': id},
+      });
     }
     return json({'message': 'no route', 'data': {}}, 404);
   });
 
   CortexApi get cortex =>
       CortexApi(baseUrl: 'https://api.test/apps/cortex/v1', client: client);
+  late final list = ChatListController(api: cortex);
 }
 
 Widget app(Widget body) => MaterialApp(
@@ -118,7 +158,7 @@ Future<Api> pumpList(WidgetTester tester, [Api? double]) async {
       SizedBox(
         width: 280,
         child: ChatList(
-          controller: ChatListController(api: api.cortex),
+          controller: api.list,
           location: '/v1/chats',
           now: () => now,
         ),
@@ -157,6 +197,82 @@ Future<void> menu(WidgetTester tester, String id, String item) async {
 }
 
 void main() {
+  for (final width in [390.0, 1200.0]) {
+    testWidgets(
+      'real router keeps mutations current and leaves deleted chat at $width',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final api = Api();
+        final session = SessionController(
+          service: SessionService(cookieReader: () => 'test-csrf'),
+        );
+        await session.refresh();
+        final router = buildRouter(
+          session: session,
+          auth: AuthService(AuthApiAdapter(httpClient: api.client)),
+          api: api.cortex,
+          initialLocation: '/v1/chats/$a',
+          isNativeApp: true,
+          emailLoader: () async => null,
+        );
+        await tester.pumpWidget(
+          MaterialApp.router(
+            routerConfig: router,
+            theme: cortexTheme(Brightness.dark),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        );
+        await settle(tester);
+        await tester.tap(find.byKey(const Key('chat-actions')));
+        await settle(tester);
+        await tester.tap(find.text('Rename').last);
+        await settle(tester);
+        await tester.enterText(
+          find.byKey(const Key('rename-title')),
+          'Routed title',
+        );
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await settle(tester);
+        if (width < 600) {
+          await tester.tap(find.byKey(const Key('drawer-button')));
+          await settle(tester);
+        }
+        expect(
+          tester.widget<Text>(find.byKey(const Key('chat-title-$a'))).data,
+          'Routed title',
+        );
+        if (width < 600) {
+          await tester.tap(find.byKey(const Key('sidebar-toggle')));
+          await settle(tester);
+        }
+        await tester.tap(find.byKey(const Key('chat-actions')));
+        await settle(tester);
+        await tester.tap(find.text('Delete').last);
+        await settle(tester);
+        await tester.tap(find.widgetWithText(FilledButton, 'Delete').last);
+        await settle(tester);
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          '/v1/chats',
+        );
+        if (width < 600) {
+          await tester.tap(find.byKey(const Key('drawer-button')));
+          await settle(tester);
+        }
+        expect(find.byKey(const Key('chat-title-$a')), findsNothing);
+        expect(
+          api.requests.where((request) => request.$1 == 'DELETE').length,
+          1,
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+        router.dispose();
+        session.dispose();
+      },
+    );
+  }
   testWidgets(
     'rows keep the API order with relative time and the running dot',
     (tester) async {
@@ -180,7 +296,7 @@ void main() {
     expect(find.text('No chats yet'), findsOneWidget);
   });
 
-  testWidgets('rename and pin go to the API and the list reloads', (
+  testWidgets('rename and pin PATCH results update the API-ordered list', (
     tester,
   ) async {
     final api = await pumpList(tester);
@@ -198,11 +314,128 @@ void main() {
       api.requests,
       contains(('PATCH', '/chats/$b', '{"is_pinned":true}')),
     );
-    await menu(tester, a, 'Unpin');
+    expect(titles(tester), ['Beta recent', 'Zeta pinned', 'Renamed']);
+    await menu(tester, b, 'Unpin');
     expect(
       api.requests,
-      contains(('PATCH', '/chats/$a', '{"is_pinned":false}')),
+      contains(('PATCH', '/chats/$b', '{"is_pinned":false}')),
     );
+    expect(titles(tester), ['Zeta pinned', 'Beta recent', 'Renamed']);
+  });
+
+  testWidgets(
+    'sidebar and header rename update both views and keep page fields',
+    (tester) async {
+      final api = Api();
+      await tester.pumpWidget(
+        app(
+          Row(
+            children: [
+              SizedBox(
+                width: 280,
+                child: ChatList(
+                  controller: api.list,
+                  location: '/v1/chats/$a',
+                  now: () => now,
+                ),
+              ),
+              Expanded(
+                child: ChatScreen(
+                  api: api.cortex,
+                  chats: api.list,
+                  details: DetailsController(),
+                  sessionId: a,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      await settle(tester);
+      await menu(tester, a, 'Rename');
+      await tester.enterText(find.byType(TextField).last, 'Sidebar title');
+      await tester.tap(find.text('Save').last);
+      await settle(tester);
+      expect(find.text('Sidebar title'), findsNWidgets(2));
+      expect(find.byKey(const Key('show-in-memory-graph')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('chat-actions')));
+      await settle(tester);
+      await tester.tap(find.text('Rename').last);
+      await settle(tester);
+      await tester.enterText(
+        find.byKey(const Key('rename-title')),
+        'Header title',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester);
+      expect(find.text('Header title'), findsNWidgets(2));
+      expect(find.byKey(const Key('show-in-memory-graph')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('chat-actions')));
+      await settle(tester);
+      await tester.tap(find.text('Delete').last);
+      await settle(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete').last);
+      await settle(tester);
+      expect(titles(tester), isNot(contains('Header title')));
+    },
+  );
+
+  testWidgets('an older list response cannot restore a deleted conversation', (
+    tester,
+  ) async {
+    final api = await pumpList(tester);
+    api.chatListStarted = Completer<void>();
+    api.chatListGate = Completer<void>();
+    final staleRefresh = api.list.refresh();
+    await api.chatListStarted!.future;
+    expect(await api.list.delete(c), isNull);
+    api.chatListGate!.complete();
+    await staleRefresh;
+    await settle(tester);
+    expect(titles(tester), isNot(contains('Alpha old')));
+  });
+
+  testWidgets('an initial page response cannot overwrite a sidebar rename', (
+    tester,
+  ) async {
+    final api = Api()
+      ..pageStarted = Completer<void>()
+      ..pageGate = Completer<void>();
+    await tester.pumpWidget(
+      app(
+        Row(
+          children: [
+            SizedBox(
+              width: 280,
+              child: ChatList(
+                controller: api.list,
+                location: '/v1/chats/$a',
+                now: () => now,
+              ),
+            ),
+            Expanded(
+              child: ChatScreen(
+                api: api.cortex,
+                chats: api.list,
+                details: DetailsController(),
+                sessionId: a,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await api.pageStarted!.future;
+    await settle(tester);
+    await menu(tester, a, 'Rename');
+    await tester.enterText(find.byType(TextField).last, 'Current title');
+    await tester.tap(find.text('Save').last);
+    await settle(tester);
+    api.pageGate!.complete();
+    await settle(tester);
+    expect(find.text('Current title'), findsNWidgets(2));
   });
 
   testWidgets(

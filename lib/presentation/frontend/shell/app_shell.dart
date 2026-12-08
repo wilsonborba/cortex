@@ -10,6 +10,7 @@ import '../widgets/common/buttons.dart';
 import '../widgets/common/states.dart';
 import 'account_menu.dart';
 import 'details_panel.dart';
+import 'legal_acceptance_panel.dart';
 
 class _Destination {
   const _Destination(this.path, this.icon, this.selectedIcon, this.label);
@@ -34,6 +35,12 @@ final _usage = _Destination(
   AppIcons.usage,
   AppIcons.usageSelected,
   (l) => l.usage,
+);
+final _remote = _Destination(
+  '/v1/remote',
+  AppIcons.systemTheme,
+  AppIcons.systemTheme,
+  (l) => l.remoteSessionsTitle,
 );
 
 const _logo = 'lib/presentation/frontend/assets/img/logo.png';
@@ -187,6 +194,9 @@ class AppShell extends StatefulWidget {
     required this.onLogOut,
     this.chatList,
     this.emailLoader,
+    this.legalEnabled = false,
+    this.legalOnMissingSession,
+    this.legalPanel,
   });
   final String location;
   final Widget child;
@@ -194,6 +204,9 @@ class AppShell extends StatefulWidget {
   final VoidCallback onLogOut;
   final Widget? chatList;
   final Future<String?> Function()? emailLoader;
+  final bool legalEnabled;
+  final Future<void> Function()? legalOnMissingSession;
+  final Widget? legalPanel;
   @override
   State<AppShell> createState() => _AppShellState();
 }
@@ -323,6 +336,11 @@ class _AppShellState extends State<AppShell> {
             selected: _at(_usage.path),
             onTap: () => go(_usage.path),
           ),
+          _NavItem(
+            destination: _remote,
+            selected: _at(_remote.path),
+            onTap: () => go(_remote.path),
+          ),
           Expanded(
             child:
                 widget.chatList ??
@@ -376,7 +394,7 @@ class _AppShellState extends State<AppShell> {
             onPressed: () => context.go('/v1/chats/temporary'),
           ),
           const SizedBox(height: Space.s8),
-          for (final d in [_chats, _usage]) ...[
+          for (final d in [_chats, _usage, _remote]) ...[
             _RailItem(
               tooltip: d.label(l),
               icon: d.iconFor(_at(d.path)),
@@ -463,12 +481,25 @@ class _AppShellState extends State<AppShell> {
                         : _rail(context, prefs, expanded),
                   Expanded(
                     key: const ValueKey('workspace'),
-                    child: expanded
-                        ? widget.child
-                        : _DetailsSheet(
-                            details: widget.details,
-                            child: SafeArea(child: widget.child),
-                          ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        widget.legalPanel ??
+                            LegalAcceptancePanel(
+                              location: widget.location,
+                              enabled: widget.legalEnabled,
+                              onMissingSession: widget.legalOnMissingSession,
+                            ),
+                        Expanded(
+                          child: expanded
+                              ? widget.child
+                              : _DetailsSheet(
+                                  details: widget.details,
+                                  child: SafeArea(child: widget.child),
+                                ),
+                        ),
+                      ],
+                    ),
                   ),
                   if (expanded) _details(context),
                 ],

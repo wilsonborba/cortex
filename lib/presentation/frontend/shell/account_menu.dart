@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../preferences.dart';
 import '../theme/app_icons.dart';
@@ -141,6 +144,13 @@ class _AccountMenuState extends State<AccountMenu> {
     });
   }
 
+  Future<void> _openLegal(String path) async {
+    await launchUrl(
+      Uri.parse('https://asodya.com/$path'),
+      mode: LaunchMode.externalApplication,
+    );
+  }
+
   /// One menu row with a label and a switch. Arrow keys move in tab order
   /// here: the default directional search would also see the pages under a
   /// pushed page.
@@ -218,6 +228,18 @@ class _AccountMenuState extends State<AccountMenu> {
             leadingIcon: const Icon(AppIcons.settings),
             onPressed: widget.onSettings ?? () => context.push('/v1/settings'),
             child: Text(l.settings),
+          ),
+          MenuItemButton(
+            key: const Key('menu-terms-of-service'),
+            leadingIcon: const Icon(AppIcons.document),
+            onPressed: () => unawaited(_openLegal('terms-of-service')),
+            child: Text(l.legalTerms),
+          ),
+          MenuItemButton(
+            key: const Key('menu-privacy-policy'),
+            leadingIcon: const Icon(AppIcons.securityBlock),
+            onPressed: () => unawaited(_openLegal('privacy-policy')),
+            child: Text(l.legalPrivacy),
           ),
           _switchRow(l.themeSwitch, ThemeSwitch(preferences: prefs)),
           _switchRow(l.language, LanguageSwitch(preferences: prefs)),
