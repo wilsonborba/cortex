@@ -2320,6 +2320,114 @@ abstract class AppLocalizations {
   /// **'The file worker did not answer'**
   String get process1050;
 
+  /// No description provided for @process1051.
+  ///
+  /// In en, this message translates to:
+  /// **'The remote session was not found'**
+  String get process1051;
+
+  /// No description provided for @process1052.
+  ///
+  /// In en, this message translates to:
+  /// **'The remote session belongs to another user'**
+  String get process1052;
+
+  /// No description provided for @process1053.
+  ///
+  /// In en, this message translates to:
+  /// **'The approval request was already answered'**
+  String get process1053;
+
+  /// No description provided for @process1054.
+  ///
+  /// In en, this message translates to:
+  /// **'The remote session store is not available'**
+  String get process1054;
+
+  /// No description provided for @process1055.
+  ///
+  /// In en, this message translates to:
+  /// **'The web source blocked access'**
+  String get process1055;
+
+  /// No description provided for @process1056.
+  ///
+  /// In en, this message translates to:
+  /// **'The web source rate limit was reached'**
+  String get process1056;
+
+  /// No description provided for @process1057.
+  ///
+  /// In en, this message translates to:
+  /// **'The child run or action was not found'**
+  String get process1057;
+
+  /// No description provided for @process1058.
+  ///
+  /// In en, this message translates to:
+  /// **'The child run or action is no longer pending'**
+  String get process1058;
+
+  /// No description provided for @process1059.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected model profile is unavailable'**
+  String get process1059;
+
+  /// No description provided for @process1060.
+  ///
+  /// In en, this message translates to:
+  /// **'The output event journal is unavailable'**
+  String get process1060;
+
+  /// No description provided for @process1061.
+  ///
+  /// In en, this message translates to:
+  /// **'The tool turn reached its execution deadline'**
+  String get process1061;
+
+  /// No description provided for @process1062.
+  ///
+  /// In en, this message translates to:
+  /// **'The active tool call stopped reporting progress'**
+  String get process1062;
+
+  /// No description provided for @process1063.
+  ///
+  /// In en, this message translates to:
+  /// **'No speech could be detected in the audio'**
+  String get process1063;
+
+  /// No description provided for @process1064.
+  ///
+  /// In en, this message translates to:
+  /// **'The Remote conversation binding changed; refresh and retry'**
+  String get process1064;
+
+  /// No description provided for @process1065.
+  ///
+  /// In en, this message translates to:
+  /// **'The remote command expired before acknowledgement'**
+  String get process1065;
+
+  /// No description provided for @process1066.
+  ///
+  /// In en, this message translates to:
+  /// **'Administrator access is required'**
+  String get process1066;
+
+  /// No description provided for @process1067.
+  ///
+  /// In en, this message translates to:
+  /// **'The Android release was not found'**
+  String get process1067;
+
+  /// No description provided for @process1068.
+  ///
+  /// In en, this message translates to:
+  /// **'The Android release version or active state conflicts with an existing release'**
+  String get process1068;
+
   /// No description provided for @processUnknown.
   ///
   /// In en, this message translates to:
@@ -4424,6 +4532,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This CLI is working. Wait for the current turn before resuming another conversation.'**
   String get remoteResumeBusy;
+
+  /// No description provided for @remoteShowWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Show work'**
+  String get remoteShowWork;
+
+  /// No description provided for @remoteHideWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide work'**
+  String get remoteHideWork;
+
+  /// No description provided for @remoteConversationDeletedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation deleted from another device.'**
+  String get remoteConversationDeletedNotice;
+
+  /// No description provided for @composerMaxFilesNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'You can attach up to 10 files per message.'**
+  String get composerMaxFilesNotice;
+
+  /// No description provided for @effortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Effort'**
+  String get effortLabel;
+
+  /// No description provided for @effortLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get effortLow;
+
+  /// No description provided for @effortMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get effortMedium;
+
+  /// No description provided for @effortHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get effortHigh;
+
+  /// No description provided for @memoryScopeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get memoryScopeOff;
+
+  /// No description provided for @memoryScopeLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat'**
+  String get memoryScopeLocal;
+
+  /// No description provided for @memoryScopeGlobal.
+  ///
+  /// In en, this message translates to:
+  /// **'All memory'**
+  String get memoryScopeGlobal;
 }
 
 class _AppLocalizationsDelegate

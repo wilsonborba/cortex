@@ -1220,6 +1220,66 @@ class AppLocalizationsPt extends AppLocalizations {
   String get process1050 => 'O processo de arquivos não respondeu.';
 
   @override
+  String get process1051 => 'A sessão remota não foi encontrada.';
+
+  @override
+  String get process1052 => 'A sessão remota pertence a outro usuário.';
+
+  @override
+  String get process1053 => 'A solicitação de aprovação já foi respondida.';
+
+  @override
+  String get process1054 =>
+      'O armazenamento de sessões remotas não está disponível.';
+
+  @override
+  String get process1055 => 'A fonte da web bloqueou o acesso.';
+
+  @override
+  String get process1056 => 'O limite de taxa da fonte da web foi atingido.';
+
+  @override
+  String get process1057 => 'A execução filha ou ação não foi encontrada.';
+
+  @override
+  String get process1058 => 'A execução filha ou ação não está mais pendente.';
+
+  @override
+  String get process1059 =>
+      'O perfil do modelo selecionado não está disponível.';
+
+  @override
+  String get process1060 =>
+      'O registro de eventos de saída não está disponível.';
+
+  @override
+  String get process1061 => 'A execução da ferramenta atingiu o prazo limite.';
+
+  @override
+  String get process1062 =>
+      'A chamada de ferramenta ativa parou de enviar progresso.';
+
+  @override
+  String get process1063 => 'Nenhuma fala foi detectada no áudio.';
+
+  @override
+  String get process1064 =>
+      'O vínculo da conversa remota mudou; atualize e tente novamente.';
+
+  @override
+  String get process1065 => 'O comando remoto expirou antes da confirmação.';
+
+  @override
+  String get process1066 => 'É necessário acesso de administrador.';
+
+  @override
+  String get process1067 => 'A versão Android não foi encontrada.';
+
+  @override
+  String get process1068 =>
+      'A versão ou o estado ativo do lançamento Android entra em conflito com um lançamento existente.';
+
+  @override
   String processUnknown(int number) {
     return 'Ocorreu um problema ($number).';
   }
@@ -2493,4 +2553,39 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get remoteResumeBusy =>
       'Esta CLI está trabalhando. Aguarde o turno atual antes de retomar outra conversa.';
+
+  @override
+  String get remoteShowWork => 'Mostrar trabalho';
+
+  @override
+  String get remoteHideWork => 'Ocultar trabalho';
+
+  @override
+  String get remoteConversationDeletedNotice =>
+      'Conversa excluída de outro dispositivo.';
+
+  @override
+  String get composerMaxFilesNotice =>
+      'Você pode anexar até 10 arquivos por mensagem.';
+
+  @override
+  String get effortLabel => 'Esforço';
+
+  @override
+  String get effortLow => 'Baixo';
+
+  @override
+  String get effortMedium => 'Médio';
+
+  @override
+  String get effortHigh => 'Alto';
+
+  @override
+  String get memoryScopeOff => 'Desativada';
+
+  @override
+  String get memoryScopeLocal => 'Esta conversa';
+
+  @override
+  String get memoryScopeGlobal => 'Toda a memória';
 }

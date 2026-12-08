@@ -122,7 +122,35 @@ class Api {
         },
       });
     }
+    if (path == '/me/settings') {
+      return json({
+        'message': '',
+        'data': {
+          'effort': 'low',
+          'memory_scope': 'local',
+          'thinking': false,
+          'needs_web': false,
+          'web_mode': 'fast',
+          'cli_auto_update': false,
+        },
+      });
+    }
+    if (path == '/me/events' && request.method == 'GET') {
+      return http.StreamedResponse(
+        const Stream.empty(),
+        200,
+        headers: {'content-type': 'text/event-stream'},
+      );
+    }
     if (path == '/personas') return json({'message': '', 'data': personas});
+    if (path == '/files/batch') {
+      return json({
+        'message': 'Files saved',
+        'data': [
+          {'file_id': 'r-1'},
+        ],
+      }, 201);
+    }
     if (path == '/files') {
       final fileName = RegExp(r'filename="([^"]+)"').firstMatch(text)?.group(1);
       await fileUploadGates[fileName]?.future;
@@ -163,8 +191,10 @@ class Api {
       }, 400);
     }
     final out = Stream.fromIterable(events.map(utf8.encode));
+    final hold =
+        keepOpen && (request.method == 'POST' || path.startsWith('/outputs/'));
     return http.StreamedResponse(
-      keepOpen ? StreamGroup.merge([out, open.stream]) : out,
+      hold ? StreamGroup.merge([out, open.stream]) : out,
       200,
       headers: {'content-type': 'text/event-stream'},
     );
@@ -1585,4 +1615,87 @@ void main() {
     expect(clipboard, 'Copy **this answer**');
     await stopReconnecting(tester, chat);
   });
+
+  testWidgets(
+    'multi-file batch upload caps at 10, hydrates input_attachments, and sends effort/memory_scope',
+    (tester) async {
+      final fake = Api();
+      fake.page = {
+        'chat': {
+          'session_id': sid,
+          'title': 'Multi-file chat',
+          'is_pinned': false,
+          'effort': 'high',
+          'memory_scope': 'local',
+        },
+        'inputs': [
+          {
+            'input_id': 'i-multi',
+            'text': 'Check these files',
+            'created_at': '2026-11-11T22:30:00Z',
+          },
+        ],
+        'input_attachments': {
+          'i-multi': [
+            {'file_id': 'f-1', 'filename': 'notes.md'},
+            {'file_id': 'f-2', 'filename': 'budget.csv'},
+          ],
+        },
+        'outputs': [
+          {
+            'input_id': 'i-multi',
+            'output_id': oid,
+            'session_id': sid,
+            'status': 'done',
+            'text': 'Read both.',
+          },
+        ],
+      };
+      final (loaded, _) = await pump(tester, session: sid, api: fake);
+      expect(find.text('notes.md'), findsOneWidget);
+      expect(find.text('budget.csv'), findsOneWidget);
+      expect(loaded.options.effort, 'high');
+      expect(loaded.options.memoryScope, 'local');
+      await stopReconnecting(tester, loaded);
+
+      final picked = [
+        for (var i = 1; i <= 12; i++)
+          (
+            name: 'doc_$i.txt',
+            contentType: 'text/plain',
+            bytes: utf8.encode('body $i'),
+          ),
+      ];
+      final freshApi = Api();
+      final freshCortex = CortexApi(
+        baseUrl: 'https://api.test/apps/cortex/v1',
+        client: freshApi.client,
+      );
+      final chat = ChatController(api: freshCortex);
+      addTearDown(chat.dispose);
+      chat.modelCatalog = ChatModelCatalog.fromJson({
+        'models': [
+          {
+            'id': 'cortex-t0',
+            'name': 'T0',
+            'tier': 't0',
+            'max_input_tokens': 5120,
+          },
+        ],
+        'budget': {
+          'unit': 'utf8_bytes',
+          'bytes_per_token': 3,
+          'copies': 2,
+        },
+      });
+      chat.selectedModelId = 'cortex-t0';
+      await chat.attachMany([
+        for (final f in picked)
+          AttachedFile(f.name, f.bytes.length, f.contentType, f.bytes),
+      ]);
+      expect(chat.files.length, ChatController.maxAttachments);
+      expect(chat.atFileLimit, isTrue);
+      await tester.runAsync(() async {});
+    },
+  );
 }
