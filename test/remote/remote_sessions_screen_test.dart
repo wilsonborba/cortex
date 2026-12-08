@@ -198,6 +198,11 @@ void main() {
                 'description': 'Exit locally',
                 'remote_safe': false,
               },
+              {
+                'name': '/resume',
+                'description': 'resume a saved chat by ID',
+                'remote_safe': true,
+              },
             ],
           },
         }),
@@ -210,6 +215,9 @@ void main() {
       expect(find.text('/model'), findsOneWidget);
       expect(find.text('/stats'), findsOneWidget);
       expect(find.text('/quit'), findsNothing);
+      // The phone resumes from its chat list, not from the command picker.
+      expect(find.text('/resume'), findsNothing);
+      expect(controller.commands.map((c) => c.name), contains('/resume'));
       await tester.enterText(input, '/mo');
       await tester.pump();
       expect(find.text('/model'), findsOneWidget);
