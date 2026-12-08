@@ -2197,7 +2197,7 @@ abstract class AppLocalizations {
   /// No description provided for @process1030.
   ///
   /// In en, this message translates to:
-  /// **'The file type is not supported'**
+  /// **'The file type is not supported. Use PDF, DOC, DOCX, TXT, MD, CSV, an image, audio or video.'**
   String get process1030;
 
   /// No description provided for @process1031.
@@ -2655,6 +2655,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This profile does not support image attachments.'**
   String get modelNoVision;
+
+  /// No description provided for @attachmentTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The upload took too long. Retry the file.'**
+  String get attachmentTimeout;
 
   /// No description provided for @composerEmptyReason.
   ///

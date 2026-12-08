@@ -15,6 +15,13 @@ class AttachedFile {
   int? errorNumber;
   String? errorMessage;
   bool uploading = false;
+
+  /// The selected model cannot read images, so the image was not uploaded.
+  bool needsVision = false;
+
+  /// The upload did not answer within [CortexApi.uploadTimeout].
+  bool timedOut = false;
+  bool get isImage => contentType.toLowerCase().startsWith('image/');
 }
 
 class Exchange {
@@ -281,57 +288,16 @@ class ChatController extends ChangeNotifier {
     await _uploadFile(file);
   }
 
-  /// Attaches up to [maxAttachments] files and uploads them as a batch.
+  /// Attaches up to [maxAttachments] files. Each file is uploaded on its own
+  /// request, so each file shows its own result or its own error.
   Future<void> attachMany(List<AttachedFile> incoming) async {
     if (_disposed || incoming.isEmpty) return;
     final room = maxAttachments - files.length;
     if (room <= 0) return;
     final accepted = incoming.take(room).toList();
-    if (accepted.length == 1) {
-      await attach(accepted.first);
-      return;
-    }
-    for (final file in accepted) {
-      file
-        ..fileId = null
-        ..errorNumber = null
-        ..errorMessage = null
-        ..uploading = true;
-      files.add(file);
-    }
+    files.addAll(accepted);
     _notify();
-    try {
-      final results = await api.uploadBatch([
-        for (final file in accepted)
-          (name: file.name, bytes: file.bytes, contentType: file.contentType),
-      ], temporary: temporary);
-      if (_disposed) return;
-      for (var i = 0; i < accepted.length; i++) {
-        final file = accepted[i];
-        if (!files.contains(file)) continue;
-        if (i < results.length) {
-          file.fileId = results[i].fileId;
-          file.errorNumber = results[i].noticeNumber;
-        } else {
-          file.errorMessage = '';
-        }
-        file.uploading = false;
-      }
-    } on ApiError catch (e) {
-      for (final file in accepted) {
-        if (!files.contains(file)) continue;
-        file.errorNumber = e.number;
-        file.errorMessage = e.message;
-        file.uploading = false;
-      }
-    } catch (_) {
-      for (final file in accepted) {
-        if (!files.contains(file)) continue;
-        file.errorMessage = '';
-        file.uploading = false;
-      }
-    }
-    _notify();
+    await Future.wait([for (final file in accepted) _uploadFile(file)]);
   }
 
   Future<void> retryFailedUploads() async {
@@ -358,7 +324,13 @@ class ChatController extends ChangeNotifier {
       ..fileId = null
       ..errorNumber = null
       ..errorMessage = null
-      ..uploading = true;
+      ..timedOut = false
+      ..needsVision = file.isImage && selectedModel?.supportsVision != true;
+    if (file.needsVision) {
+      _notify();
+      return;
+    }
+    file.uploading = true;
     _notify();
     try {
       final result = await api.upload(
@@ -373,6 +345,8 @@ class ChatController extends ChangeNotifier {
     } on ApiError catch (e) {
       file.errorNumber = e.number;
       file.errorMessage = e.message;
+    } on TimeoutException {
+      file.timedOut = true;
     } catch (_) {
       file.errorMessage = '';
     }
