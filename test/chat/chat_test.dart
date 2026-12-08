@@ -61,6 +61,9 @@ class Api {
   bool fileNotSaved = false;
   Completer<void>? fileUploadGate;
   final fileUploadGates = <String, Completer<void>>{};
+
+  /// Error number the fake API returns for a file name.
+  final fileErrors = <String, int>{};
   int maxTokens = 5120;
   Map<String, dynamic> modelFields = const {};
   List<Map<String, dynamic>> personas = [];
@@ -143,23 +146,22 @@ class Api {
       );
     }
     if (path == '/personas') return json({'message': '', 'data': personas});
-    if (path == '/files/batch') {
-      return json({
-        'message': 'Files saved',
-        'data': [
-          {'file_id': 'r-1'},
-        ],
-      }, 201);
-    }
     if (path == '/files') {
       final fileName = RegExp(r'filename="([^"]+)"').firstMatch(text)?.group(1);
       await fileUploadGates[fileName]?.future;
       await fileUploadGate?.future;
       if (fileNotSaved) {
         return json({
-          'message': 'File was not saved',
-          'data': {'notice_number': 1040},
-        });
+          'message': 'The file was not saved',
+          'data': {'error_number': 1040},
+        }, 503);
+      }
+      final error = fileErrors[fileName];
+      if (error != null) {
+        return json({
+          'message': 'The file was refused',
+          'data': {'error_number': error},
+        }, 400);
       }
       return json({
         'message': 'File saved',
@@ -1052,6 +1054,105 @@ void main() {
     },
   );
 
+  testWidgets('each attached file uploads alone and shows its own error', (
+    tester,
+  ) async {
+    final api = Api()..fileErrors['tool.exe'] = 1030;
+    final (chat, _) = await pump(
+      tester,
+      api: api,
+      files: [
+        (name: 'plan.pdf', contentType: 'application/pdf', bytes: [1]),
+        (name: 'tool.exe', contentType: 'application/octet-stream', bytes: [2]),
+        (name: 'talk.mp4', contentType: 'video/mp4', bytes: [3]),
+      ],
+    );
+    await tester.tap(find.byKey(const Key('attach')));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(
+      api.requests.where((r) => r.$1 == 'POST' && r.$2 == '/files'),
+      hasLength(3),
+    );
+    expect(api.requests.any((r) => r.$2 == '/files/batch'), isFalse);
+    final byName = {for (final file in chat.files) file.name: file};
+    expect(byName['plan.pdf']!.fileId, 'r-1');
+    expect(byName['talk.mp4']!.fileId, 'r-1');
+    expect(byName['tool.exe']!.fileId, isNull);
+    expect(byName['tool.exe']!.errorNumber, 1030);
+    expect(
+      find.byTooltip(
+        'The file type is not supported. Use PDF, DOC, DOCX, TXT, MD, CSV, '
+        'an image, audio or video.',
+      ),
+      findsOneWidget,
+    );
+    expect(chat.hasUnreadyFiles, isTrue);
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets('a model without vision takes documents but holds images', (
+    tester,
+  ) async {
+    final (chat, api) = await pump(
+      tester,
+      files: [
+        (name: 'notes.md', contentType: 'text/markdown', bytes: [1]),
+        (name: 'photo.png', contentType: 'image/png', bytes: [2]),
+      ],
+    );
+    chat.modelCatalog = ChatModelCatalog.fromJson({
+      'models': [
+        {
+          'id': 'text-only',
+          'tier': 't0',
+          'name': 'Text only',
+          'capabilities': ['text'],
+        },
+      ],
+      'default_model_id': 'text-only',
+      'max_input_tokens': 512,
+    });
+    chat.selectedModelId = 'text-only';
+    await tester.pump();
+    final attach = tester.widget<IconButton>(find.byKey(const Key('attach')));
+    expect(attach.onPressed, isNotNull);
+    await tester.tap(find.byKey(const Key('attach')));
+    await tester.pump(const Duration(milliseconds: 50));
+    final uploads = api.requests.where((r) => r.$2 == '/files').toList();
+    expect(uploads, hasLength(1));
+    expect(uploads.single.$3, contains('filename="notes.md"'));
+    final photo = chat.files.firstWhere((file) => file.name == 'photo.png');
+    expect(photo.needsVision, isTrue);
+    expect(
+      find.byTooltip('This profile does not support image attachments.'),
+      findsOneWidget,
+    );
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets('a stalled upload ends with a retry message', (tester) async {
+    final api = Api()..fileUploadGate = Completer<void>();
+    final (chat, _) = await pump(
+      tester,
+      api: api,
+      files: [
+        (name: 'long.mp4', contentType: 'video/mp4', bytes: [1]),
+      ],
+    );
+    await tester.tap(find.byKey(const Key('attach')));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(chat.files.single.uploading, isTrue);
+    await tester.pump(CortexApi.uploadTimeout);
+    expect(chat.files.single.uploading, isFalse);
+    expect(chat.files.single.timedOut, isTrue);
+    expect(
+      find.byTooltip('The upload took too long. Retry the file.'),
+      findsOneWidget,
+    );
+    api.fileUploadGate!.complete();
+    await stopReconnecting(tester, chat);
+  });
+
   testWidgets('files upload first through POST /files, then go as file_ids', (
     tester,
   ) async {
@@ -1682,11 +1783,7 @@ void main() {
             'max_input_tokens': 5120,
           },
         ],
-        'budget': {
-          'unit': 'utf8_bytes',
-          'bytes_per_token': 3,
-          'copies': 2,
-        },
+        'budget': {'unit': 'utf8_bytes', 'bytes_per_token': 3, 'copies': 2},
       });
       chat.selectedModelId = 'cortex-t0';
       await chat.attachMany([

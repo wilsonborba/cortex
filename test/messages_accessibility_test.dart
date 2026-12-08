@@ -30,7 +30,7 @@ void main() {
               )
               as Map;
       final entries = snapshot['entries'] as List;
-      final api = File('../cortex_api_dev/src/core/process_numbers.rs');
+      final api = File('../cortex_api/src/core/process_numbers.rs');
       if (api.existsSync()) {
         final numbers = RegExp(r'number: (\d+),')
             .allMatches(api.readAsStringSync())
@@ -273,7 +273,7 @@ void main() {
   test(
     'all API steps translate and keep file names and URLs as data',
     () async {
-      final source = File('../cortex_api_dev/src/domain/models/events.rs');
+      final source = File('../cortex_api/src/domain/models/events.rs');
       final steps = source.existsSync()
           ? RegExp(
               r'#\[serde\(rename = "([^\"]+)"\)\]',
