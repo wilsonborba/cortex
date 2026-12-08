@@ -1207,6 +1207,62 @@ class AppLocalizationsEn extends AppLocalizations {
   String get process1050 => 'The file worker did not answer';
 
   @override
+  String get process1051 => 'The remote session was not found';
+
+  @override
+  String get process1052 => 'The remote session belongs to another user';
+
+  @override
+  String get process1053 => 'The approval request was already answered';
+
+  @override
+  String get process1054 => 'The remote session store is not available';
+
+  @override
+  String get process1055 => 'The web source blocked access';
+
+  @override
+  String get process1056 => 'The web source rate limit was reached';
+
+  @override
+  String get process1057 => 'The child run or action was not found';
+
+  @override
+  String get process1058 => 'The child run or action is no longer pending';
+
+  @override
+  String get process1059 => 'The selected model profile is unavailable';
+
+  @override
+  String get process1060 => 'The output event journal is unavailable';
+
+  @override
+  String get process1061 => 'The tool turn reached its execution deadline';
+
+  @override
+  String get process1062 => 'The active tool call stopped reporting progress';
+
+  @override
+  String get process1063 => 'No speech could be detected in the audio';
+
+  @override
+  String get process1064 =>
+      'The Remote conversation binding changed; refresh and retry';
+
+  @override
+  String get process1065 => 'The remote command expired before acknowledgement';
+
+  @override
+  String get process1066 => 'Administrator access is required';
+
+  @override
+  String get process1067 => 'The Android release was not found';
+
+  @override
+  String get process1068 =>
+      'The Android release version or active state conflicts with an existing release';
+
+  @override
   String processUnknown(int number) {
     return 'Something went wrong ($number).';
   }
@@ -2466,4 +2522,39 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get remoteResumeBusy =>
       'This CLI is working. Wait for the current turn before resuming another conversation.';
+
+  @override
+  String get remoteShowWork => 'Show work';
+
+  @override
+  String get remoteHideWork => 'Hide work';
+
+  @override
+  String get remoteConversationDeletedNotice =>
+      'Conversation deleted from another device.';
+
+  @override
+  String get composerMaxFilesNotice =>
+      'You can attach up to 10 files per message.';
+
+  @override
+  String get effortLabel => 'Effort';
+
+  @override
+  String get effortLow => 'Low';
+
+  @override
+  String get effortMedium => 'Medium';
+
+  @override
+  String get effortHigh => 'High';
+
+  @override
+  String get memoryScopeOff => 'Off';
+
+  @override
+  String get memoryScopeLocal => 'This chat';
+
+  @override
+  String get memoryScopeGlobal => 'All memory';
 }
