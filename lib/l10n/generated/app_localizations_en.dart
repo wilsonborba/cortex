@@ -142,7 +142,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startChat => 'Start a chat';
 
   @override
-  String get seeHow => 'See how it works';
+  String get heroInstallCli => 'Install the Cortex CLI';
+
+  @override
+  String get heroCopyCommand => 'Copy command';
 
   @override
   String get example => 'Example';
@@ -301,7 +304,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get whatFilesText =>
-      'PDF (with OCR for scanned pages), DOCX with tables, audio up to 10 minutes and images.';
+      'PDF (with OCR for scanned pages), DOC and DOCX with tables, CSV, Markdown and text, audio and video up to 10 minutes, and images.';
 
   @override
   String get whatThinking => 'Thinking';
@@ -1144,7 +1147,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get process1029 => 'Memory could not be loaded';
 
   @override
-  String get process1030 => 'The file type is not supported';
+  String get process1030 =>
+      'The file type is not supported. Use PDF, DOC, DOCX, TXT, MD, CSV, an image, audio or video.';
 
   @override
   String get process1031 => 'The file is over the size limit';
@@ -1390,6 +1394,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get modelNoVision =>
       'This profile does not support image attachments.';
+
+  @override
+  String get attachmentTimeout => 'The upload took too long. Retry the file.';
 
   @override
   String get composerEmptyReason => 'Write a message before sending.';
@@ -2557,4 +2564,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get memoryScopeGlobal => 'All memory';
+
+  @override
+  String settingDefaultMark(String choice) {
+    return '$choice (default)';
+  }
+
+  @override
+  String get useAccountDefaults => 'Use account defaults';
+
+  @override
+  String get chatSettingsNotSaved =>
+      'The chat settings were not saved. Change the setting again to retry.';
+
+  @override
+  String get settingsChats => 'Chats';
+
+  @override
+  String get chatDefaultsTitle => 'Defaults for new chats';
+
+  @override
+  String get chatDefaultsIntro =>
+      'A new chat starts with these settings. In a chat, the Options menu changes the settings of that chat only.';
+
+  @override
+  String get chatDefaultsEffortHint =>
+      'Low answers fast. High plans, checks and reads more sources.';
+
+  @override
+  String get chatDefaultsMemoryHint =>
+      'This chat searches only the memories of the chat. All memory searches every chat.';
+
+  @override
+  String get chatDefaultsWebHint =>
+      'Off answers without the internet. Medium and deep read more pages.';
+
+  @override
+  String get chatDefaultsThinkingHint =>
+      'Shows the thinking steps before the final answer.';
+
+  @override
+  String get chatDefaultsCliUpdateHint =>
+      'Cortex CLI installs a new release when it starts.';
+
+  @override
+  String get cliAutoUpdate => 'CLI automatic updates';
+
+  @override
+  String get chatDefaultsLoadFailed => 'The chat defaults could not be loaded.';
+
+  @override
+  String get chatDefaultsSaveFailed => 'The change was not saved. Try again.';
 }

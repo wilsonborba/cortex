@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/settings.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../preferences.dart';
 import '../theme/app_icons.dart';
@@ -234,7 +235,8 @@ class _AccountMenuState extends State<AccountMenu> {
           MenuItemButton(
             key: const Key('account-usage'),
             leadingIcon: const Icon(AppIcons.usage),
-            onPressed: widget.onUsage ?? () => context.push('/v1/settings/usage'),
+            onPressed:
+                widget.onUsage ?? () => context.push('/v1/settings/usage'),
             child: Text(l.usage),
           ),
           MenuItemButton(
@@ -256,6 +258,23 @@ class _AccountMenuState extends State<AccountMenu> {
             leadingIcon: const Icon(AppIcons.logOut),
             onPressed: widget.onLogOut,
             child: Text(l.logOut),
+          ),
+          // The version compiled into this running build (cortex 1.3).
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.s12,
+              Space.s4,
+              Space.s12,
+              Space.s8,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: Space.sidebarWidth),
+              child: SelectableText(
+                l.version(AppSettings.buildVersion),
+                key: const Key('account-version'),
+                style: TextStyles.caption1.copyWith(color: p.muted),
+              ),
+            ),
           ),
         ],
         builder: (context, controller, _) {

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'shell/chat_defaults_page.dart';
 import 'shell/settings_page.dart';
 import '../../domain/models/telemetry.dart';
 import '../../domain/services/usage_controller.dart';
@@ -136,6 +137,7 @@ GoRouter buildRouter({
       cancelOnError: true,
     );
   }
+
   session.addListener(syncUserEvents);
   Future<void> signOut() async {
     await auth.signOut();
@@ -253,6 +255,14 @@ GoRouter buildRouter({
                 path: '/v1/settings',
                 builder: (_, _) => const SettingsScreen(),
                 routes: [
+                  GoRoute(
+                    path: 'chats',
+                    builder: (c, _) => screenPage(
+                      c,
+                      (l) => l.settingsChats,
+                      () => ChatDefaultsPage(api: cortex),
+                    ),
+                  ),
                   GoRoute(
                     path: 'memory',
                     pageBuilder: (c, s) => NoTransitionPage(

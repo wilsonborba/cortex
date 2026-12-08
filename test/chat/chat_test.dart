@@ -61,6 +61,9 @@ class Api {
   bool fileNotSaved = false;
   Completer<void>? fileUploadGate;
   final fileUploadGates = <String, Completer<void>>{};
+
+  /// Error number the fake API returns for a file name.
+  final fileErrors = <String, int>{};
   int maxTokens = 5120;
   Map<String, dynamic> modelFields = const {};
   List<Map<String, dynamic>> personas = [];
@@ -143,23 +146,22 @@ class Api {
       );
     }
     if (path == '/personas') return json({'message': '', 'data': personas});
-    if (path == '/files/batch') {
-      return json({
-        'message': 'Files saved',
-        'data': [
-          {'file_id': 'r-1'},
-        ],
-      }, 201);
-    }
     if (path == '/files') {
       final fileName = RegExp(r'filename="([^"]+)"').firstMatch(text)?.group(1);
       await fileUploadGates[fileName]?.future;
       await fileUploadGate?.future;
       if (fileNotSaved) {
         return json({
-          'message': 'File was not saved',
-          'data': {'notice_number': 1040},
-        });
+          'message': 'The file was not saved',
+          'data': {'error_number': 1040},
+        }, 503);
+      }
+      final error = fileErrors[fileName];
+      if (error != null) {
+        return json({
+          'message': 'The file was refused',
+          'data': {'error_number': error},
+        }, 400);
       }
       return json({
         'message': 'File saved',
@@ -219,6 +221,7 @@ Future<(ChatController, Api)> pump(
   Size viewport = const Size(1200, 900),
   Locale locale = const Locale('en'),
   double textScale = 1,
+  bool loadDefaults = false,
 }) async {
   tester.view.physicalSize = viewport;
   tester.view.devicePixelRatio = 1;
@@ -231,6 +234,7 @@ Future<(ChatController, Api)> pump(
   final chat = ChatController(
     api: cortex,
     sessionId: session,
+    loadDefaults: loadDefaults,
     reconnectDelay: const Duration(milliseconds: 10),
   );
   await tester.pumpWidget(
@@ -1052,6 +1056,229 @@ void main() {
     },
   );
 
+  group('chat settings (cortex 1.4)', () {
+    List<Object?> settingsPatches(Api api) => [
+      for (final r in api.requests)
+        if (r.$1 == 'PATCH' && r.$2 == '/chats/$sid/settings') jsonDecode(r.$3),
+    ];
+
+    test('a saved chat uses its overrides over the account defaults', () async {
+      final api = Api();
+      api.page = {
+        ...api.page,
+        'chat': {
+          'session_id': sid,
+          'title': 'Saved chat',
+          'effort_override': 'high',
+          'needs_web_override': true,
+          'web_mode_override': 'deep',
+        },
+      };
+      final chat = ChatController(
+        api: CortexApi(
+          baseUrl: 'https://api.test/apps/cortex/v1',
+          client: api.client,
+        ),
+        sessionId: sid,
+        loadDefaults: true,
+      );
+      addTearDown(chat.dispose);
+      await chat.open();
+      expect(chat.options.effort, 'high');
+      expect(chat.options.web, WebChoice.deep);
+      expect(chat.options.memoryScope, 'local');
+      expect(chat.hasOverrides, isTrue);
+
+      // The account default value is stored as "inherit".
+      await chat.setEffort('low');
+      await chat.setMemoryScope('global');
+      await chat.useAccountDefaults();
+      expect(settingsPatches(api), [
+        {'effort_override': null},
+        {'memory_scope_override': 'global'},
+        {
+          'effort_override': null,
+          'memory_scope_override': null,
+          'thinking_override': null,
+          'needs_web_override': null,
+          'web_mode_override': null,
+        },
+      ]);
+      expect(chat.hasOverrides, isFalse);
+      expect(chat.options.web, WebChoice.off);
+      expect(chat.options.memoryScope, 'local');
+      expect(chat.options.effort, 'low');
+    });
+
+    testWidgets('a new chat saves its changed settings once it has an id', (
+      tester,
+    ) async {
+      final (chat, api) = await pump(tester);
+      await chat.setEffort('high');
+      await chat.setWeb(WebChoice.medium);
+      expect(settingsPatches(api), isEmpty);
+      await send(tester, 'hello');
+      final input = jsonDecode(
+        api.requests.firstWhere((r) => r.$1 == 'POST' && r.$2 == '/chats').$3,
+      );
+      expect(input['effort'], 'high');
+      expect(input['web_mode'], 'medium');
+      expect(settingsPatches(api), [
+        {
+          'effort_override': 'high',
+          'needs_web_override': true,
+          'web_mode_override': 'medium',
+        },
+      ]);
+      await stopReconnecting(tester, chat);
+    });
+
+    testWidgets('the options menu marks defaults and can reset the chat', (
+      tester,
+    ) async {
+      // The fake account defaults: effort low, memory local, web off.
+      final (chat, _) = await pump(
+        tester,
+        viewport: const Size(390, 844),
+        loadDefaults: true,
+      );
+      await tester.tap(find.byKey(const Key('composer-options')));
+      await tester.pumpAndSettle();
+      expect(find.text('Effort: Low (default)'), findsOneWidget);
+      expect(find.text('Memory: This chat (default)'), findsOneWidget);
+      expect(find.text('Web: Off (default)'), findsOneWidget);
+      expect(find.byKey(const Key('use-account-defaults')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('effort-high')));
+      await tester.pumpAndSettle();
+      expect(chat.overrides['effort'], 'high');
+      await tester.tap(find.byKey(const Key('use-account-defaults')));
+      await tester.pumpAndSettle();
+      expect(chat.hasOverrides, isFalse);
+      expect(chat.options.effort, 'low');
+      await stopReconnecting(tester, chat);
+    });
+  });
+
+  testWidgets('wide composer sets effort and memory scope for the chat', (
+    tester,
+  ) async {
+    final (chat, _) = await pump(tester);
+    await tester.tap(find.byKey(const Key('effort-choice')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('effort-high')));
+    await tester.pumpAndSettle();
+    expect(chat.options.effort, 'high');
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('memory-choice')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('memory-scope-global')));
+    await tester.pumpAndSettle();
+    expect(chat.options.memoryScope, 'global');
+    expect(chat.overrides, {'effort': 'high', 'memory_scope': 'global'});
+    expect(find.text('Memory: All memory'), findsWidgets);
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets('each attached file uploads alone and shows its own error', (
+    tester,
+  ) async {
+    final api = Api()..fileErrors['tool.exe'] = 1030;
+    final (chat, _) = await pump(
+      tester,
+      api: api,
+      files: [
+        (name: 'plan.pdf', contentType: 'application/pdf', bytes: [1]),
+        (name: 'tool.exe', contentType: 'application/octet-stream', bytes: [2]),
+        (name: 'talk.mp4', contentType: 'video/mp4', bytes: [3]),
+      ],
+    );
+    await tester.tap(find.byKey(const Key('attach')));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(
+      api.requests.where((r) => r.$1 == 'POST' && r.$2 == '/files'),
+      hasLength(3),
+    );
+    expect(api.requests.any((r) => r.$2 == '/files/batch'), isFalse);
+    final byName = {for (final file in chat.files) file.name: file};
+    expect(byName['plan.pdf']!.fileId, 'r-1');
+    expect(byName['talk.mp4']!.fileId, 'r-1');
+    expect(byName['tool.exe']!.fileId, isNull);
+    expect(byName['tool.exe']!.errorNumber, 1030);
+    expect(
+      find.byTooltip(
+        'The file type is not supported. Use PDF, DOC, DOCX, TXT, MD, CSV, '
+        'an image, audio or video.',
+      ),
+      findsOneWidget,
+    );
+    expect(chat.hasUnreadyFiles, isTrue);
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets('a model without vision takes documents but holds images', (
+    tester,
+  ) async {
+    final (chat, api) = await pump(
+      tester,
+      files: [
+        (name: 'notes.md', contentType: 'text/markdown', bytes: [1]),
+        (name: 'photo.png', contentType: 'image/png', bytes: [2]),
+      ],
+    );
+    chat.modelCatalog = ChatModelCatalog.fromJson({
+      'models': [
+        {
+          'id': 'text-only',
+          'tier': 't0',
+          'name': 'Text only',
+          'capabilities': ['text'],
+        },
+      ],
+      'default_model_id': 'text-only',
+      'max_input_tokens': 512,
+    });
+    chat.selectedModelId = 'text-only';
+    await tester.pump();
+    final attach = tester.widget<IconButton>(find.byKey(const Key('attach')));
+    expect(attach.onPressed, isNotNull);
+    await tester.tap(find.byKey(const Key('attach')));
+    await tester.pump(const Duration(milliseconds: 50));
+    final uploads = api.requests.where((r) => r.$2 == '/files').toList();
+    expect(uploads, hasLength(1));
+    expect(uploads.single.$3, contains('filename="notes.md"'));
+    final photo = chat.files.firstWhere((file) => file.name == 'photo.png');
+    expect(photo.needsVision, isTrue);
+    expect(
+      find.byTooltip('This profile does not support image attachments.'),
+      findsOneWidget,
+    );
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets('a stalled upload ends with a retry message', (tester) async {
+    final api = Api()..fileUploadGate = Completer<void>();
+    final (chat, _) = await pump(
+      tester,
+      api: api,
+      files: [
+        (name: 'long.mp4', contentType: 'video/mp4', bytes: [1]),
+      ],
+    );
+    await tester.tap(find.byKey(const Key('attach')));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(chat.files.single.uploading, isTrue);
+    await tester.pump(CortexApi.uploadTimeout);
+    expect(chat.files.single.uploading, isFalse);
+    expect(chat.files.single.timedOut, isTrue);
+    expect(
+      find.byTooltip('The upload took too long. Retry the file.'),
+      findsOneWidget,
+    );
+    api.fileUploadGate!.complete();
+    await stopReconnecting(tester, chat);
+  });
+
   testWidgets('files upload first through POST /files, then go as file_ids', (
     tester,
   ) async {
@@ -1625,8 +1852,9 @@ void main() {
           'session_id': sid,
           'title': 'Multi-file chat',
           'is_pinned': false,
-          'effort': 'high',
-          'memory_scope': 'local',
+          // The chat page returns the overrides of this chat (cortex_api).
+          'effort_override': 'high',
+          'memory_scope_override': 'local',
         },
         'inputs': [
           {
@@ -1682,11 +1910,7 @@ void main() {
             'max_input_tokens': 5120,
           },
         ],
-        'budget': {
-          'unit': 'utf8_bytes',
-          'bytes_per_token': 3,
-          'copies': 2,
-        },
+        'budget': {'unit': 'utf8_bytes', 'bytes_per_token': 3, 'copies': 2},
       });
       chat.selectedModelId = 'cortex-t0';
       await chat.attachMany([

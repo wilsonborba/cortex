@@ -361,6 +361,9 @@ class CortexApi {
     }
   }
 
+  /// Longest wait for one upload, including extraction and transcription.
+  static const uploadTimeout = Duration(minutes: 10);
+
   /// POST /files (multipart, 8.2).
   Future<UploadResult> upload(
     String name,
@@ -382,80 +385,16 @@ class CortexApi {
       );
     if (temporary) request.fields['temporary'] = 'true';
     if (requireReadable) request.fields['require_readable'] = 'true';
-    final data =
-        ((await _checkedBody(
-              await http.Response.fromStream(await _client.send(request)),
-            ))['data']
-            as Map?) ??
-        const {};
+    // Transcription of a long video can take minutes; a stalled save must end.
+    final response = await _client
+        .send(request)
+        .then(http.Response.fromStream)
+        .timeout(uploadTimeout);
+    final data = ((await _checkedBody(response))['data'] as Map?) ?? const {};
     return UploadResult(
       fileId: data['file_id'] as String?,
       noticeNumber: (data['notice_number'] as num?)?.toInt(),
     );
-  }
-
-  /// POST /files/batch (multipart, up to 10 files), falling back to /files
-  /// when running against an older API endpoint.
-  Future<List<UploadResult>> uploadBatch(
-    List<({String name, List<int> bytes, String contentType})> batch, {
-    bool temporary = false,
-    bool requireReadable = false,
-  }) async {
-    if (batch.isEmpty) return const [];
-    if (batch.length == 1) {
-      final one = batch.first;
-      return [
-        await upload(
-          one.name,
-          one.bytes,
-          one.contentType,
-          temporary: temporary,
-          requireReadable: requireReadable,
-        ),
-      ];
-    }
-    final request = http.MultipartRequest('POST', _uri('/files/batch'))
-      ..headers.addAll(_headers(json: false))
-      ..fields['app_id'] = appId;
-    if (temporary) request.fields['temporary'] = 'true';
-    if (requireReadable) request.fields['require_readable'] = 'true';
-    for (final item in batch) {
-      request.files.add(
-        http.MultipartFile.fromBytes(
-          'files',
-          item.bytes,
-          filename: item.name,
-          contentType: _media(item.contentType),
-        ),
-      );
-    }
-    try {
-      final body = await _checkedBody(
-        await http.Response.fromStream(await _client.send(request)),
-      );
-      final data = body['data'];
-      final list = data is Map ? (data['files'] as List? ?? const []) : const [];
-      return [
-        for (final entry in list)
-          if (entry is Map)
-            UploadResult(
-              fileId: entry['file_id'] as String?,
-              noticeNumber: (entry['notice_number'] as num?)?.toInt(),
-            ),
-      ];
-    } on ApiError catch (e) {
-      if (e.status != 404 && e.status != 405) rethrow;
-      return [
-        for (final item in batch)
-          await upload(
-            item.name,
-            item.bytes,
-            item.contentType,
-            temporary: temporary,
-            requireReadable: requireReadable,
-          ),
-      ];
-    }
   }
 
   /// Reads one authenticated file through the existing owner/app-scoped route.
