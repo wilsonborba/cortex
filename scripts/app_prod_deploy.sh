@@ -6,15 +6,17 @@ REPO_DIR=$(cd "$SCRIPT_DIR/.." && pwd)
 
 # Calculate current Bangkok time (+07) automatically
 BKK_TIMESTAMP=$(TZ="Asia/Bangkok" date +"%Y-%m-%d %H:%M +07")
+# The version shown in the app comes from pubspec.yaml and the commit.
+BUILD_VERSION=$("$SCRIPT_DIR/build_version.sh")
 
-echo "=== Building Cortex Web (Timestamp: $BKK_TIMESTAMP) ==="
+echo "=== Building Cortex Web ($BUILD_VERSION) ==="
 cd "$REPO_DIR"
 
 flutter build web \
   --release \
   --no-tree-shake-icons \
   --dart-define=DEVELOPMENT_MODE=false \
-  --dart-define=BUILD_VERSION="2.6.1 / $BKK_TIMESTAMP"
+  --dart-define=BUILD_VERSION="$BUILD_VERSION"
 
 echo "=== Deploying to Cloudflare Pages (cortex.asodya.com) ==="
 python3 -c "
