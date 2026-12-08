@@ -142,7 +142,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get startChat => 'Começar uma conversa';
 
   @override
-  String get seeHow => 'Veja como funciona';
+  String get heroInstallCli => 'Instale o Cortex CLI';
+
+  @override
+  String get heroCopyCommand => 'Copiar comando';
 
   @override
   String get example => 'Exemplo';
@@ -302,7 +305,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get whatFilesText =>
-      'PDF (com OCR para páginas digitalizadas), DOCX com tabelas, áudio de até 10 minutos e imagens.';
+      'PDF (com OCR para páginas digitalizadas), DOC e DOCX com tabelas, CSV, Markdown e texto, áudio e vídeo de até 10 minutos e imagens.';
 
   @override
   String get whatThinking => 'Raciocínio';
@@ -1154,7 +1157,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get process1029 => 'Não foi possível carregar a memória.';
 
   @override
-  String get process1030 => 'O tipo de arquivo não é compatível.';
+  String get process1030 =>
+      'O tipo de arquivo não é compatível. Use PDF, DOC, DOCX, TXT, MD, CSV, imagem, áudio ou vídeo.';
 
   @override
   String get process1031 => 'O arquivo ultrapassa o limite de tamanho.';
@@ -1407,6 +1411,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get modelNoVision => 'Este perfil não aceita anexos de imagem.';
+
+  @override
+  String get attachmentTimeout =>
+      'O envio demorou demais. Tente enviar o arquivo de novo.';
 
   @override
   String get composerEmptyReason => 'Escreva uma mensagem antes de enviar.';
@@ -2588,4 +2596,57 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get memoryScopeGlobal => 'Toda a memória';
+
+  @override
+  String settingDefaultMark(String choice) {
+    return '$choice (padrão)';
+  }
+
+  @override
+  String get useAccountDefaults => 'Usar os padrões da conta';
+
+  @override
+  String get chatSettingsNotSaved =>
+      'As configurações da conversa não foram salvas. Altere a opção de novo para tentar outra vez.';
+
+  @override
+  String get settingsChats => 'Conversas';
+
+  @override
+  String get chatDefaultsTitle => 'Padrões para novas conversas';
+
+  @override
+  String get chatDefaultsIntro =>
+      'Uma nova conversa começa com estas configurações. Em uma conversa, o menu Opções altera só as configurações daquela conversa.';
+
+  @override
+  String get chatDefaultsEffortHint =>
+      'Baixo responde rápido. Alto planeja, confere e lê mais fontes.';
+
+  @override
+  String get chatDefaultsMemoryHint =>
+      'Esta conversa busca só as memórias da conversa. Toda a memória busca em todas as conversas.';
+
+  @override
+  String get chatDefaultsWebHint =>
+      'Desligado responde sem internet. Médio e profundo leem mais páginas.';
+
+  @override
+  String get chatDefaultsThinkingHint =>
+      'Mostra as etapas de raciocínio antes da resposta final.';
+
+  @override
+  String get chatDefaultsCliUpdateHint =>
+      'O Cortex CLI instala uma nova versão ao iniciar.';
+
+  @override
+  String get cliAutoUpdate => 'Atualização automática do CLI';
+
+  @override
+  String get chatDefaultsLoadFailed =>
+      'Não foi possível carregar os padrões das conversas.';
+
+  @override
+  String get chatDefaultsSaveFailed =>
+      'A alteração não foi salva. Tente de novo.';
 }

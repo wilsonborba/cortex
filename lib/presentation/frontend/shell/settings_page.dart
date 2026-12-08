@@ -23,6 +23,12 @@ final settingsTabs = [
     (l) => l.settingsGeneral,
   ),
   SettingsTab(
+    '/v1/settings/chats',
+    AppIcons.chats,
+    AppIcons.chatsSelected,
+    (l) => l.settingsChats,
+  ),
+  SettingsTab(
     '/v1/settings/memory',
     AppIcons.memory,
     AppIcons.memorySelected,
@@ -216,6 +222,46 @@ class _Tab extends StatelessWidget {
   }
 }
 
+/// One settings row: label and description, and the control beside them (or
+/// below them at compact width).
+Widget settingsField(
+  BuildContext context,
+  String label,
+  String description,
+  Widget control,
+) {
+  final p = Palette.from(context);
+  final compact =
+      SizeClass.of(MediaQuery.sizeOf(context).width) == SizeClass.compact;
+  final text = Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: TextStyles.body1Strong.copyWith(color: p.text)),
+      const SizedBox(height: Space.s2),
+      Text(description, style: TextStyles.caption1.copyWith(color: p.muted)),
+    ],
+  );
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: Space.s8),
+    child: compact
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              text,
+              const SizedBox(height: Space.s8),
+              control,
+            ],
+          )
+        : Row(
+            children: [
+              Expanded(child: text),
+              const SizedBox(width: Space.s16),
+              control,
+            ],
+          ),
+  );
+}
+
 /// Settings > General (#62): theme and language as Fluent fields in a card.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -226,38 +272,8 @@ class SettingsScreen extends StatelessWidget {
     final prefs = PreferencesScope.of(context);
     final compact =
         SizeClass.of(MediaQuery.sizeOf(context).width) == SizeClass.compact;
-    Widget field(String label, String description, Widget control) {
-      final text = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: TextStyles.body1Strong.copyWith(color: p.text)),
-          const SizedBox(height: Space.s2),
-          Text(
-            description,
-            style: TextStyles.caption1.copyWith(color: p.muted),
-          ),
-        ],
-      );
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: Space.s8),
-        child: compact
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  text,
-                  const SizedBox(height: Space.s8),
-                  control,
-                ],
-              )
-            : Row(
-                children: [
-                  Expanded(child: text),
-                  const SizedBox(width: Space.s16),
-                  control,
-                ],
-              ),
-      );
-    }
+    Widget field(String label, String description, Widget control) =>
+        settingsField(context, label, description, control);
 
     return ListenableBuilder(
       listenable: prefs,

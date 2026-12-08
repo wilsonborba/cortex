@@ -386,9 +386,13 @@ class RemoteCliApi implements RemoteCliGateway, RemoteCliHistoryGateway {
     required List<int> bytes,
     required String contentType,
   }) async {
-    final result = await _filesApi
-        .upload(name, bytes, contentType, requireReadable: true)
-        .timeout(requestTimeout);
+    // CortexApi.upload has its own limit for extraction and transcription.
+    final result = await _filesApi.upload(
+      name,
+      bytes,
+      contentType,
+      requireReadable: true,
+    );
     final id = result.fileId;
     if (id == null || id.isEmpty) {
       throw const RemoteCliFailure(
