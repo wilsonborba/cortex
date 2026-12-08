@@ -1,5 +1,369 @@
 # Changelog
 
+## 2.5.5
+
+Fall back to the GitHub Releases Android APK download when the gateway download service is unavailable.
+
+## 2.5.4
+
+Preserve chronological order for Remote slash commands across transcript refreshes, avoid blanking live streamed answers during running transcript sync, improve cross-client Remote event correlation, and add conversation/session delete controls in Remote.
+
+## 2.5.3
+
+Fix the public CLI installer shim for zero-argument invocations on macOS Bash 3.2.
+
+## 2.5.2
+
+Remote messages show their attached filenames after sending and when reopened. The API selects the document reader for Android and web uploads.
+
+## 2.5.1
+
+- Attach PDFs, Word documents, text files, and images to Remote CLI sessions from the file picker.
+
+## v2.5.0 - 2026-12-06
+
+### Features
+
+- Restore complete saved CLI conversations in Remote, with chronological history pagination and canonical output replay.
+- Resume an explicitly shared conversation on a compatible connected CLI, keeping private CLI history separate.
+
+### Bug Fixes
+
+- Correlate phone prompts and cancellation by command/output IDs without matching repeated message text.
+- Fence stale history, device selection and binding responses; replace terminal snapshots without duplicating streamed answers.
+- Reconcile completed answers while preserving explicitly active child execution.
+
+
+
+## v2.4.6 - 2026-12-05
+
+
+### Bug Fixes
+
+- Resolve cancellation acknowledgements by their queued command IDs without clearing unrelated work
+
+- Keep measured waveform inside its canvas
+
+- Correlate early command results through bounded replay
+
+- Preserve toolbar space during dictation
+
+- Keep retry controls compact on phones
+
+- Own mutable captured audio bytes
+
+
+### Chores
+
+- Synchronize Cortex 2.4.5 release
+
+- Prepare Cortex 2.4.6 notes
+
+
+### Features
+
+- Add Android dictation and typed remote commands
+
+- Display bounded typed command output
+
+## v2.4.5 - 2026-12-05
+
+
+### Bug Fixes
+
+- Synchronize conversation CRUD state
+
+- Refresh canonical order after pin changes
+
+- Fit phone title editing and verify routed mutations
+
+
+### Chores
+
+- Synchronize Cortex 2.4.4 release
+
+- Prepare Cortex 2.4.5 and refresh installer help
+
+
+## v2.4.4 - 2026-12-05
+
+
+### Bug Fixes
+
+- Preserve failed attachment send state
+
+- Stop stale attachment retries
+
+- Integrate Cortex 2.4.4
+
+
+### Chores
+
+- Synchronize Cortex 2.4.3 release
+
+- Synchronize Cortex 2.4.3 release
+
+- Prepare Cortex 2.4.4
+
+- Validate Cortex 2.4.4
+
+- Stage Cortex 2.4.4
+
+- Prepare Cortex 2.4.4 stable release
+
+- Release Cortex v2.4.4
+
+
+## v2.4.3 - 2026-12-05
+
+
+### Bug Fixes
+
+- Authenticate native chat and remote event streams
+
+- Integrate authenticated native streams
+
+- Enable bounded native file picking
+
+- Integrate native attachment selection
+
+- Prepare authenticated chat and attachments in 2.4.3
+
+- Integrate Cortex 2.4.3 chat and attachment recovery
+
+- Validate Cortex 2.4.3 recovery in development
+
+
+### Chores
+
+- Synchronize Cortex 2.4.2 release
+
+- Synchronize Cortex 2.4.2 release
+
+- Prepare Cortex 2.4.3 stable release
+
+- Integrate Cortex 2.4.3 stable release
+
+- Release Cortex v2.4.3
+
+
+## v2.4.2 - 2026-12-05
+
+
+### Bug Fixes
+
+- Ensure native plugins register for sign-in (#85)
+
+- Integrate native plugin registration recovery
+
+- Integrate Cortex 2.4.2 native login recovery
+
+
+### Chores
+
+- Synchronize Cortex 2.4.1 release
+
+- Synchronize Cortex 2.4.1 release
+
+- Prepare Cortex 2.4.2 stable release
+
+- Release Cortex v2.4.2
+
+
+## v2.4.1 - 2026-12-05
+
+
+### Chores
+
+- Synchronize Cortex 2.4.0 release metadata
+
+- Prepare Cortex 2.4.1 stable release
+
+- Release Cortex v2.4.1
+
+
+### Features
+
+- Add legal acceptance and stale session recovery
+
+- Integrate legal acceptance and session recovery
+
+- Integrate Cortex 2.4.1 delivery
+
+
+## v2.4.0 - 2026-12-05
+
+
+### Bug Fixes
+
+- Clarify desktop session selection
+
+- Isolate CLI turns and in-flight prompts
+
+- Constrain long model labels on narrow screens
+
+- Preserve strict legacy input payloads
+
+- Preserve model menu shadows
+
+- Keep legacy T0 composer unchanged
+
+- Keep CLI availability copy user-facing
+
+- Keep installer out of SPA rewrite
+
+- Resolve root review gates for Android manifest, session validation, and timeouts (#85)
+
+- Resolve vault cleanup, startup error recovery, and 30m handoff expiry (#85)
+
+- Fail closed on pre-clear errors before credential write (#85)
+
+- Restore run metadata from history
+
+- Render terminal history metadata accurately
+
+- Simplify installation to the owner requested command (#88)
+
+- Use official crisp Asodya 512 master for Android launcher and web icons (#85)
+
+- Use the approved single command installer (#88)
+
+- Refresh native and history review on accepted installation base (#85, #89)
+
+- Restore reviewed saved history metadata (#89)
+
+- Refresh pending platform review on accepted history (#85)
+
+- Resolve cross-platform assets, launch screens, and identifiers (#85)
+
+- Resolve Android splash bitmap, Windows multi-size ICO, and Linux bundle installation (#85)
+
+- Integrate reviewed Asodya platform assets and installation wiring (#85)
+
+- Bound artifact and turn history state
+
+- Time out idle file errors and ignore stale artifacts
+
+- Ignore orphan lifecycle events
+
+- Align composer focus and turn rhythm
+
+- Integrate reviewed Fluent conversation and composer (#86)
+
+
+### Chores
+
+- Merge v2.3.2 back to development
+
+- Merge v2.3.2 back to feature/main
+
+- Forward align with accepted feature/main 965078f
+
+- Pin exact locked versions for crypto 3.0.7 and flutter_secure_storage 10.3.4 (#85)
+
+- Include exact native session dependency pins (#85)
+
+- Integrate reviewed Cortex 2.4.0 delivery
+
+- Prepare Cortex 2.4.0 changelog
+
+- Prepare Cortex 2.4.0 stable release
+
+- Release Cortex v2.4.0
+
+
+### Documentation
+
+- Record Android login handoff for #85
+
+- Record model selector compatibility fixes
+
+- Record reviewed installation entry
+
+- Record approved one-line installation
+
+- Record reviewed history metadata recovery
+
+- Record reviewed native entry and branding (#85)
+
+- Record reviewed remote conversation (#86)
+
+
+### Features
+
+- Add Android remote session transport
+
+- Add native account handoff for #85
+
+- Add protected Android session controls
+
+- Add Cortex CLI installation help
+
+- Parse and send selected chat profiles
+
+- Add profile selection to the chat composer
+
+- Add stable CLI and Android install entry
+
+- Integrate reviewed CLI installer entry and Android help (#88)
+
+- Integrate reviewed Android native entry source (#85)
+
+- Combine reviewed native entry and history recovery (#85)
+
+- Replace CLI installer command with one-line curl snippet and refresh goldens (#88)
+
+- Replace default launcher with Cortex brand logo and configure fail-closed release signing (#85)
+
+- Include official Asodya Android assets and release signing gate (#85)
+
+- Isolate remote CLI turns and preview images
+
+- Reshape session conversation and composer
+
+- Prepare Cortex v2.4.0 web and Android delivery
+
+
+### Tests
+
+- Keep phone composer visible during CLI activity
+
+- Update full-page CLI screenshots
+
+- Cover late null-id cancel events
+
+- Align screen fixture with CLI event order
+
+- Add remote navigation references
+
+- Cover composer layout and tail following
+
+- Await reconnect replay deterministically
+
+
+### merge
+
+- Reuse approved Android native entry
+
+- Include accepted model selector compatibility fixes
+
+- Review remote lifecycle and bounded error timeout corrections
+
+- Review producer-shaped remote screen fixture and explicit test dependency
+
+- Refresh reviewed remote navigation visual references
+
+- Review Fluent remote conversation presentation
+
+- Review final Fluent remote composer refinements
+
+- Review deterministic reconnect regression gate
+
+
+### style
+
+- Format dart files in native session and auth (#85)
+
 
 ## v2.3.2 - 2026-11-16
 
@@ -18,6 +382,10 @@
 - Merge v2.3.1 back to feature/main
 
 - Prepare development for v2.3.2
+
+- Prepare v2.3.2
+
+- Release v2.3.2
 
 
 ## v2.3.1 - 2026-11-16

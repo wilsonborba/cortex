@@ -7,6 +7,11 @@ const _families = {'FluentSystemIcons-Regular', 'FluentSystemIcons-Filled'};
 
 /// The icon map of issue #60: AppIcons name, Fluent 20 px glyph, 24 px glyph.
 final _map = <String, (IconData, IconData, IconData)>{
+  'microphone': (
+    AppIcons.microphone,
+    FluentIcons.mic_20_regular,
+    FluentIcons.mic_24_regular,
+  ),
   'success': (
     AppIcons.success,
     FluentIcons.checkmark_circle_20_regular,
@@ -365,7 +370,7 @@ final _map = <String, (IconData, IconData, IconData)>{
 
 void main() {
   test('every AppIcons glyph is the Fluent glyph of the issue 60 table', () {
-    expect(_map, hasLength(74)); // 64 regular and 10 selected
+    expect(_map, hasLength(75)); // 65 regular and 10 selected
     expect(AppIcons.all, unorderedEquals(_map.values.map((e) => e.$1)));
     for (final MapEntry(key: name, value: (icon, glyph, large))
         in _map.entries) {

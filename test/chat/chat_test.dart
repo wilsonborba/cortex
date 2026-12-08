@@ -3,9 +3,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:cortex/core/utils/file_picker.dart';
 import 'package:cortex/dal/remote/cortex_api.dart';
+import 'package:cortex/domain/models/api.dart';
 import 'package:cortex/domain/services/chat_controller.dart';
 import 'package:cortex/l10n/generated/app_localizations.dart';
 import 'package:cortex/presentation/frontend/screens/chat/chat_screen.dart';
+import 'package:cortex/presentation/frontend/screens/chat/composer.dart';
 import 'package:cortex/presentation/frontend/shell/details_panel.dart';
 import 'package:cortex/presentation/frontend/theme/theme.dart';
 import 'package:flutter/material.dart';
@@ -54,7 +56,13 @@ class Api {
   final requests = <(String, String, String)>[];
   List<String> Function(http.BaseRequest) streamFor = (_) => stream();
   bool keepOpen = false;
+  bool failModels = false;
+  bool rejectLegacyModelId = false;
+  bool fileNotSaved = false;
+  Completer<void>? fileUploadGate;
+  final fileUploadGates = <String, Completer<void>>{};
   int maxTokens = 5120;
+  Map<String, dynamic> modelFields = const {};
   List<Map<String, dynamic>> personas = [];
   Map<String, dynamic> page = {
     'chat': {'session_id': sid, 'title': 'Saved chat', 'is_pinned': false},
@@ -85,7 +93,22 @@ class Api {
           status,
           headers: {'content-type': 'application/json'},
         );
+    if (rejectLegacyModelId &&
+        request.method == 'POST' &&
+        (path == '/chats' || path == '/chats/$sid/inputs') &&
+        (jsonDecode(text) as Map<String, dynamic>).containsKey('model_id')) {
+      return json({
+        'message': 'Unknown field: model_id',
+        'data': {'error_number': 4220},
+      }, 422);
+    }
     if (path == '/models') {
+      if (failModels) {
+        return json({
+          'message': 'Fixture model catalog unavailable',
+          'data': {'error_number': 1001},
+        }, 503);
+      }
       return json({
         'message': 'Active model',
         'data': {
@@ -95,11 +118,21 @@ class Api {
             'bytes_per_token': 3,
             'copies': 2,
           },
+          ...modelFields,
         },
       });
     }
     if (path == '/personas') return json({'message': '', 'data': personas});
     if (path == '/files') {
+      final fileName = RegExp(r'filename="([^"]+)"').firstMatch(text)?.group(1);
+      await fileUploadGates[fileName]?.future;
+      await fileUploadGate?.future;
+      if (fileNotSaved) {
+        return json({
+          'message': 'File was not saved',
+          'data': {'notice_number': 1040},
+        });
+      }
       return json({
         'message': 'File saved',
         'data': {'file_id': 'r-1'},
@@ -152,8 +185,12 @@ Future<(ChatController, Api)> pump(
   String? session,
   Api? api,
   List<PickedFile> files = const [],
+  Future<List<PickedFile>> Function()? picker,
+  Size viewport = const Size(1200, 900),
+  Locale locale = const Locale('en'),
+  double textScale = 1,
 }) async {
-  tester.view.physicalSize = const Size(1200, 900);
+  tester.view.physicalSize = viewport;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final fake = api ?? Api();
@@ -168,22 +205,60 @@ Future<(ChatController, Api)> pump(
   );
   await tester.pumpWidget(
     MaterialApp(
+      locale: locale,
       theme: cortexTheme(Brightness.dark),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       home: Scaffold(
         body: ChatScreen(
           api: cortex,
           details: DetailsController(),
           sessionId: session,
           controller: chat,
-          picker: () async => files,
+          picker: picker ?? () async => files,
         ),
       ),
     ),
   );
   await tester.pump(const Duration(milliseconds: 50));
   return (chat, fake);
+}
+
+Widget composerHost(
+  ChatController chat,
+  Future<List<PickedFile>> Function() picker,
+) {
+  chat.modelCatalog = ChatModelCatalog.fromJson({
+    'models': [
+      {
+        'id': 'test-vision',
+        'tier': 't0',
+        'name': 'Test vision',
+        'capabilities': ['vision'],
+      },
+    ],
+    'default_model_id': 'test-vision',
+    'max_input_tokens': 512,
+  });
+  chat.selectedModelId = 'test-vision';
+  return MaterialApp(
+    theme: cortexTheme(Brightness.dark),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: Scaffold(
+      body: Composer(
+        key: const ValueKey('composer'),
+        chat: chat,
+        picker: picker,
+      ),
+    ),
+  );
 }
 
 /// A closed test stream looks like a lost connection, and the controller keeps
@@ -204,6 +279,522 @@ Future<void> send(WidgetTester tester, String text) async {
 }
 
 void main() {
+  test('temporary inputs preserve the chosen profile in the request', () async {
+    final fake = Api()
+      ..modelFields = {
+        'default_model_id': 'bonsai25-uncensored',
+        'models': [
+          {
+            'id': 'bonsai25-uncensored',
+            'tier': 't1',
+            'name': 'Bonsai Uncensored',
+            'max_input_tokens': 4800,
+          },
+          {
+            'id': 'bonsai25-official',
+            'tier': 't1',
+            'name': 'Bonsai Official',
+            'max_input_tokens': 4700,
+          },
+        ],
+      };
+    final chat = ChatController(
+      api: CortexApi(
+        baseUrl: 'https://api.test/apps/cortex/v1',
+        client: fake.client,
+      ),
+      temporary: true,
+    );
+    await chat.open();
+    chat.selectModel('bonsai25-official');
+    await chat.send('temporary prompt');
+    await pumpEventQueue();
+
+    final body =
+        jsonDecode(
+              fake.requests
+                  .firstWhere((r) => r.$1 == 'POST' && r.$2 == '/chats')
+                  .$3,
+            )
+            as Map<String, dynamic>;
+    expect(body['model_id'], 'bonsai25-official');
+    expect(body['temporary'], isTrue);
+    chat.dispose();
+  });
+
+  test(
+    'legacy budget-only API sends schema-valid new, continued and temporary inputs',
+    () async {
+      Future<Map<String, dynamic>> sendLegacy({
+        String? session,
+        bool temporary = false,
+      }) async {
+        final fake = Api()..rejectLegacyModelId = true;
+        if (session != null) {
+          fake.page = {
+            'chat': {'session_id': session, 'title': 'Legacy chat'},
+            'inputs': [],
+            'outputs': [],
+          };
+        }
+        final chat = ChatController(
+          api: CortexApi(
+            baseUrl: 'https://api.test/apps/cortex/v1',
+            client: fake.client,
+          ),
+          sessionId: session,
+          temporary: temporary,
+        );
+        await chat.open();
+        expect(chat.modelCatalog!.hasExplicitProfiles, isFalse);
+        await chat.send('legacy prompt');
+        await pumpEventQueue();
+        final request = fake.requests.firstWhere(
+          (r) =>
+              r.$1 == 'POST' &&
+              r.$2 == (session == null ? '/chats' : '/chats/$sid/inputs'),
+        );
+        final body = jsonDecode(request.$3) as Map<String, dynamic>;
+        expect(body.containsKey('model_id'), isFalse);
+        expect(chat.exchanges.last.output.errorNumber, isNull);
+        chat.dispose();
+        return body;
+      }
+
+      final newBody = await sendLegacy();
+      expect(newBody['app_id'], CortexApi.appId);
+      final continuedBody = await sendLegacy(session: sid);
+      expect(continuedBody['text'], 'legacy prompt');
+      final temporaryBody = await sendLegacy(temporary: true);
+      expect(temporaryBody['temporary'], isTrue);
+    },
+  );
+
+  testWidgets('legacy T0 keeps the existing composer without a model picker', (
+    tester,
+  ) async {
+    for (final viewport in [const Size(1200, 900), const Size(390, 844)]) {
+      final (chat, _) = await pump(tester, api: Api(), viewport: viewport);
+      expect(chat.modelCatalog!.hasExplicitProfiles, isFalse);
+      expect(chat.selectedModelId, 'cortex-t0');
+      expect(find.byKey(const Key('model-picker')), findsNothing);
+      if (viewport.width < 600) {
+        await tester.tap(find.byKey(const Key('composer-options')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('model-picker')), findsNothing);
+        expect(find.byKey(const Key('thinking-switch')), findsOneWidget);
+      } else {
+        expect(find.byKey(const Key('web-choice')), findsOneWidget);
+      }
+      await stopReconnecting(tester, chat);
+    }
+  });
+
+  testWidgets('legacy catalog exposes saved unavailable profile recovery', (
+    tester,
+  ) async {
+    final api = Api()
+      ..page = {
+        'chat': {
+          'session_id': sid,
+          'title': 'Saved legacy model',
+          'model_id': 'removed-t1-profile',
+        },
+        'inputs': [],
+        'outputs': [],
+      };
+    final (chat, _) = await pump(
+      tester,
+      session: sid,
+      api: api,
+      viewport: const Size(1200, 900),
+    );
+    expect(chat.modelCatalog!.hasExplicitProfiles, isFalse);
+    expect(chat.selectedModelId, 'removed-t1-profile');
+    expect(chat.selectedModelUnavailable, isTrue);
+    expect(find.byKey(const Key('model-picker')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('model-picker')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('model-cortex-t0')));
+    await tester.pump();
+    expect(chat.selectedModelId, 'cortex-t0');
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets('new and continued inputs carry the selected catalog profile', (
+    tester,
+  ) async {
+    final api = Api()
+      ..modelFields = {
+        'default_model_id': 'bonsai25-uncensored',
+        'models': [
+          {
+            'id': 'cortex-t0',
+            'tier': 't0',
+            'name': 'Cortex T0',
+            'max_input_tokens': 5000,
+            'capabilities': ['text'],
+          },
+          {
+            'id': 'bonsai25-uncensored',
+            'tier': 't1',
+            'name': 'Bonsai 2.5 27B Uncensored',
+            'max_input_tokens': 4800,
+            'capabilities': ['text'],
+          },
+          {
+            'id': 'bonsai25-official',
+            'tier': 't1',
+            'name': 'Bonsai 2.5 27B Official',
+            'max_input_tokens': 4700,
+            'capabilities': ['text'],
+          },
+        ],
+      };
+    final (chat, fake) = await pump(tester, api: api);
+    expect(chat.selectedModelId, 'bonsai25-uncensored');
+    expect(chat.selectedInputLimit, 4800);
+
+    await send(tester, 'first');
+    final newChatBody =
+        jsonDecode(
+              fake.requests
+                  .firstWhere((r) => r.$1 == 'POST' && r.$2 == '/chats')
+                  .$3,
+            )
+            as Map<String, dynamic>;
+    expect(newChatBody['model_id'], 'bonsai25-uncensored');
+
+    chat.selectModel('bonsai25-official');
+    expect(chat.selectedInputLimit, 4700);
+    await send(tester, 'second');
+    final continuedBody =
+        jsonDecode(
+              fake.requests
+                  .firstWhere(
+                    (r) => r.$1 == 'POST' && r.$2 == '/chats/$sid/inputs',
+                  )
+                  .$3,
+            )
+            as Map<String, dynamic>;
+    expect(continuedBody['model_id'], 'bonsai25-official');
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets('saved chat restores its model ID and profile input limit', (
+    tester,
+  ) async {
+    final api = Api()
+      ..modelFields = {
+        'default_model_id': 'bonsai25-uncensored',
+        'models': [
+          {
+            'id': 'cortex-t0',
+            'tier': 't0',
+            'name': 'Cortex T0',
+            'max_input_tokens': 5000,
+          },
+          {
+            'id': 'bonsai25-uncensored',
+            'tier': 't1',
+            'name': 'Bonsai Uncensored',
+            'max_input_tokens': 4800,
+          },
+          {
+            'id': 'bonsai25-official',
+            'tier': 't1',
+            'name': 'Bonsai Official',
+            'max_input_tokens': 4700,
+          },
+        ],
+      }
+      ..page = {
+        'chat': {
+          'session_id': sid,
+          'title': 'Saved chat',
+          'is_pinned': false,
+          'model_id': 'bonsai25-official',
+        },
+        'inputs': [],
+        'outputs': [],
+      };
+    final (chat, _) = await pump(tester, session: sid, api: api);
+    expect(chat.selectedModelId, 'bonsai25-official');
+    expect(chat.selectedInputLimit, 4700);
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets('unknown persisted model stays unavailable and cannot be sent', (
+    tester,
+  ) async {
+    final api = Api()
+      ..modelFields = {
+        'default_model_id': 'bonsai25-uncensored',
+        'models': [
+          {
+            'id': 'cortex-t0',
+            'tier': 't0',
+            'name': 'Cortex T0',
+            'max_input_tokens': 5000,
+          },
+          {
+            'id': 'bonsai25-uncensored',
+            'tier': 't1',
+            'name': 'Bonsai Uncensored',
+            'max_input_tokens': 4800,
+          },
+        ],
+      }
+      ..page = {
+        'chat': {
+          'session_id': sid,
+          'title': 'Unavailable model',
+          'model_id': 'removed-profile',
+        },
+        'inputs': [],
+        'outputs': [],
+      };
+    final (chat, fake) = await pump(tester, session: sid, api: api);
+    expect(chat.selectedModelId, 'removed-profile');
+    expect(chat.selectedModelUnavailable, isTrue);
+    expect(chat.overLimit('hello'), isTrue);
+    expect(find.byKey(const Key('model-unavailable')), findsOneWidget);
+    expect(find.text('Unavailable profile: removed-profile'), findsOneWidget);
+    await chat.send('hello');
+    expect(fake.requests.where((r) => r.$1 == 'POST'), isEmpty);
+
+    await tester.tap(find.byKey(const Key('model-picker')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('model-cortex-t0')));
+    await tester.pump();
+    expect(chat.selectedModelId, 'cortex-t0');
+    await send(tester, 'hello');
+    final request =
+        jsonDecode(fake.requests.firstWhere((r) => r.$1 == 'POST').$3)
+            as Map<String, dynamic>;
+    expect(request['model_id'], 'cortex-t0');
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets('composer model picker follows the catalog and selected limit', (
+    tester,
+  ) async {
+    final api = Api()
+      ..modelFields = {
+        'default_model_id': 'bonsai25-uncensored',
+        'models': [
+          {
+            'id': 'cortex-t0',
+            'tier': 't0',
+            'name': 'Cortex T0',
+            'max_input_tokens': 5000,
+            'capabilities': ['text', 'vision'],
+          },
+          {
+            'id': 'bonsai25-uncensored',
+            'tier': 't1',
+            'name': 'Bonsai Uncensored',
+            'max_input_tokens': 4800,
+            'capabilities': ['text', 'vision'],
+          },
+          {
+            'id': 'bonsai25-official',
+            'tier': 't1',
+            'name': 'Bonsai Official',
+            'max_input_tokens': 4,
+            'capabilities': ['text', 'vision'],
+          },
+        ],
+      };
+    final (chat, _) = await pump(tester, api: api);
+    expect(find.byKey(const Key('model-picker')), findsOneWidget);
+    expect(find.text('Model · Bonsai Uncensored'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('model-picker')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('model-bonsai25-official')));
+    await tester.pump();
+    expect(chat.selectedModelId, 'bonsai25-official');
+    expect(chat.selectedInputLimit, 4);
+
+    await tester.enterText(find.byKey(const Key('composer-text')), '1234567');
+    await tester.pump();
+    expect(find.textContaining('over the input limit'), findsOneWidget);
+    final sendButton = tester.widget<FilledButton>(
+      find.descendant(
+        of: find.byKey(const Key('send')),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(sendButton.onPressed, isNull);
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets('T1 image attachments disclose the Cortex vision prepass', (
+    tester,
+  ) async {
+    final api = Api()
+      ..modelFields = {
+        'default_model_id': 'bonsai25-uncensored',
+        'models': [
+          {
+            'id': 'bonsai25-uncensored',
+            'tier': 't1',
+            'name': 'Bonsai Uncensored',
+            'max_input_tokens': 4800,
+            'capabilities': ['text', 'vision'],
+          },
+        ],
+      };
+    final (chat, _) = await pump(tester, api: api);
+    await chat.attach(AttachedFile('photo.jpg', 3, 'image/jpeg', [1, 2, 3]));
+    await tester.pump();
+    expect(find.byKey(const Key('model-vision-prepass')), findsOneWidget);
+    expect(
+      find.textContaining('Cortex vision summarizes images'),
+      findsOneWidget,
+    );
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets('catalog failure blocks sending and retries in place', (
+    tester,
+  ) async {
+    final api = Api()..failModels = true;
+    final (chat, fake) = await pump(tester, api: api);
+    expect(chat.modelCatalogFailed, isTrue);
+    expect(find.byKey(const Key('model-catalog-error')), findsOneWidget);
+    expect(find.byKey(const Key('model-catalog-retry')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('composer-text')), 'hello');
+    await tester.pump();
+    final sendButton = tester.widget<FilledButton>(
+      find.descendant(
+        of: find.byKey(const Key('send')),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(sendButton.onPressed, isNull);
+    expect(fake.requests.where((r) => r.$1 == 'POST'), isEmpty);
+
+    api.failModels = false;
+    await tester.tap(find.byKey(const Key('model-catalog-retry')));
+    await tester.pumpAndSettle();
+    expect(chat.modelCatalogFailed, isFalse);
+    expect(chat.selectedModelId, 'cortex-t0');
+    expect(find.byKey(const Key('model-catalog-error')), findsNothing);
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets('compact composer keeps the model picker inside Options', (
+    tester,
+  ) async {
+    final api = Api()
+      ..modelFields = {
+        'default_model_id': 'bonsai25-uncensored',
+        'models': [
+          {
+            'id': 'bonsai25-uncensored',
+            'tier': 't1',
+            'name': 'Bonsai Uncensored',
+            'max_input_tokens': 4800,
+            'capabilities': ['text'],
+          },
+          {
+            'id': 'bonsai25-official',
+            'tier': 't1',
+            'name': 'Bonsai Official',
+            'max_input_tokens': 4700,
+            'capabilities': ['text'],
+          },
+        ],
+      };
+    final (chat, _) = await pump(
+      tester,
+      api: api,
+      viewport: const Size(390, 844),
+    );
+    expect(find.byKey(const Key('composer-options')), findsOneWidget);
+    expect(find.byKey(const Key('model-picker')), findsNothing);
+    await tester.tap(find.byKey(const Key('composer-options')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('model-picker')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('model-picker')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('model-bonsai25-official')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('model-bonsai25-official')));
+    await tester.pump();
+    expect(chat.selectedModelId, 'bonsai25-official');
+    await stopReconnecting(tester, chat);
+  });
+
+  for (final locale in [
+    const Locale('en'),
+    const Locale('pt'),
+    const Locale('th'),
+  ]) {
+    for (final width in [320.0, 390.0]) {
+      testWidgets(
+        'large model menu fits ${locale.languageCode} at ${width.toInt()} px',
+        (tester) async {
+          final api = Api()
+            ..modelFields = {
+              'default_model_id': 'bonsai25-uncensored',
+              'models': [
+                {
+                  'id': 'cortex-t0',
+                  'tier': 't0',
+                  'name': 'Cortex T0',
+                  'max_input_tokens': 5000,
+                  'capabilities': ['text', 'vision'],
+                },
+                {
+                  'id': 'bonsai25-uncensored',
+                  'tier': 't1',
+                  'name': 'Bonsai 2.5 27B Uncensored',
+                  'max_input_tokens': 4800,
+                  'capabilities': ['text', 'vision'],
+                },
+                {
+                  'id': 'bonsai25-official',
+                  'tier': 't1',
+                  'name': 'Bonsai 2.5 27B Official',
+                  'max_input_tokens': 4700,
+                  'capabilities': ['text', 'vision'],
+                },
+              ],
+            };
+          final (chat, _) = await pump(
+            tester,
+            api: api,
+            viewport: Size(width, 844),
+            locale: locale,
+            textScale: 1.75,
+          );
+          await tester.tap(find.byKey(const Key('composer-options')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const Key('model-picker')));
+          await tester.pumpAndSettle();
+
+          final key = const Key('model-bonsai25-uncensored');
+          expect(find.byKey(key), findsOneWidget);
+          expect(find.text('Bonsai 2.5 27B Uncensored · T1'), findsOneWidget);
+          final rect = tester.getRect(find.byKey(key));
+          expect(rect.left, greaterThanOrEqualTo(0));
+          expect(rect.right, lessThanOrEqualTo(width));
+          expect(rect.top, greaterThanOrEqualTo(0));
+          expect(rect.bottom, lessThanOrEqualTo(844));
+          final menuItem = tester.widget<MenuItemButton>(find.byKey(key));
+          final selectedMark = menuItem.leadingIcon! as Icon;
+          expect(selectedMark.icon, AppIcons.copied);
+          expect(selectedMark.color, isNot(Colors.transparent));
+          expect(chat.selectedModelId, 'bonsai25-uncensored');
+          expect(tester.takeException(), isNull);
+          await stopReconnecting(tester, chat);
+        },
+      );
+    }
+  }
+
   testWidgets('graph link is shown only when history provides a chat node', (
     tester,
   ) async {
@@ -453,6 +1044,386 @@ void main() {
             )
             as Map;
     expect(body['file_ids'], ['r-1']);
+  });
+
+  testWidgets('a saved file can be sent without a text prompt', (tester) async {
+    final (chat, api) = await pump(
+      tester,
+      files: [
+        (name: 'photo.png', contentType: 'image/png', bytes: [1, 2, 3]),
+      ],
+    );
+    await tester.tap(find.byKey(const Key('attach')));
+    await tester.pump(const Duration(milliseconds: 50));
+    final sendButton = tester.widget<FilledButton>(
+      find.descendant(
+        of: find.byKey(const Key('send')),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(sendButton.onPressed, isNotNull);
+
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final body =
+        jsonDecode(
+              api.requests
+                  .firstWhere(
+                    (request) => request.$1 == 'POST' && request.$2 == '/chats',
+                  )
+                  .$3,
+            )
+            as Map;
+    expect(body['text'], '');
+    expect(body['file_ids'], ['r-1']);
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets('failed file upload blocks text send and can be retried', (
+    tester,
+  ) async {
+    final api = Api()..fileNotSaved = true;
+    final (chat, _) = await pump(
+      tester,
+      api: api,
+      files: [
+        (name: 'plan.pdf', contentType: 'application/pdf', bytes: [1, 2, 3]),
+      ],
+    );
+    await tester.tap(find.byKey(const Key('attach')));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(const Key('attachment-upload-error')), findsOneWidget);
+    expect(find.text('The file was not saved'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('composer-text')),
+      'Read the attached plan',
+    );
+    await tester.pump();
+    final sendButton = tester.widget<FilledButton>(
+      find.descendant(
+        of: find.byKey(const Key('send')),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(sendButton.onPressed, isNull);
+    await chat.send('Read the attached plan');
+    expect(
+      api.requests.where(
+        (request) => request.$1 == 'POST' && request.$2 == '/chats',
+      ),
+      isEmpty,
+    );
+
+    api.fileNotSaved = false;
+    await tester.tap(find.byKey(const Key('attachment-retry')));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(const Key('attachment-upload-error')), findsNothing);
+    expect(chat.files.single.fileId, 'r-1');
+
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pump(const Duration(milliseconds: 50));
+    final body =
+        jsonDecode(
+              api.requests
+                  .firstWhere(
+                    (request) => request.$1 == 'POST' && request.$2 == '/chats',
+                  )
+                  .$3,
+            )
+            as Map;
+    expect(body['text'], 'Read the attached plan');
+    expect(body['file_ids'], ['r-1']);
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets('failed file can be removed before sending text', (tester) async {
+    final api = Api()..fileNotSaved = true;
+    final (chat, _) = await pump(
+      tester,
+      api: api,
+      files: [
+        (name: 'plan.pdf', contentType: 'application/pdf', bytes: [1, 2, 3]),
+      ],
+    );
+    await tester.tap(find.byKey(const Key('attach')));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.enterText(
+      find.byKey(const Key('composer-text')),
+      'A question without an attachment',
+    );
+    await tester.pump();
+
+    await tester.tap(find.byKey(const Key('remove-file-plan.pdf')));
+    await tester.pump();
+    expect(chat.files, isEmpty);
+    expect(find.byKey(const Key('attachment-upload-error')), findsNothing);
+    final sendButton = tester.widget<FilledButton>(
+      find.descendant(
+        of: find.byKey(const Key('send')),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(sendButton.onPressed, isNotNull);
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets('send is blocked while an attachment upload is in flight', (
+    tester,
+  ) async {
+    final api = Api()..fileUploadGate = Completer<void>();
+    final (chat, _) = await pump(tester, api: api);
+    final upload = chat.attach(
+      AttachedFile('in-flight.pdf', 3, 'application/pdf', [1, 2, 3]),
+    );
+    await tester.pump();
+
+    await chat.send('A question');
+    expect(
+      api.requests.where(
+        (request) => request.$1 == 'POST' && request.$2 == '/chats',
+      ),
+      isEmpty,
+    );
+
+    api.fileUploadGate!.complete();
+    await upload;
+    await chat.send('A question');
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(
+      api.requests.where(
+        (request) => request.$1 == 'POST' && request.$2 == '/chats',
+      ),
+      hasLength(1),
+    );
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets(
+    'overlapping retries skip a file already saved by the other retry',
+    (tester) async {
+      final api = Api()..fileNotSaved = true;
+      final (chat, _) = await pump(tester, api: api);
+      final firstFile = AttachedFile('first.pdf', 3, 'application/pdf', [
+        1,
+        2,
+        3,
+      ]);
+      final secondFile = AttachedFile('second.pdf', 3, 'application/pdf', [
+        4,
+        5,
+        6,
+      ]);
+      await Future.wait([chat.attach(firstFile), chat.attach(secondFile)]);
+      expect(chat.hasUnreadyFiles, isTrue);
+
+      api.fileNotSaved = false;
+      final firstGate = Completer<void>();
+      final secondGate = Completer<void>();
+      api.fileUploadGates
+        ..['first.pdf'] = firstGate
+        ..['second.pdf'] = secondGate;
+      final firstRetry = chat.retryFailedUploads();
+      await tester.pump();
+      expect(
+        api.requests.where(
+          (request) =>
+              request.$2 == '/files' &&
+              request.$3.contains('filename="first.pdf"'),
+        ),
+        hasLength(2),
+      );
+
+      final secondRetry = chat.retryFailedUploads();
+      await tester.pump();
+      expect(
+        api.requests.where(
+          (request) =>
+              request.$2 == '/files' &&
+              request.$3.contains('filename="second.pdf"'),
+        ),
+        hasLength(2),
+      );
+      secondGate.complete();
+      await tester.pump();
+      await secondRetry;
+      expect(secondFile.fileId, 'r-1');
+
+      firstGate.complete();
+      await tester.pump();
+      await firstRetry;
+      expect(firstFile.fileId, 'r-1');
+      expect(secondFile.fileId, 'r-1');
+      expect(
+        api.requests.where(
+          (request) =>
+              request.$2 == '/files' &&
+              request.$3.contains('filename="second.pdf"'),
+        ),
+        hasLength(2),
+      );
+      await stopReconnecting(tester, chat);
+    },
+  );
+
+  testWidgets('disposing a retry batch prevents later file uploads', (
+    tester,
+  ) async {
+    final api = Api()..fileNotSaved = true;
+    final (chat, _) = await pump(tester, api: api);
+    final firstFile = AttachedFile('first.pdf', 3, 'application/pdf', [
+      1,
+      2,
+      3,
+    ]);
+    final secondFile = AttachedFile('second.pdf', 3, 'application/pdf', [
+      4,
+      5,
+      6,
+    ]);
+    await Future.wait([chat.attach(firstFile), chat.attach(secondFile)]);
+
+    api.fileNotSaved = false;
+    final firstGate = Completer<void>();
+    api.fileUploadGates['first.pdf'] = firstGate;
+    final retry = chat.retryFailedUploads();
+    await tester.pump();
+    expect(
+      api.requests.where(
+        (request) =>
+            request.$2 == '/files' &&
+            request.$3.contains('filename="first.pdf"'),
+      ),
+      hasLength(2),
+    );
+    expect(
+      api.requests.where(
+        (request) =>
+            request.$2 == '/files' &&
+            request.$3.contains('filename="second.pdf"'),
+      ),
+      hasLength(1),
+    );
+
+    await tester.pumpWidget(const SizedBox());
+    chat.dispose();
+    firstGate.complete();
+    await tester.pump();
+    await retry;
+
+    expect(
+      api.requests.where(
+        (request) =>
+            request.$2 == '/files' &&
+            request.$3.contains('filename="second.pdf"'),
+      ),
+      hasLength(1),
+    );
+  });
+
+  testWidgets('picker failures show a safe localized message', (tester) async {
+    final (chat, _) = await pump(
+      tester,
+      picker: () async => throw PlatformException(
+        code: 'picker_failed',
+        message: '/private/device/path/secret.pdf',
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('attach')));
+    await tester.pump();
+
+    expect(find.byKey(const Key('attachment-picker-error')), findsOneWidget);
+    expect(
+      find.text("Couldn't open the file picker. Please try again."),
+      findsOneWidget,
+    );
+    expect(find.textContaining('/private/device/path'), findsNothing);
+    await stopReconnecting(tester, chat);
+  });
+
+  testWidgets('late picker result is discarded after the chat changes', (
+    tester,
+  ) async {
+    final api = CortexApi(baseUrl: 'https://api.test', client: Api().client);
+    final oldChat = ChatController(api: api);
+    final newChat = ChatController(api: api);
+    final pending = Completer<List<PickedFile>>();
+    Future<List<PickedFile>> picker() => pending.future;
+
+    await tester.pumpWidget(composerHost(oldChat, picker));
+    await tester.tap(find.byKey(const Key('attach')));
+    await tester.pump();
+    await tester.pumpWidget(composerHost(newChat, picker));
+
+    pending.complete([
+      (name: 'late.pdf', contentType: 'application/pdf', bytes: [1, 2, 3]),
+    ]);
+    await tester.pump();
+
+    expect(oldChat.files, isEmpty);
+    expect(newChat.files, isEmpty);
+    expect(find.byKey(const Key('attachment-picker-error')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    oldChat.dispose();
+    newChat.dispose();
+  });
+
+  testWidgets('late picker error is discarded after the chat changes', (
+    tester,
+  ) async {
+    final api = CortexApi(baseUrl: 'https://api.test', client: Api().client);
+    final oldChat = ChatController(api: api);
+    final newChat = ChatController(api: api);
+    final pending = Completer<List<PickedFile>>();
+    pending.future.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    Future<List<PickedFile>> picker() => pending.future;
+
+    await tester.pumpWidget(composerHost(oldChat, picker));
+    await tester.tap(find.byKey(const Key('attach')));
+    await tester.pump();
+    await tester.pumpWidget(composerHost(newChat, picker));
+
+    pending.completeError(
+      PlatformException(
+        code: 'picker_failed',
+        message: '/private/device/path/secret.pdf',
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const Key('attachment-picker-error')), findsNothing);
+    expect(find.textContaining('/private/device/path'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    oldChat.dispose();
+    newChat.dispose();
+  });
+
+  testWidgets('picker error clears when the chat changes', (tester) async {
+    final api = CortexApi(baseUrl: 'https://api.test', client: Api().client);
+    final oldChat = ChatController(api: api);
+    final newChat = ChatController(api: api);
+
+    await tester.pumpWidget(
+      composerHost(
+        oldChat,
+        () async => throw PlatformException(code: 'picker_failed'),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('attach')));
+    await tester.pump();
+    expect(find.byKey(const Key('attachment-picker-error')), findsOneWidget);
+
+    await tester.pumpWidget(composerHost(newChat, () async => const []));
+
+    expect(find.byKey(const Key('attachment-picker-error')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    oldChat.dispose();
+    newChat.dispose();
   });
 
   testWidgets('opening a chat with a running output replays its events', (

@@ -66,6 +66,10 @@ class ChatController extends ChangeNotifier {
   final files = <AttachedFile>[];
   final options = InputOptions();
   InputBudget budget = InputBudget.fallback;
+  ChatModelCatalog? modelCatalog;
+  bool modelCatalogFailed = false;
+  String? selectedModelId;
+  bool _modelSelectionRestored = false;
   Map<String, dynamic>? chat;
   List<Map<String, dynamic>> personas = const [];
   bool loading = false;
@@ -75,10 +79,18 @@ class ChatController extends ChangeNotifier {
   ApiError? loadError;
   StreamSubscription<ChatEvent>? _sub;
   bool _disposed = false;
+  int _chatMutationRevision = 0;
 
   OutputView? get running =>
       exchanges.where((e) => e.output.running).lastOrNull?.output;
   bool get isNew => sessionId == null;
+  bool get hasUnreadyFiles => files.any(
+    (file) =>
+        file.uploading || file.fileId == null || file.fileId!.trim().isEmpty,
+  );
+  ChatModelProfile? get selectedModel => modelCatalog?.find(selectedModelId);
+  bool get selectedModelUnavailable => selectedModel == null;
+  int get selectedInputLimit => selectedModel?.maxInputTokens ?? 0;
 
   void _notify() {
     if (!_disposed) notifyListeners();
@@ -95,8 +107,17 @@ class ChatController extends ChangeNotifier {
     loading = true;
     _notify();
     try {
-      budget = await api.budget();
-    } catch (_) {}
+      modelCatalog = await api.modelCatalog();
+      modelCatalogFailed = false;
+      budget = modelCatalog!.budget;
+      if (!_modelSelectionRestored && isNew) {
+        selectedModelId = modelCatalog!.defaultModelId;
+        _modelSelectionRestored = true;
+      }
+    } catch (_) {
+      modelCatalog = null;
+      modelCatalogFailed = true;
+    }
     if (isNew && !temporary) {
       try {
         personas = await api.botPersonas();
@@ -113,9 +134,26 @@ class ChatController extends ChangeNotifier {
   }
 
   Future<void> _loadPage({String? before}) async {
+    final requestedSession = sessionId;
+    final mutationRevision = _chatMutationRevision;
     try {
       final page = await api.page(sessionId!, before: before);
-      chat = (page['chat'] as Map?)?.cast();
+      if (requestedSession != sessionId) return;
+      final loadedChat = (page['chat'] as Map?)?.cast<String, dynamic>();
+      if (mutationRevision != _chatMutationRevision) {
+        chat = {...?loadedChat, ...?chat};
+      } else {
+        chat = loadedChat;
+      }
+      if (!_modelSelectionRestored && before == null) {
+        final persistedModel = chat?['model_id'];
+        // Older saved chats predate model selection and use T0. Keep that
+        // compatibility explicit; an unknown persisted ID remains unavailable.
+        selectedModelId = persistedModel is String && persistedModel.isNotEmpty
+            ? persistedModel
+            : 'cortex-t0';
+        _modelSelectionRestored = true;
+      }
       final outputs = {
         for (final o in (page['outputs'] as List? ?? const []))
           o['input_id']: o,
@@ -156,11 +194,48 @@ class ChatController extends ChangeNotifier {
   }
 
   int estimate(String text) => budget.estimate(utf8.encode(text).length);
-  bool overLimit(String text) => estimate(text) > budget.maxTokens;
+  bool overLimit(String text) =>
+      selectedModel == null || estimate(text) > selectedInputLimit;
+
+  void selectModel(String modelId) {
+    if (modelCatalog?.find(modelId) == null) return;
+    selectedModelId = modelId;
+    _modelSelectionRestored = true;
+    _notify();
+  }
 
   /// Files go first through POST /files, then file_ids in the input (30.3).
   Future<void> attach(AttachedFile file) async {
-    files.add(file..uploading = true);
+    if (_disposed) return;
+    files.add(file);
+    await _uploadFile(file);
+  }
+
+  Future<void> retryFailedUploads() async {
+    final retryable = files
+        .where(
+          (file) =>
+              !file.uploading &&
+              (file.fileId == null || file.fileId!.trim().isEmpty),
+        )
+        .toList();
+    for (final file in retryable) {
+      await _uploadFile(file);
+    }
+  }
+
+  Future<void> _uploadFile(AttachedFile file) async {
+    if (_disposed ||
+        !files.contains(file) ||
+        file.uploading ||
+        (file.fileId?.trim().isNotEmpty ?? false)) {
+      return;
+    }
+    file
+      ..fileId = null
+      ..errorNumber = null
+      ..errorMessage = null
+      ..uploading = true;
     _notify();
     try {
       final result = await api.upload(
@@ -169,6 +244,7 @@ class ChatController extends ChangeNotifier {
         file.contentType,
         temporary: temporary,
       );
+      if (_disposed || !files.contains(file)) return;
       file.fileId = result.fileId;
       file.errorNumber = result.noticeNumber;
     } on ApiError catch (e) {
@@ -177,6 +253,7 @@ class ChatController extends ChangeNotifier {
     } catch (_) {
       file.errorMessage = '';
     }
+    if (_disposed || !files.contains(file)) return;
     file.uploading = false;
     _notify();
   }
@@ -187,17 +264,16 @@ class ChatController extends ChangeNotifier {
   }
 
   Future<void> send(String text) async {
-    if (running != null || overLimit(text) || files.any((f) => f.uploading)) {
+    final profile = selectedModel;
+    if (profile == null ||
+        running != null ||
+        overLimit(text) ||
+        (text.trim().isEmpty && files.isEmpty) ||
+        hasUnreadyFiles) {
       return;
     }
-    final ids = [
-      for (final f in files)
-        if (f.fileId != null) f.fileId!,
-    ];
-    final names = [
-      for (final f in files)
-        if (f.fileId != null) f.name,
-    ];
+    final ids = [for (final f in files) f.fileId!];
+    final names = [for (final f in files) f.name];
     final output = OutputView();
     exchanges.add(
       Exchange(
@@ -212,6 +288,9 @@ class ChatController extends ChangeNotifier {
       'file_ids': ids,
       ...options.toBody(),
     };
+    if (modelCatalog?.hasExplicitProfiles == true) {
+      body['model_id'] = profile.id;
+    }
     if (isNew) {
       body['app_id'] = CortexApi.appId;
       if (temporary) body['temporary'] = true;
@@ -229,25 +308,26 @@ class ChatController extends ChangeNotifier {
   /// data; the client sends only ids. The new answer repeats the source
   /// question. Temporary chats save no alternatives and cannot continue.
   Future<void> continueFrom(Exchange source, ContinueSource from) async {
-    if (running != null || temporary || sessionId == null) return;
+    final profile = selectedModel;
+    if (profile == null || running != null || temporary || sessionId == null) {
+      return;
+    }
     final output = OutputView()..continuedFrom = from;
     exchanges.add(
       Exchange(text: source.text, createdAt: DateTime.now(), output: output),
     );
     _notify();
-    _listen(
-      output,
-      api.input(
-        session: sessionId,
-        body: {
-          'continue_from': {
-            'output_id': from.outputId,
-            'token_position': from.tokenPosition,
-            'alternative_rank': from.rank,
-          },
-        },
-      ),
-    );
+    final body = <String, Object?>{
+      'continue_from': {
+        'output_id': from.outputId,
+        'token_position': from.tokenPosition,
+        'alternative_rank': from.rank,
+      },
+    };
+    if (modelCatalog?.hasExplicitProfiles == true) {
+      body['model_id'] = profile.id;
+    }
+    _listen(output, api.input(session: sessionId, body: body));
   }
 
   void _listen(OutputView output, Stream<ChatEvent> stream) {
@@ -363,8 +443,17 @@ class ChatController extends ChangeNotifier {
     await api.stopThinking(sessionId!, run!.outputId!);
   }
 
-  Future<void> rename(String title) async {
-    chat = await api.patchChat(sessionId!, {'title': title});
+  Future<Map<String, dynamic>> rename(String title) async {
+    final changed = await api.patchChat(sessionId!, {'title': title});
+    applyChatSummary(changed);
+    return changed;
+  }
+
+  /// Merge the API's authoritative Chat fields without dropping page-only
+  /// enrichment returned by GET /chats/{session_id}.
+  void applyChatSummary(Map<String, dynamic> changed) {
+    _chatMutationRevision++;
+    chat = {...?chat, ...changed};
     _notify();
   }
 

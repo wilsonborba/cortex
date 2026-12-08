@@ -4,7 +4,10 @@ import '../../domain/services/usage_controller.dart';
 import 'screens/usage/usage_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../dal/remote/android_download_api.dart';
 import '../../dal/remote/cortex_api.dart';
+import '../../dal/remote/legal_api_adapter.dart';
+import '../../dal/remote/reports_template_catalog_api.dart';
 import '../../domain/services/auth_service.dart';
 import '../../domain/services/session_controller.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -18,7 +21,14 @@ import 'screens/chat/chat_screen.dart';
 import 'screens/memory/memory_screen.dart';
 import 'shell/app_shell.dart';
 import 'shell/details_panel.dart';
+import 'shell/legal_acceptance_panel.dart';
 import 'screens/landing/landing_page.dart';
+import 'screens/native_entry.dart';
+import '../../core/utils/platform.dart';
+import '../../dal/remote/remote_cli_api.dart';
+import '../../domain/services/remote_cli_controller.dart';
+import '../../domain/services/remote_cli_gateway.dart';
+import 'screens/remote/remote_sessions_screen.dart';
 
 const homeSections = {'how-it-works', 'memory', 'engineering', 'faq'};
 const _protected = [
@@ -26,6 +36,7 @@ const _protected = [
   '/v1/memory',
   '/v1/personas',
   '/v1/usage',
+  '/v1/remote',
   '/v1/settings',
 ];
 final _uuid = RegExp(
@@ -47,15 +58,59 @@ GoRouter buildRouter({
   DetailsController? details,
   Widget Function(BuildContext, String)? screen,
   String initialLocation = '/v1/home',
+  bool? isNativeApp,
   CortexApi? api,
+  RemoteCliGateway? remoteGateway,
+  ReportsTemplateCatalog? reportsTemplates,
   Future<String?> Function()? emailLoader,
+  Future<AndroidDownloadAvailability> Function()? androidDownloadLoader,
+  LegalApiAdapter? legalApi,
+  bool enableLegalAcceptance = false,
 }) {
   final panel = details ?? DetailsController();
+  final useNativeEntry = isNativeApp ?? isNativeAppPlatform;
   final cortex = api ?? CortexApi();
+  Future<bool?>? sessionCheck;
+  int? sessionCheckRevision;
+  Future<void> recheckSession() async {
+    if (!session.signedIn) return;
+    final revision = session.revision;
+    var pending = sessionCheck;
+    if (pending == null || sessionCheckRevision != revision) {
+      pending = auth.validateSession();
+      sessionCheck = pending;
+      sessionCheckRevision = revision;
+    }
+    try {
+      if (await pending == false) {
+        await session.rejectGatewaySession(expectedRevision: revision);
+      }
+    } finally {
+      if (identical(sessionCheck, pending)) {
+        sessionCheck = null;
+        sessionCheckRevision = null;
+      }
+    }
+  }
+
+  cortex.onMissingSession = recheckSession;
+  final legalClient = enableLegalAcceptance
+      ? legalApi ?? LegalApiAdapter(onMissingSession: recheckSession)
+      : null;
   final chats = ChatListController(api: cortex);
   final memory = MemoryController(api: cortex);
   final personas = PersonaController(api: cortex);
   final usage = UsageController(api: cortex);
+  final remoteClient = remoteGateway ?? RemoteCliApi(filesApi: cortex);
+  if (remoteClient is RemoteCliApi) {
+    remoteClient.onMissingSession = recheckSession;
+  }
+  final remote = RemoteCliController(gateway: remoteClient);
+  Future<void> signOut() async {
+    await auth.signOut();
+    await session.refresh();
+  }
+
   Widget screenPage(
     BuildContext c,
     String Function(AppLocalizations) title,
@@ -78,8 +133,9 @@ GoRouter buildRouter({
           section: section,
           signedIn: session.signedIn,
           onSignIn: () => auth.signIn(returnPath: '/v1/chats'),
+          androidDownloadLoader: androidDownloadLoader,
           onOpenApp: () => GoRouter.of(c).go('/v1/chats'),
-          onLogOut: auth.signOut,
+          onLogOut: signOut,
           emailLoader: emailLoader ?? auth.adapter.currentEmail,
         ),
       );
@@ -89,9 +145,10 @@ GoRouter buildRouter({
     errorBuilder: (_, _) => const NotFoundPage(),
     redirect: (context, state) {
       final path = state.uri.path;
+      if (path == '/v1/entry' && session.signedIn) return '/v1/chats';
       if (isProtected(path) && !session.signedIn) {
         return Uri(
-          path: '/v1/login',
+          path: useNativeEntry ? '/v1/entry' : '/v1/login',
           queryParameters: {'from': state.uri.toString()},
         ).toString();
       }
@@ -120,6 +177,10 @@ GoRouter buildRouter({
         ),
       ),
       GoRoute(path: '/v1/home', builder: (c, _) => landing(c)),
+      GoRoute(
+        path: '/v1/entry',
+        builder: (_, _) => NativeEntryPage(auth: auth, session: session),
+      ),
       // Flat public paths: each page contains only its own subject.
       GoRoute(
         path: '/v1/home/:section',
@@ -134,9 +195,17 @@ GoRouter buildRouter({
       ShellRoute(
         builder: (c, s, child) => AppShell(
           location: s.uri.path,
+          legalEnabled: legalClient != null && session.signedIn,
+          legalPanel: legalClient == null
+              ? null
+              : LegalAcceptancePanel(
+                  location: s.uri.path,
+                  enabled: session.signedIn,
+                  api: legalClient,
+                ),
           emailLoader: emailLoader ?? auth.adapter.currentEmail,
           details: panel,
-          onLogOut: auth.signOut,
+          onLogOut: signOut,
           // Test screens replace the content, so they get no live list.
           chatList: screen == null
               ? ChatList(controller: chats, location: s.uri.path)
@@ -238,6 +307,7 @@ GoRouter buildRouter({
                 key: const ValueKey('new'),
                 api: cortex,
                 details: panel,
+                chats: chats,
               ),
             ),
           ),
@@ -266,6 +336,7 @@ GoRouter buildRouter({
                   key: ValueKey(s.pathParameters['session_id']),
                   api: cortex,
                   details: panel,
+                  chats: chats,
                   sessionId: s.pathParameters['session_id'],
                 ),
               ),
@@ -283,6 +354,7 @@ GoRouter buildRouter({
                   key: ValueKey(s.pathParameters['session_id']),
                   api: cortex,
                   details: panel,
+                  chats: chats,
                   sessionId: s.pathParameters['session_id'],
                 ),
               ),
@@ -296,9 +368,24 @@ GoRouter buildRouter({
               builder: (c, _) => screenPage(
                 c,
                 (l) => viewTitle(l, view),
-                () => UsageScreen(controller: usage, view: view),
+                () => UsageScreen(
+                  controller: usage,
+                  view: view,
+                  reportsTemplates: reportsTemplates,
+                ),
               ),
             ),
+          GoRoute(
+            path: '/v1/remote',
+            builder: (c, _) => screenPage(
+              c,
+              (l) => l.remoteSessionsTitle,
+              () => RemoteSessionsScreen(
+                controller: remote,
+                transcribeVoice: cortex.transcribeVoice,
+              ),
+            ),
+          ),
         ],
       ),
     ],

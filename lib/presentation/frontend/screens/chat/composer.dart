@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/utils/file_picker.dart';
 import '../../../../domain/models/output.dart';
+import '../../../../domain/models/voice.dart';
 import '../../../../domain/services/chat_controller.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../handlers/api_action.dart';
@@ -10,11 +11,18 @@ import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/common/surfaces.dart';
+import '../../widgets/voice_input.dart';
 import '../../widgets/common/progress.dart';
 
 class Composer extends StatefulWidget {
-  const Composer({super.key, required this.chat, this.picker = pickFiles});
+  const Composer({
+    super.key,
+    required this.chat,
+    this.picker = pickFiles,
+    this.voiceRecorder,
+  });
   final ChatController chat;
+  final VoiceRecorder? voiceRecorder;
   final Future<List<PickedFile>> Function() picker;
   @override
   State<Composer> createState() => ComposerState();
@@ -25,7 +33,9 @@ class ComposerState extends State<Composer> {
   final _topic = TextEditingController();
   final _focus = FocusNode();
   final _optionsFocus = FocusNode();
+  bool _voiceBusy = false;
   String? _pendingText;
+  String? _pickerError;
   OutputView? _pendingOutput;
   @override
   void initState() {
@@ -55,6 +65,8 @@ class ComposerState extends State<Composer> {
       widget.chat.addListener(_chatChanged);
       _pendingOutput = null;
       _pendingText = null;
+      _pickerError = null;
+      _voiceBusy = false;
     }
   }
 
@@ -93,10 +105,11 @@ class ComposerState extends State<Composer> {
     final raw = text.text;
     final value = raw.trim();
     if ((range.isValid && !range.isCollapsed) ||
-        value.isEmpty ||
+        (value.isEmpty && chat.files.isEmpty) ||
         chat.overLimit(raw) ||
         chat.running != null ||
-        chat.files.any((file) => file.uploading)) {
+        _voiceBusy ||
+        chat.hasUnreadyFiles) {
       return;
     }
     chat.options.topic = _topic.text.trim();
@@ -108,8 +121,24 @@ class ComposerState extends State<Composer> {
   }
 
   Future<void> _attach() async {
-    for (final file in await widget.picker()) {
-      widget.chat.attach(
+    final chat = widget.chat;
+    setState(() => _pickerError = null);
+    late final List<PickedFile> picked;
+    try {
+      picked = await widget.picker();
+    } catch (error) {
+      if (mounted && identical(widget.chat, chat)) {
+        setState(
+          () => _pickerError = error is AttachmentTooLargeException
+              ? AppLocalizations.of(context).process1031
+              : AppLocalizations.of(context).attachmentPickerError,
+        );
+      }
+      return;
+    }
+    if (!mounted || !identical(widget.chat, chat)) return;
+    for (final file in picked) {
+      chat.attach(
         AttachedFile(
           file.name,
           file.bytes.length,
@@ -148,6 +177,66 @@ class ComposerState extends State<Composer> {
   String _webLabel(AppLocalizations l) => _webChoices(
     l,
   ).firstWhere((item) => item.$1 == widget.chat.options.web).$2;
+
+  bool get _showModelPicker {
+    final chat = widget.chat;
+    final catalog = chat.modelCatalog;
+    if (catalog == null || catalog.models.isEmpty) return false;
+    return catalog.hasExplicitProfiles ||
+        (chat.selectedModelId != null && chat.selectedModelUnavailable);
+  }
+
+  String _modelLabel(AppLocalizations l) {
+    final chat = widget.chat;
+    final selected = chat.selectedModel;
+    if (selected != null) return l.modelChoice(selected.name);
+    if (chat.selectedModelId != null) {
+      return l.modelUnavailableSelection(chat.selectedModelId!);
+    }
+    return l.modelPicker;
+  }
+
+  List<Widget> _modelItems(AppLocalizations l) => [
+    for (final profile in widget.chat.modelCatalog?.models ?? const [])
+      MenuItemButton(
+        key: ValueKey('model-${profile.id}'),
+        leadingIcon: Icon(
+          AppIcons.copied,
+          color: profile.id == widget.chat.selectedModelId
+              ? null
+              : Colors.transparent,
+        ),
+        onPressed: () => widget.chat.selectModel(profile.id),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Text(
+            '${profile.name} · ${profile.tier.toUpperCase()}',
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ),
+  ];
+
+  Widget _modelButton(AppLocalizations l) => MenuAnchor(
+    clipBehavior: Clip.none,
+    menuChildren: _modelItems(l),
+    builder: (context, controller, _) => TextButton(
+      key: const Key('model-picker'),
+      style: _toolStyle(Palette.from(context), false),
+      onPressed: _showModelPicker
+          ? () => controller.isOpen ? controller.close() : controller.open()
+          : null,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: Space.topicInputWidth),
+        child: Text(
+          _modelLabel(l),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    ),
+  );
 
   /// Fluent radio menu items for the web modes: the checkmark on the current.
   List<Widget> _webItems(AppLocalizations l) => [
@@ -254,6 +343,22 @@ class ComposerState extends State<Composer> {
       clipBehavior: Clip.none,
       childFocusNode: _optionsFocus,
       menuChildren: [
+        if (_showModelPicker)
+          SubmenuButton(
+            key: const Key('model-picker'),
+            clipBehavior: Clip.none,
+            leadingIcon: const Icon(AppIcons.settings),
+            menuChildren: _modelItems(l),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 260),
+              child: Text(
+                _modelLabel(l),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+        if (_showModelPicker) const MenuGroupDivider(),
         ..._webItems(l),
         const MenuGroupDivider(),
         MenuItemButton(
@@ -305,12 +410,18 @@ class ComposerState extends State<Composer> {
   /// characters), the size in `caption1` `muted`, a 2 px upload bar at the
   /// bottom while it uploads and a 16 px dismiss button. An error gives a
   /// `dangerBorder` border and the message as a tooltip and a live region.
+  String? _attachmentError(AppLocalizations l, AttachedFile file) {
+    if (file.uploading ||
+        (file.fileId != null && file.fileId!.trim().isNotEmpty)) {
+      return null;
+    }
+    if (file.errorNumber != null) return processMessage(l, file.errorNumber);
+    if (file.errorMessage != null) return l.networkOffline;
+    return l.process1040;
+  }
+
   Widget _attachment(AppLocalizations l, Palette p, AttachedFile file) {
-    final error = file.errorNumber != null
-        ? processMessage(l, file.errorNumber)
-        : file.errorMessage != null
-        ? l.networkOffline
-        : null;
+    final error = _attachmentError(l, file);
     final name = file.name.characters.length <= 24
         ? file.name
         : '${file.name.characters.take(23)}…';
@@ -354,6 +465,7 @@ class ComposerState extends State<Composer> {
                     style: TextStyles.caption1.copyWith(color: p.muted),
                   ),
                   IconButton(
+                    key: Key('remove-file-${file.name}'),
                     tooltip: l.removePersonaItem,
                     onPressed: () => widget.chat.removeFile(file),
                     style: IconButton.styleFrom(
@@ -409,7 +521,7 @@ class ComposerState extends State<Composer> {
         style: style,
         onPressed: running
             ? () => runApiAction(context, widget.chat.stop)
-            : reason == null
+            : reason == null && !_voiceBusy
             ? _send
             : null,
         child: Icon(
@@ -428,17 +540,31 @@ class ComposerState extends State<Composer> {
     final compact = size == SizeClass.compact;
     final running = chat.running != null;
     final tokens = chat.estimate(text.text);
-    final max = chat.budget.maxTokens;
-    final over = tokens > max;
-    final near = tokens > max * Controls.budgetWarningFraction;
+    final max = chat.selectedInputLimit;
+    final modelUnavailable = chat.selectedModelUnavailable;
+    final over = chat.overLimit(text.text);
+    final near =
+        !modelUnavailable && tokens > max * Controls.budgetWarningFraction;
+    final canAttachImages = chat.selectedModel?.supportsVision == true;
     final uploading = chat.files.any((file) => file.uploading);
+    final failedFiles = chat.files
+        .where(
+          (file) =>
+              !file.uploading &&
+              (file.fileId == null || file.fileId!.trim().isEmpty),
+        )
+        .toList();
     final reason = running
         ? null
+        : modelUnavailable
+        ? l.modelUnavailableMessage
         : over
         ? l.overLimit
         : uploading
         ? l.composerUploadReason
-        : text.text.trim().isEmpty
+        : failedFiles.isNotEmpty
+        ? l.process1040
+        : text.text.trim().isEmpty && chat.files.isEmpty
         ? l.composerEmptyReason
         : null;
     final summary = [
@@ -515,6 +641,23 @@ class ComposerState extends State<Composer> {
                                   ),
                                 ),
                               ),
+                            if (chat.selectedModel?.isT1 == true &&
+                                chat.files.any(
+                                  (file) =>
+                                      file.contentType.startsWith('image/'),
+                                ))
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: Space.s8,
+                                ),
+                                child: Text(
+                                  l.modelVisionPrepass,
+                                  key: const Key('model-vision-prepass'),
+                                  style: TextStyles.caption1.copyWith(
+                                    color: p.muted,
+                                  ),
+                                ),
+                              ),
                             flex(
                               TextField(
                                 key: const Key('composer-text'),
@@ -558,7 +701,11 @@ class ComposerState extends State<Composer> {
                               children: [
                                 IconButton(
                                   key: const Key('attach'),
-                                  tooltip: l.attach,
+                                  tooltip: chat.selectedModel == null
+                                      ? l.modelUnavailableMessage
+                                      : canAttachImages
+                                      ? l.attach
+                                      : l.modelNoVision,
                                   style: IconButton.styleFrom(
                                     fixedSize: const Size.square(Space.s32),
                                     minimumSize: const Size.square(Space.s32),
@@ -570,11 +717,39 @@ class ComposerState extends State<Composer> {
                                     AppIcons.attach,
                                     size: IconSizes.action,
                                   ),
-                                  onPressed: running ? null : _attach,
+                                  onPressed:
+                                      running || _voiceBusy || !canAttachImages
+                                      ? null
+                                      : _attach,
+                                ),
+                                VoiceInput(
+                                  key: ObjectKey(chat),
+                                  recorder: widget.voiceRecorder,
+                                  enabled: !running,
+                                  onBusyChanged: (busy) =>
+                                      setState(() => _voiceBusy = busy),
+                                  transcribe: chat.api.transcribeVoice,
+                                  onText: (recognized) {
+                                    final draft = text.text;
+                                    text.value = TextEditingValue(
+                                      text: draft.isEmpty
+                                          ? recognized
+                                          : '$draft $recognized',
+                                      selection: TextSelection.collapsed(
+                                        offset: draft.isEmpty
+                                            ? recognized.length
+                                            : draft.length +
+                                                  1 +
+                                                  recognized.length,
+                                      ),
+                                    );
+                                  },
                                 ),
                                 const SizedBox(width: Space.s4),
                                 Expanded(
-                                  child: compact
+                                  child: _voiceBusy
+                                      ? const SizedBox.shrink()
+                                      : compact
                                       ? Align(
                                           alignment: Alignment.centerLeft,
                                           child: _options(l),
@@ -585,6 +760,8 @@ class ComposerState extends State<Composer> {
                                           crossAxisAlignment:
                                               WrapCrossAlignment.center,
                                           children: [
+                                            if (_showModelPicker)
+                                              _modelButton(l),
                                             _menuButton(
                                               key: const Key('web-choice'),
                                               icon: AppIcons.web,
@@ -660,8 +837,94 @@ class ComposerState extends State<Composer> {
                                 ),
                               ],
                             ),
+                            if (_pickerError != null)
+                              Padding(
+                                key: const Key('attachment-picker-error'),
+                                padding: const EdgeInsets.only(top: Space.s4),
+                                child: Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    _pickerError!,
+                                    style: TextStyles.caption1.copyWith(
+                                      color: p.dangerForeground,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            if (failedFiles.isNotEmpty)
+                              Padding(
+                                key: const Key('attachment-upload-error'),
+                                padding: const EdgeInsets.only(top: Space.s4),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      AppIcons.error,
+                                      size: IconSizes.small,
+                                      color: p.dangerForeground,
+                                    ),
+                                    const SizedBox(width: Space.s4),
+                                    Expanded(
+                                      child: Semantics(
+                                        liveRegion: true,
+                                        child: Text(
+                                          _attachmentError(
+                                            l,
+                                            failedFiles.first,
+                                          )!,
+                                          key: const Key(
+                                            'attachment-upload-error-message',
+                                          ),
+                                          style: TextStyles.caption1.copyWith(
+                                            color: p.dangerForeground,
+                                          ),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ),
+                                    TextButton(
+                                      key: const Key('attachment-retry'),
+                                      onPressed: chat.retryFailedUploads,
+                                      child: Text(l.retry),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             // Only reasons the person can act on are written.
-                            if (over || uploading)
+                            if (chat.modelCatalogFailed)
+                              Padding(
+                                padding: const EdgeInsets.only(top: Space.s4),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        l.modelCatalogUnavailable,
+                                        key: const Key('model-catalog-error'),
+                                        style: TextStyles.caption1.copyWith(
+                                          color: p.dangerForeground,
+                                        ),
+                                      ),
+                                    ),
+                                    TextButton(
+                                      key: const Key('model-catalog-retry'),
+                                      onPressed: chat.open,
+                                      child: Text(l.retry),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else if (modelUnavailable)
+                              Padding(
+                                padding: const EdgeInsets.only(top: Space.s4),
+                                child: Text(
+                                  l.modelUnavailableMessage,
+                                  key: const Key('model-unavailable'),
+                                  style: TextStyles.caption1.copyWith(
+                                    color: p.dangerForeground,
+                                  ),
+                                ),
+                              )
+                            else if (over || uploading)
                               Padding(
                                 padding: const EdgeInsets.only(top: Space.s4),
                                 child: Text(
