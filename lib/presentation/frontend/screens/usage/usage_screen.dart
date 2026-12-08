@@ -40,9 +40,11 @@ class UsageScreen extends StatefulWidget {
     required this.controller,
     required this.view,
     this.reportsTemplates,
+    this.basePath = '/v1/usage',
   });
   final UsageController controller;
   final UsageView view;
+  final String basePath;
   final ReportsTemplateCatalog? reportsTemplates;
   @override
   State<UsageScreen> createState() => _UsageScreenState();
@@ -112,8 +114,8 @@ class _UsageScreenState extends State<UsageScreen> {
                     selected: view == widget.view,
                     onTap: () => context.go(
                       view == UsageView.usage
-                          ? '/v1/usage'
-                          : '/v1/usage/${view.name}',
+                          ? widget.basePath
+                          : '${widget.basePath}/${view.name}',
                     ),
                   ),
               ],

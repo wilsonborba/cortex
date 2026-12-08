@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/utils/file_picker.dart';
@@ -137,15 +139,23 @@ class ComposerState extends State<Composer> {
       return;
     }
     if (!mounted || !identical(widget.chat, chat)) return;
-    for (final file in picked) {
-      chat.attach(
+    final room = ChatController.maxAttachments - chat.files.length;
+    if (picked.length > room) {
+      setState(
+        () => _pickerError = AppLocalizations.of(context).composerMaxFilesNotice,
+      );
+    }
+    final batch = <AttachedFile>[
+      for (final file in picked.take(room < 0 ? 0 : room))
         AttachedFile(
           file.name,
           file.bytes.length,
           file.contentType,
           file.bytes,
         ),
-      );
+    ];
+    if (batch.isNotEmpty) {
+      unawaited(chat.attachMany(batch));
     }
   }
 
@@ -157,6 +167,16 @@ class ComposerState extends State<Composer> {
     (WebChoice.fast, l.webFast),
     (WebChoice.medium, l.webMedium),
     (WebChoice.deep, l.webDeep),
+  ];
+  List<(String, String)> _effortChoices(AppLocalizations l) => [
+    ('low', l.effortLow),
+    ('medium', l.effortMedium),
+    ('high', l.effortHigh),
+  ];
+  List<(String, String)> _memoryScopeChoices(AppLocalizations l) => [
+    ('off', l.memoryScopeOff),
+    ('local', l.memoryScopeLocal),
+    ('global', l.memoryScopeGlobal),
   ];
   String _personaLabel(AppLocalizations l) =>
       widget.chat.personas
@@ -177,6 +197,12 @@ class ComposerState extends State<Composer> {
   String _webLabel(AppLocalizations l) => _webChoices(
     l,
   ).firstWhere((item) => item.$1 == widget.chat.options.web).$2;
+  String _effortLabel(AppLocalizations l) => _effortChoices(l)
+      .firstWhere(
+        (item) => item.$1 == widget.chat.options.effort,
+        orElse: () => ('low', l.effortLow),
+      )
+      .$2;
 
   bool get _showModelPicker {
     final chat = widget.chat;
@@ -361,16 +387,36 @@ class ComposerState extends State<Composer> {
         if (_showModelPicker) const MenuGroupDivider(),
         ..._webItems(l),
         const MenuGroupDivider(),
-        MenuItemButton(
-          key: const Key('memory-switch'),
-          closeOnActivate: false,
-          leadingIcon: Icon(
-            o.memory ? AppIcons.memorySelected : AppIcons.memory,
+        for (final (effort, label) in _effortChoices(l))
+          MenuItemButton(
+            key: ValueKey('effort-$effort'),
+            closeOnActivate: false,
+            leadingIcon: Icon(
+              AppIcons.copied,
+              color: o.effort == effort ? null : Colors.transparent,
+            ),
+            onPressed: () => setState(() => o.effort = effort),
+            child: Text('${l.effortLabel}: $label'),
           ),
-          trailingIcon: o.memory ? const Icon(AppIcons.copied) : null,
-          onPressed: () => setState(() => o.memory = !o.memory),
-          child: Text(l.memoryToggle),
-        ),
+        const MenuGroupDivider(),
+        for (final (scope, label) in _memoryScopeChoices(l))
+          MenuItemButton(
+            key: ValueKey('memory-scope-$scope'),
+            closeOnActivate: false,
+            leadingIcon: Icon(
+              AppIcons.copied,
+              color:
+                  (o.memoryScope == scope ||
+                      (o.memoryScope == 'off' && o.memory && scope == 'local'))
+                  ? null
+                  : Colors.transparent,
+            ),
+            onPressed: () => setState(() {
+              o.memoryScope = scope;
+              o.memory = scope != 'off';
+            }),
+            child: Text('${l.memory}: $label'),
+          ),
         if (o.memory)
           Padding(
             padding: const EdgeInsets.all(Space.s12),
@@ -569,6 +615,7 @@ class ComposerState extends State<Composer> {
         : null;
     final summary = [
       if (o.web != WebChoice.off) '${l.webLabel}: ${_webLabel(l)}',
+      if (o.effort != 'low') '${l.effortLabel}: ${_effortLabel(l)}',
       if (o.memory) l.memoryToggle,
       if (o.thinking) l.thinkingToggle,
       if (o.personaId != null) _personaLabel(l),

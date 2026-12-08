@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.6.0 - 2026-12-08
+
+### Features
+
+- Move Usage from the sidebar/rail to the User account button and Settings tabs (`/v1/settings/usage`), keeping Remote sessions in the primary sidebar/rail.
+- Subscribe to user events (`GET /me/events`) for cross-device `chat_deleted` synchronization and active route closing across Chat and Remote views.
+- Add multi-file batch upload (`POST /files/batch`, max 10 attachments per turn) with saved `input_attachments` hydration and per-turn effort/memory-scope controls backed by `/me/settings` and `PATCH /chats/{id}/settings`.
+- Display the workspace path on Remote CLI sessions and add a collapsible work trace accordion on Remote turns.
+- Sync Cortex API process numbers 1051..1068 across EN, PT, and TH localizations.
+
+### Bug Fixes
+
+- Handle `RemoteCliFailure` when deleting a Remote CLI conversation or session so real gateway/API error details surface cleanly.
+
 ## 2.5.5
 
 Fall back to the GitHub Releases Android APK download when the gateway download service is unavailable.

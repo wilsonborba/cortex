@@ -1197,6 +1197,64 @@ class AppLocalizationsTh extends AppLocalizations {
   String get process1050 => 'กระบวนการจัดการไฟล์ไม่ตอบสนอง';
 
   @override
+  String get process1051 => 'ไม่พบเซสชันระยะไกล';
+
+  @override
+  String get process1052 => 'เซสชันระยะไกลเป็นของผู้ใช้อื่น';
+
+  @override
+  String get process1053 => 'คำขออนุมัติได้รับการตอบกลับแล้ว';
+
+  @override
+  String get process1054 => 'พื้นที่จัดเก็บเซสชันระยะไกลไม่พร้อมใช้งาน';
+
+  @override
+  String get process1055 => 'แหล่งเว็บปฏิเสธการเข้าถึง';
+
+  @override
+  String get process1056 => 'แหล่งเว็บถึงขีดจำกัดอัตราคำขอแล้ว';
+
+  @override
+  String get process1057 => 'ไม่พบการทำงานย่อยหรือการดำเนินการ';
+
+  @override
+  String get process1058 =>
+      'การทำงานย่อยหรือการดำเนินการไม่อยู่ในสถานะรอดำเนินการแล้ว';
+
+  @override
+  String get process1059 => 'โปรไฟล์โมเดลที่เลือกไม่พร้อมใช้งาน';
+
+  @override
+  String get process1060 => 'บันทึกเหตุการณ์ผลลัพธ์ไม่พร้อมใช้งาน';
+
+  @override
+  String get process1061 => 'รอบการทำงานของเครื่องมือถึงกำหนดเวลาสิ้นสุดแล้ว';
+
+  @override
+  String get process1062 =>
+      'การเรียกใช้เครื่องมือที่ทำงานอยู่หยุดรายงานความคืบหน้า';
+
+  @override
+  String get process1063 => 'ไม่พบเสียงพูดในไฟล์เสียง';
+
+  @override
+  String get process1064 =>
+      'การเชื่อมโยงบทสนทนาระยะไกลเปลี่ยนแปลง กรุณารีเฟรชแล้วลองใหม่';
+
+  @override
+  String get process1065 => 'คำสั่งระยะไกลหมดเวลาก่อนได้รับการยืนยัน';
+
+  @override
+  String get process1066 => 'ต้องใช้สิทธิ์ผู้ดูแลระบบ';
+
+  @override
+  String get process1067 => 'ไม่พบเวอร์ชัน Android';
+
+  @override
+  String get process1068 =>
+      'เวอร์ชันหรือสถานะการใช้งานของรุ่น Android ขัดแย้งกับรุ่นที่มีอยู่';
+
+  @override
   String processUnknown(int number) {
     return 'เกิดปัญหา ($number)';
   }
@@ -2442,4 +2500,39 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get remoteResumeBusy =>
       'CLI นี้กำลังทำงาน โปรดรอให้รอบปัจจุบันเสร็จก่อนดำเนินการสนทนาอื่นต่อ';
+
+  @override
+  String get remoteShowWork => 'แสดงขั้นตอน';
+
+  @override
+  String get remoteHideWork => 'ซ่อนขั้นตอน';
+
+  @override
+  String get remoteConversationDeletedNotice =>
+      'การสนทนาถูกลบจากอุปกรณ์อื่นแล้ว';
+
+  @override
+  String get composerMaxFilesNotice =>
+      'คุณสามารถแนบไฟล์ได้สูงสุด 10 ไฟล์ต่อข้อความ';
+
+  @override
+  String get effortLabel => 'ระดับความละเอียด';
+
+  @override
+  String get effortLow => 'ต่ำ';
+
+  @override
+  String get effortMedium => 'ปานกลาง';
+
+  @override
+  String get effortHigh => 'สูง';
+
+  @override
+  String get memoryScopeOff => 'ปิด';
+
+  @override
+  String get memoryScopeLocal => 'แชทนี้';
+
+  @override
+  String get memoryScopeGlobal => 'ความจำทั้งหมด';
 }
