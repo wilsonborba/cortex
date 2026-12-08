@@ -172,6 +172,23 @@ class CortexApi {
   ) async =>
       ((await _send('PATCH', '/chats/$session', change))['data'] as Map).cast();
 
+  Future<Map<String, dynamic>> meSettings() async =>
+      ((await _get('/me/settings', {'app_id': appId}))['data'] as Map).cast();
+
+  Future<Map<String, dynamic>> patchMeSettings(
+    Map<String, Object?> patch,
+  ) async =>
+      ((await _send('PATCH', '/me/settings', patch, {'app_id': appId}))['data']
+              as Map)
+          .cast();
+
+  Future<Map<String, dynamic>> patchChatSettings(
+    String session,
+    Map<String, Object?> patch,
+  ) async =>
+      ((await _send('PATCH', '/chats/$session/settings', patch))['data'] as Map)
+          .cast();
+
   Future<void> deleteChat(String session) =>
       _send('DELETE', '/chats/$session', null);
 
@@ -377,6 +394,70 @@ class CortexApi {
     );
   }
 
+  /// POST /files/batch (multipart, up to 10 files), falling back to /files
+  /// when running against an older API endpoint.
+  Future<List<UploadResult>> uploadBatch(
+    List<({String name, List<int> bytes, String contentType})> batch, {
+    bool temporary = false,
+    bool requireReadable = false,
+  }) async {
+    if (batch.isEmpty) return const [];
+    if (batch.length == 1) {
+      final one = batch.first;
+      return [
+        await upload(
+          one.name,
+          one.bytes,
+          one.contentType,
+          temporary: temporary,
+          requireReadable: requireReadable,
+        ),
+      ];
+    }
+    final request = http.MultipartRequest('POST', _uri('/files/batch'))
+      ..headers.addAll(_headers(json: false))
+      ..fields['app_id'] = appId;
+    if (temporary) request.fields['temporary'] = 'true';
+    if (requireReadable) request.fields['require_readable'] = 'true';
+    for (final item in batch) {
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'files',
+          item.bytes,
+          filename: item.name,
+          contentType: _media(item.contentType),
+        ),
+      );
+    }
+    try {
+      final body = await _checkedBody(
+        await http.Response.fromStream(await _client.send(request)),
+      );
+      final data = body['data'];
+      final list = data is Map ? (data['files'] as List? ?? const []) : const [];
+      return [
+        for (final entry in list)
+          if (entry is Map)
+            UploadResult(
+              fileId: entry['file_id'] as String?,
+              noticeNumber: (entry['notice_number'] as num?)?.toInt(),
+            ),
+      ];
+    } on ApiError catch (e) {
+      if (e.status != 404 && e.status != 405) rethrow;
+      return [
+        for (final item in batch)
+          await upload(
+            item.name,
+            item.bytes,
+            item.contentType,
+            temporary: temporary,
+            requireReadable: requireReadable,
+          ),
+      ];
+    }
+  }
+
   /// Reads one authenticated file through the existing owner/app-scoped route.
   /// The response is bounded while streaming so a large file cannot be
   /// materialized in memory by the preview path.
@@ -499,6 +580,14 @@ class CortexApi {
         null,
         after > 0 ? {'after': '$after'} : null,
       );
+
+  /// User-wide lifecycle events (`/me/events`), e.g. cross-device chat_deleted.
+  Stream<ChatEvent> userEvents({int after = 0}) => _events(
+    'GET',
+    '/me/events',
+    null,
+    {'app_id': appId, if (after > 0) 'after': '$after'},
+  );
 
   Stream<ChatEvent> _events(
     String method,

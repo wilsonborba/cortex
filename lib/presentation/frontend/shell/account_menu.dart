@@ -114,12 +114,14 @@ class AccountMenu extends StatefulWidget {
     this.email,
     this.iconOnly = false,
     this.onSettings,
+    this.onUsage,
   });
   final Preferences preferences;
   final VoidCallback onLogOut;
   final String? email;
   final bool iconOnly;
   final VoidCallback? onSettings;
+  final VoidCallback? onUsage;
   @override
   State<AccountMenu> createState() => _AccountMenuState();
 }
@@ -228,6 +230,12 @@ class _AccountMenuState extends State<AccountMenu> {
             leadingIcon: const Icon(AppIcons.settings),
             onPressed: widget.onSettings ?? () => context.push('/v1/settings'),
             child: Text(l.settings),
+          ),
+          MenuItemButton(
+            key: const Key('account-usage'),
+            leadingIcon: const Icon(AppIcons.usage),
+            onPressed: widget.onUsage ?? () => context.push('/v1/settings/usage'),
+            child: Text(l.usage),
           ),
           MenuItemButton(
             key: const Key('menu-terms-of-service'),

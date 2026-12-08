@@ -1321,6 +1321,21 @@ class RemoteCliController extends ChangeNotifier {
     return isCurrentSession(sessionId, epoch) ? content : null;
   }
 
+  Future<void> handleRemoteChatDeleted(String chatId) async {
+    if (_disposed) return;
+    conversations.removeWhere((item) => item.id == chatId);
+    sessions.removeWhere((item) => item.chatSessionId == chatId);
+    final matchesCurrent =
+        activeSession?.chatSessionId == chatId ||
+        browsedConversation?.id == chatId ||
+        transcript?.chatId == chatId;
+    if (matchesCurrent) {
+      await closeSession();
+    } else {
+      _notify();
+    }
+  }
+
   Future<bool> deleteConversation(String chatId) async {
     final history = transcript?.gateway;
     if (_disposed || history == null) return false;

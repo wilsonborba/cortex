@@ -34,6 +34,12 @@ final settingsTabs = [
     AppIcons.personasSelected,
     (l) => l.personas,
   ),
+  SettingsTab(
+    '/v1/settings/usage',
+    AppIcons.usage,
+    AppIcons.usageSelected,
+    (l) => l.usage,
+  ),
 ];
 
 /// The selected tab: the longest tab path that the location starts with.
