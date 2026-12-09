@@ -133,7 +133,7 @@ class Api {
                   {
                     'request_id': 'output:$i',
                     'output_id': 'output',
-                    if (admin) 'user_id': 'user-$i',
+                    if (admin) 'user_uuid_id': 'user-$i',
                     'model': 'local-model',
                     'role': 'answer',
                     'input_tokens': i,
