@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.7.2 - 2026-12-09
+
+### Fixes
+
+- Admin telemetry reads the event user as `user_uuid_id`, the name Cortex API v2.11.0 returns. The usage view shows the user again (#100).
+- The web exchange and the native handoff status, finish and cancel calls name the application `app_id` (gateway v1.5.1) (#100).
+
 ## v2.7.1 - 2026-12-08
 
 ### Fixes
