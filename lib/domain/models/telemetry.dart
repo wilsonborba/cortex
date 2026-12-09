@@ -56,7 +56,7 @@ class CallEvent {
   factory CallEvent.fromJson(Map<String, dynamic> value) => CallEvent(
     value['request_id'] as String,
     value['output_id'] as String,
-    value['user_id'] as String?,
+    value['user_uuid_id'] as String?,
     value['model'] as String,
     value['role'] as String,
     (value['input_tokens'] as num).toInt(),
