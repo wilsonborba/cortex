@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.7.3 - 2026-12-10
+
+- Collapse and restore the Remote session sidebar while keeping the selected session, connection and prompt draft. The conversation uses the available space (#101).
+
 ## v2.7.2 - 2026-12-09
 
 ### Fixes
