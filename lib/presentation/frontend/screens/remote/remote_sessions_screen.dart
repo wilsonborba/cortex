@@ -47,6 +47,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
   final _turnScrollController = ScrollController();
   int _scrollInteractionGeneration = 0;
   bool selectingFiles = false;
+  bool _sessionsCollapsed = false;
   bool _voiceBusy = false;
   int _voiceEpoch = 0;
 
@@ -281,7 +282,25 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(width: 320, child: _sessionList(context, compact: true)),
+          SizedBox(
+            key: const Key('remote-session-sidebar'),
+            width: _sessionsCollapsed ? 52 : 320,
+            child: _sessionsCollapsed
+                ? Align(
+                    alignment: Alignment.topCenter,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: Space.s12),
+                      child: IconButton(
+                        key: const Key('remote-expand-sidebar'),
+                        tooltip: AppLocalizations.of(context).expandSidebar,
+                        onPressed: () =>
+                            setState(() => _sessionsCollapsed = false),
+                        icon: const Icon(AppIcons.menu),
+                      ),
+                    ),
+                  )
+                : _sessionList(context, compact: true),
+          ),
           VerticalDivider(width: 1, color: Palette.from(context).divider),
           Expanded(
             child: active != null
@@ -331,6 +350,13 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                   ],
                 ),
               ),
+              if (compact)
+                IconButton(
+                  key: const Key('remote-collapse-sidebar'),
+                  tooltip: l.collapseSidebar,
+                  onPressed: () => setState(() => _sessionsCollapsed = true),
+                  icon: const Icon(AppIcons.menu),
+                ),
               IconButton(
                 tooltip: l.remoteRefresh,
                 onPressed: remote.loadingSessions
