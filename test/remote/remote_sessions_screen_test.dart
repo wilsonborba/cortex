@@ -559,6 +559,57 @@ void main() {
     },
   );
 
+  testWidgets(
+    'remote sidebar collapses without changing the session or prompt',
+    (tester) async {
+      final gateway = _Gateway();
+      final controller = RemoteCliController(
+        gateway: gateway,
+        reconnectDelay: const Duration(hours: 1),
+      );
+      addTearDown(gateway.dispose);
+      addTearDown(controller.dispose);
+      await _pump(tester, controller, size: const Size(1024, 900));
+      await tester.tap(find.byKey(const Key('remote-session-linux-session')));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.enterText(
+        find.byKey(const Key('remote-prompt')),
+        'Keep this draft',
+      );
+      final session = controller.activeSession;
+      final epoch = controller.operationEpoch;
+      final before = tester
+          .getSize(find.byKey(const Key('remote-prompt')))
+          .width;
+      await tester.tap(find.byKey(const Key('remote-collapse-sidebar')));
+      await tester.pump();
+      expect(
+        find.byKey(const Key('remote-session-linux-session')),
+        findsNothing,
+      );
+      expect(find.byKey(const Key('remote-expand-sidebar')), findsOneWidget);
+      expect(controller.activeSession, same(session));
+      expect(controller.operationEpoch, epoch);
+      expect(
+        tester.getSize(find.byKey(const Key('remote-prompt'))).width,
+        greaterThan(before),
+      );
+      expect(find.text('Keep this draft'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('remote-expand-sidebar')));
+      await tester.pump();
+      expect(
+        find.byKey(const Key('remote-session-linux-session')),
+        findsOneWidget,
+      );
+      expect(controller.activeSession, same(session));
+      expect(controller.operationEpoch, epoch);
+      expect(gateway.cancelCount, 0);
+      expect(gateway.deletedSessions, isEmpty);
+      expect(find.text('Keep this draft'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('tablet keeps the session list beside the selected session', (
     tester,
   ) async {
