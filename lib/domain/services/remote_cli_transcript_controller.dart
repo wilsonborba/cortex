@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../models/api.dart';
 import '../models/output.dart';
+import '../models/remote_cli.dart';
 import '../models/remote_cli_history.dart';
 import 'remote_cli_history_gateway.dart';
 
@@ -205,12 +206,14 @@ class RemoteCliTranscriptController extends ChangeNotifier {
   void _follow(String outputId) {
     final id = chatId;
     final view = views[outputId];
+    final priorFailure = outputFailures[outputId];
     if (_disposed ||
         id == null ||
         view == null ||
         !view.running ||
         _subscriptions.containsKey(outputId) ||
-        _retry.containsKey(outputId)) {
+        _retry.containsKey(outputId) ||
+        (priorFailure != null && _isTerminalStreamError(priorFailure))) {
       return;
     }
     final epoch = _epoch;
@@ -224,12 +227,21 @@ class RemoteCliTranscriptController extends ChangeNotifier {
       _subscriptions.remove(outputId);
       unawaited(subscription.cancel());
       unawaited(refresh());
-      _retry[outputId] = Timer(reconnectDelay, () {
-        _retry.remove(outputId);
-        if (_current(epoch, id) && views[outputId] == view && view.running) {
-          _follow(outputId);
-        }
-      });
+      final terminal =
+          _isTerminalStreamError(error) ||
+          !view.running ||
+          outputs[outputId]?.snapshot.running == false;
+      if (!terminal) {
+        _retry[outputId] = Timer(reconnectDelay, () {
+          _retry.remove(outputId);
+          if (_current(epoch, id) &&
+              views[outputId] == view &&
+              view.running &&
+              outputs[outputId]?.snapshot.running != false) {
+            _follow(outputId);
+          }
+        });
+      }
       _notify();
     }
 
@@ -276,6 +288,23 @@ class RemoteCliTranscriptController extends ChangeNotifier {
           },
         );
     _subscriptions[outputId] = subscription;
+  }
+
+  static bool _isTerminalStreamError(Object error) {
+    if (error is ApiError) {
+      return error.status == 404 ||
+          error.status == 410 ||
+          error.status == 401 ||
+          error.status == 403;
+    }
+    if (error is RemoteCliFailure) {
+      return error.status == 404 ||
+          error.status == 410 ||
+          error.status == 401 ||
+          error.status == 403 ||
+          error.expired;
+    }
+    return false;
   }
 
   @override
