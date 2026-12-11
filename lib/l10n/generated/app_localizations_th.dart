@@ -1259,6 +1259,39 @@ class AppLocalizationsTh extends AppLocalizations {
       'เวอร์ชันหรือสถานะการใช้งานของรุ่น Android ขัดแย้งกับรุ่นที่มีอยู่';
 
   @override
+  String get process1069 => 'โมเดลเรียกใช้เครื่องมือซ้ำโดยไม่มีความคืบหน้าใหม่';
+
+  @override
+  String get process1070 =>
+      'OpenRouter ปฏิเสธข้อมูลรับรองผู้ให้บริการหรือสิทธิ์เข้าถึงโมเดล';
+
+  @override
+  String get process1071 => 'บัญชี OpenRouter มีเครดิตไม่เพียงพอ';
+
+  @override
+  String get process1072 =>
+      'OpenRouter จำกัดอัตราคำขอนี้ชั่วคราว กรุณาลองใหม่ภายหลัง';
+
+  @override
+  String get process1073 => 'OpenRouter ไม่พร้อมใช้งานชั่วคราว';
+
+  @override
+  String get process1074 =>
+      'ผู้ให้บริการส่งคืนคำตอบที่ไม่สมบูรณ์หรือไม่ถูกต้อง';
+
+  @override
+  String get process1075 =>
+      'โมเดล OpenRouter ที่เลือกไม่พร้อมใช้งานหรือไม่รองรับคำขอนี้';
+
+  @override
+  String get process1076 =>
+      'ผู้ให้บริการถึงขีดจำกัดความยาวของคำตอบแล้ว คำตอบบางส่วนจึงไม่สมบูรณ์และไม่มีการเรียกใช้เครื่องมือจากคำตอบนั้น';
+
+  @override
+  String get process1077 =>
+      'ไม่สามารถสรุปประวัติก่อนหน้าได้ครบถ้วน จึงเก็บข้อความเดิมไว้และบริบทอาจไม่ครบถ้วน';
+
+  @override
   String processUnknown(int number) {
     return 'เกิดปัญหา ($number)';
   }

@@ -1267,6 +1267,39 @@ class AppLocalizationsEn extends AppLocalizations {
       'The Android release version or active state conflicts with an existing release';
 
   @override
+  String get process1069 =>
+      'The model repeated tool actions without new progress';
+
+  @override
+  String get process1070 =>
+      'OpenRouter refused provider credentials or model access';
+
+  @override
+  String get process1071 => 'The OpenRouter account has insufficient credits';
+
+  @override
+  String get process1072 => 'OpenRouter rate limited this request; retry later';
+
+  @override
+  String get process1073 => 'OpenRouter is temporarily unavailable';
+
+  @override
+  String get process1074 =>
+      'The provider returned an incomplete or invalid response';
+
+  @override
+  String get process1075 =>
+      'The selected OpenRouter model is unavailable or does not support this request';
+
+  @override
+  String get process1076 =>
+      'The provider reached its output limit; the partial answer is incomplete and no tool request from that response was executed';
+
+  @override
+  String get process1077 =>
+      'Earlier history could not be fully summarized; original messages are retained and context coverage may be incomplete';
+
+  @override
   String processUnknown(int number) {
     return 'Something went wrong ($number).';
   }
