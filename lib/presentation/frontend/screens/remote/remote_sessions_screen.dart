@@ -47,6 +47,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
   final _turnScrollController = ScrollController();
   int _scrollInteractionGeneration = 0;
   bool selectingFiles = false;
+  bool _sessionsCollapsed = false;
   bool _voiceBusy = false;
   int _voiceEpoch = 0;
 
@@ -100,7 +101,6 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
     _promptFocus.removeListener(_promptFocusChanged);
     _promptFocus.dispose();
     _turnScrollController.dispose();
-    unawaited(remote.closeSession(clearSessions: true));
     prompt.dispose();
     super.dispose();
   }
@@ -271,33 +271,56 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
       ? l.remoteSessionExpired
       : l.remoteRequestFailed;
 
+  static const double _widePaneThreshold = 720;
+
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final wide = width >= 850;
-    final active = remote.activeSession;
-    final saved = remote.browsedConversation;
-    if (wide) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(width: 320, child: _sessionList(context, compact: true)),
-          VerticalDivider(width: 1, color: Palette.from(context).divider),
-          Expanded(
-            child: active != null
-                ? _sessionDetail(context, active, showBack: false)
-                : saved != null
-                ? _savedDetail(context, saved, showBack: false)
-                : _emptyDetail(context),
-          ),
-        ],
-      );
-    }
-    return active != null
-        ? _sessionDetail(context, active, showBack: true)
-        : saved != null
-        ? _savedDetail(context, saved, showBack: true)
-        : _sessionList(context, compact: false);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= _widePaneThreshold;
+        final active = remote.activeSession;
+        final saved = remote.browsedConversation;
+        if (wide) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                key: const Key('remote-session-sidebar'),
+                width: _sessionsCollapsed ? 52 : 320,
+                child: _sessionsCollapsed
+                    ? Align(
+                        alignment: Alignment.topCenter,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: Space.s12),
+                          child: IconButton(
+                            key: const Key('remote-expand-sidebar'),
+                            tooltip: AppLocalizations.of(context).expandSidebar,
+                            onPressed: () =>
+                                setState(() => _sessionsCollapsed = false),
+                            icon: const Icon(AppIcons.menu),
+                          ),
+                        ),
+                      )
+                    : _sessionList(context, compact: true),
+              ),
+              VerticalDivider(width: 1, color: Palette.from(context).divider),
+              Expanded(
+                child: active != null
+                    ? _sessionDetail(context, active, showBack: false)
+                    : saved != null
+                    ? _savedDetail(context, saved, showBack: false)
+                    : _emptyDetail(context),
+              ),
+            ],
+          );
+        }
+        return active != null
+            ? _sessionDetail(context, active, showBack: true)
+            : saved != null
+            ? _savedDetail(context, saved, showBack: true)
+            : _sessionList(context, compact: false);
+      },
+    );
   }
 
   Widget _sessionList(BuildContext context, {required bool compact}) {
@@ -331,6 +354,13 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                   ],
                 ),
               ),
+              if (compact)
+                IconButton(
+                  key: const Key('remote-collapse-sidebar'),
+                  tooltip: l.collapseSidebar,
+                  onPressed: () => setState(() => _sessionsCollapsed = true),
+                  icon: const Icon(AppIcons.menu),
+                ),
               IconButton(
                 tooltip: l.remoteRefresh,
                 onPressed: remote.loadingSessions
@@ -1386,6 +1416,11 @@ class _TurnCard extends StatelessWidget {
               style: TextStyles.body2.copyWith(color: p.text),
             ),
           ],
+          if (turn.status == RemoteCliTurnStatus.failed ||
+              (turn.transcriptOutput?.errorNumber ?? turn.errorNumber) != null) ...[
+            const SizedBox(height: Space.s8),
+            _turnErrorBar(l),
+          ],
           for (final event in turn.events.where(
             (event) => event.kind == 'artifact',
           ))
@@ -1409,6 +1444,29 @@ class _TurnCard extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+
+  Widget _turnErrorBar(AppLocalizations l) {
+    final output = turn.transcriptOutput;
+    final failureNumber = output?.errorNumber ?? turn.errorNumber;
+    final rawFailureMessage = (output?.errorMessage ?? turn.errorMessage ?? '')
+        .trim();
+    final localizedFailure = failureNumber != null
+        ? processMessage(l, failureNumber)
+        : rawFailureMessage.isNotEmpty
+        ? rawFailureMessage
+        : l.remoteRequestFailed;
+    final showRawDetail =
+        failureNumber != null &&
+        rawFailureMessage.isNotEmpty &&
+        rawFailureMessage != localizedFailure;
+    return MessageBar(
+      key: ValueKey('remote-turn-error-${turn.key}'),
+      message: showRawDetail
+          ? '$localizedFailure ($rawFailureMessage)'
+          : localizedFailure,
+      kind: NoticeKind.error,
     );
   }
 
