@@ -1316,4 +1316,80 @@ void main() {
       await gateway.dispose();
     },
   );
+
+  test(
+    'parent_error transitions active turn to failed with error details',
+    () async {
+      final gateway = _Gateway();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(await controller.sendPrompt('run failing prompt'), isTrue);
+      gateway.stream.add(
+        _event(1, 'progress', {
+          'turn_id': 'turn-err',
+          'stage': 'parent_error',
+          'error_number': 1003,
+          'message': 'Provider unavailable',
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(controller.turns, hasLength(1));
+      final turn = controller.turns.single;
+      expect(turn.status, RemoteCliTurnStatus.failed);
+      expect(turn.errorNumber, 1003);
+      expect(turn.errorMessage, 'Provider unavailable');
+      expect(controller.turnRunning, isFalse);
+      expect(controller.promptAwaitingStart, isFalse);
+      expect(controller.commandStatus, RemoteCliCommandStatus.turnFailed);
+
+      await controller.closeSession();
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
+
+  test(
+    'unanchored failed turn_end clears active turn even when turn_id differs',
+    () async {
+      final gateway = _Gateway();
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(_session());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(await controller.sendPrompt('first prompt'), isTrue);
+      gateway.stream.add(
+        _event(1, 'progress', {
+          'turn_id': 'cli-turn-1',
+          'stage': 'accept',
+          'status': 'started',
+          'command_id': 1,
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.turns.single.remoteTurnId, 'cli-turn-1');
+
+      gateway.stream.add(
+        _event(2, 'turn_end', {
+          'turn_id': 'output-uuid-mismatch',
+          'status': 'failed',
+          'error_number': 1012,
+          'message': 'Turn failed cleanly',
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(controller.turns.single.status, RemoteCliTurnStatus.failed);
+      expect(controller.turns.single.errorNumber, 1012);
+      expect(controller.turns.single.errorMessage, 'Turn failed cleanly');
+      expect(controller.turnRunning, isFalse);
+      expect(controller.commandStatus, RemoteCliCommandStatus.turnFailed);
+
+      await controller.closeSession();
+      controller.dispose();
+      await gateway.dispose();
+    },
+  );
 }
