@@ -60,6 +60,8 @@ class RemoteCliTurn {
   bool remoteEnded = false;
   DateTime? serverCreatedAt;
   int? firstEventId;
+  int? errorNumber;
+  String? errorMessage;
   final List<RemoteCliEvent> events = [];
   final StringBuffer _answer = StringBuffer();
   RemoteCliTurnStatus status;
@@ -145,6 +147,7 @@ class RemoteCliController extends ChangeNotifier {
   int _generation = 0;
   int _sessionListGeneration = 0;
   int _sessionListRequest = 0;
+  int _conversationsRequest = 0;
   bool _disposed = false;
   StreamIterator<RemoteCliEvent>? _eventIterator;
   final turns = <RemoteCliTurn>[];
@@ -203,32 +206,12 @@ class RemoteCliController extends ChangeNotifier {
           unawaited(closeSession());
         } else if (current.chatSessionId != null &&
             activeSession!.chatSessionId != current.chatSessionId) {
-          await openSession(activeSession!);
+          await _switchConversation(activeSession!);
         } else {
           unawaited(transcript?.bind(activeSession!.chatSessionId));
         }
       }
-      final history = transcript?.gateway;
-      if (history != null) {
-        try {
-          final saved = await history.conversations();
-          if (_disposed ||
-              generation != _sessionListGeneration ||
-              request != _sessionListRequest) {
-            return;
-          }
-          conversations
-            ..clear()
-            ..addAll(saved);
-          historyListFailure = null;
-        } catch (error) {
-          if (!_disposed &&
-              generation == _sessionListGeneration &&
-              request == _sessionListRequest) {
-            historyListFailure = error;
-          }
-        }
-      }
+      await _refreshConversations();
     } catch (error) {
       if (_disposed ||
           generation != _sessionListGeneration ||
@@ -397,8 +380,65 @@ class RemoteCliController extends ChangeNotifier {
     return queued;
   }
 
+  Future<void> _refreshConversations() async {
+    final history = transcript?.gateway;
+    if (_disposed || history == null) return;
+    final generation = _sessionListGeneration;
+    final currentRequest = ++_conversationsRequest;
+    try {
+      final saved = await history.conversations();
+      if (_disposed ||
+          generation != _sessionListGeneration ||
+          currentRequest != _conversationsRequest) {
+        return;
+      }
+      conversations
+        ..clear()
+        ..addAll(saved);
+      historyListFailure = null;
+    } catch (error) {
+      if (!_disposed &&
+          generation == _sessionListGeneration &&
+          currentRequest == _conversationsRequest) {
+        historyListFailure = error;
+      }
+    }
+    if (!_disposed &&
+        generation == _sessionListGeneration &&
+        currentRequest == _conversationsRequest) {
+      _notify();
+    }
+  }
+
+  Future<void> _switchConversation(RemoteCliSession current) async {
+    if (_disposed) return;
+    activeSession = current;
+    browsedConversation = null;
+    if (current.chatSessionId == _resumeTargetChatId) {
+      _resumeTargetChatId = null;
+      resumeStatus = RemoteCliResumeStatus.none;
+    } else if (_resumeTargetChatId != null) {
+      _resumeTargetChatId = null;
+      resumeStatus = RemoteCliResumeStatus.none;
+    }
+    _clearTurns();
+    attachments.clear();
+    answeringApprovals.clear();
+    answeredApprovals.clear();
+    cancelQueued = false;
+    sendingPrompt = false;
+    commandStatus = RemoteCliCommandStatus.none;
+    failure = null;
+    _notify();
+    await transcript?.bind(current.chatSessionId);
+  }
+
   /// Events announce activity; the session metadata identifies its saved chat.
-  Future<void> _refreshBinding(String sessionId, int generation) async {
+  Future<void> _refreshBinding(
+    String sessionId,
+    int generation, {
+    bool refreshHistoryList = false,
+  }) async {
     if (_disposed || generation != _generation) return;
     if (_metadataRefreshing) {
       _metadataDirty = true;
@@ -423,7 +463,8 @@ class RemoteCliController extends ChangeNotifier {
           sessions
             ..clear()
             ..addAll(updated);
-          await openSession(current);
+          await _switchConversation(current);
+          unawaited(_refreshConversations());
           return;
         }
         activeSession = current;
@@ -435,6 +476,9 @@ class RemoteCliController extends ChangeNotifier {
           ..clear()
           ..addAll(updated);
         await transcript?.bind(current.chatSessionId);
+        if (refreshHistoryList || oldBinding != current.chatSessionId) {
+          unawaited(_refreshConversations());
+        }
       } while (_metadataDirty && generation == _generation);
     } catch (error) {
       if (!_disposed && generation == _generation) failure = error;
@@ -593,20 +637,32 @@ class RemoteCliController extends ChangeNotifier {
             _observe(event);
           }
           _retainEvent(event);
+          final stage = event.payload['stage'];
+          final isTerminal =
+              event.kind == 'turn_end' ||
+              (event.kind == 'progress' &&
+                  (stage == 'parent_complete' || stage == 'parent_error'));
           if (transcript != null &&
-              (event.kind == 'turn_end' ||
+              (isTerminal ||
                   (event.kind == 'progress' &&
-                      (event.payload['stage'] == 'accept' ||
-                          event.payload['stage'] == 'parent_complete' ||
-                          event.payload['stage'] == 'cli_command_result_v1')) ||
+                      (stage == 'accept' ||
+                          stage == 'cli_command_result_v1')) ||
                   (activeSession?.chatSessionId == null &&
                       event.kind == 'answer_part'))) {
             if (activeSession?.chatSessionId != null &&
                 transcript!.chatId == activeSession!.chatSessionId &&
-                event.payload['stage'] != 'cli_command_result_v1') {
+                stage != 'cli_command_result_v1') {
               unawaited(transcript!.refresh());
             }
-            unawaited(_refreshBinding(sessionId, generation));
+            unawaited(
+              _refreshBinding(
+                sessionId,
+                generation,
+                refreshHistoryList:
+                    isTerminal ||
+                    (event.kind == 'progress' && stage == 'accept'),
+              ),
+            );
           }
           reconnecting = false;
           failure = null;
@@ -773,27 +829,46 @@ class RemoteCliController extends ChangeNotifier {
         }
         break;
       case 'turn_end':
-        if (turn == null) break;
-        turn.remoteEnded = true;
-        turn.childExecutionPending = false;
-        if (!turn.active) break;
-        final wasCurrentTurn = identical(_activeTurn, turn);
+        final target =
+            turn ?? (_activeTurn != null && _activeTurn!.active ? _activeTurn : null);
+        if (target == null) break;
+        if (turn == null) {
+          target.serverCreatedAt ??= event.createdAt;
+          target.firstEventId ??= event.id;
+          _turnsByEventId[event.id] = target;
+          target.events.add(event);
+        }
+        target.remoteEnded = true;
+        target.childExecutionPending = false;
+        if (!target.active) break;
+        final wasCurrentTurn = identical(_activeTurn, target);
         final status = event.payload['status'];
-        turn.status = switch (status) {
+        target.status = switch (status) {
           'cancelled' => RemoteCliTurnStatus.cancelled,
-          'error' => RemoteCliTurnStatus.failed,
+          'error' || 'failed' => RemoteCliTurnStatus.failed,
           'incomplete' => RemoteCliTurnStatus.incomplete,
           _ => RemoteCliTurnStatus.complete,
         };
-        turn.cancelPending = false;
-        turn.remoteEnded = true;
-        turn.childExecutionPending = false;
+        if (target.status == RemoteCliTurnStatus.failed) {
+          final msg = event.payload['message'];
+          if (msg is String && msg.trim().isNotEmpty) {
+            target.errorMessage ??= msg.trim();
+          }
+          final numVal =
+              event.payload['error_number'] ?? event.payload['number'];
+          if (numVal is int) {
+            target.errorNumber ??= numVal;
+          }
+        }
+        target.cancelPending = false;
+        target.remoteEnded = true;
+        target.childExecutionPending = false;
         if (wasCurrentTurn) {
           _activeTurn = null;
           cancelQueued = false;
           commandStatus = switch (status) {
             'cancelled' => RemoteCliCommandStatus.cancelled,
-            'error' => RemoteCliCommandStatus.turnFailed,
+            'error' || 'failed' => RemoteCliCommandStatus.turnFailed,
             'incomplete' => RemoteCliCommandStatus.turnIncomplete,
             _ => RemoteCliCommandStatus.none,
           };
@@ -821,6 +896,31 @@ class RemoteCliController extends ChangeNotifier {
         if (turn != null && event.payload['stage'] == 'child_complete') {
           turn.childExecutionPending = false;
           _syncTranscript();
+        }
+        if (event.payload['stage'] == 'parent_error') {
+          if (turn != null) {
+            final msg = event.payload['message'];
+            if (msg is String && msg.trim().isNotEmpty) {
+              turn.errorMessage = msg.trim();
+            }
+            final numVal =
+                event.payload['error_number'] ?? event.payload['number'];
+            if (numVal is int) {
+              turn.errorNumber = numVal;
+            }
+            turn.remoteEnded = true;
+            turn.childExecutionPending = false;
+            turn.cancelPending = false;
+            if (turn.active) {
+              turn.status = RemoteCliTurnStatus.failed;
+            }
+            if (identical(_activeTurn, turn)) {
+              _activeTurn = null;
+              cancelQueued = false;
+              commandStatus = RemoteCliCommandStatus.turnFailed;
+            }
+          }
+          break;
         }
         if (turn != null && turn.active) {
           turn.status = RemoteCliTurnStatus.running;
@@ -1034,6 +1134,17 @@ class RemoteCliController extends ChangeNotifier {
       final known = _turnsByRemoteId[remoteTurnId];
       if (known != null) return known;
       if (event.kind == 'artifact') return null;
+      final commandId = event.payload['command_id'];
+      if (commandId is num) {
+        final byCommand = turns
+            .where((t) => t.commandId == commandId.toInt())
+            .firstOrNull;
+        if (byCommand != null) {
+          byCommand.remoteTurnId ??= remoteTurnId;
+          _turnsByRemoteId[remoteTurnId] = byCommand;
+          return byCommand;
+        }
+      }
       final active = _activeTurn;
       if (active != null && active.active && active.remoteTurnId == null) {
         active.remoteTurnId = remoteTurnId;
