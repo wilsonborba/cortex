@@ -1001,4 +1001,130 @@ void main() {
       await gateway.close();
     },
   );
+
+  test(
+    'transcript _follow stops retry loop on terminal 404 EVENTS_UNAVAILABLE',
+    () async {
+      final gateway = History()
+        ..current = page(status: 'running', answer: '');
+      var eventCalls = 0;
+      final delayedGateway = _StreamErrorTranscriptGateway(
+        gateway,
+        onEvents: () {
+          eventCalls++;
+          return Stream<ChatEvent>.error(
+            const ApiError(404, 1007, 'Events unavailable'),
+          );
+        },
+      );
+      final controller = RemoteCliTranscriptController(
+        gateway: delayedGateway,
+        reconnectDelay: const Duration(milliseconds: 20),
+      );
+      await controller.bind(chat);
+      await Future<void>.delayed(const Duration(milliseconds: 90));
+
+      expect(eventCalls, 1);
+      expect(controller.outputFailures[output], isA<ApiError>());
+
+      controller.dispose();
+      await gateway.close();
+    },
+  );
+
+  test(
+    'parent_error and /new switch refresh conversations and keep SSE cursor',
+    () async {
+      final gateway = _CursorGateway()
+        ..binding = chat
+        ..current = page(chatId: chat, status: 'failed', answer: '');
+      final controller = RemoteCliController(gateway: gateway);
+      await controller.openSession(gateway.session);
+      await flush();
+      expect(gateway.eventCursors, [0]);
+
+      gateway.conversationCalls = 0;
+      gateway.control.add(
+        RemoteCliEvent(
+          id: 10,
+          kind: 'progress',
+          payload: {
+            'turn_id': output,
+            'stage': 'parent_error',
+            'error_number': 1003,
+            'message': 'Model timed out',
+          },
+          createdAt: DateTime.utc(2026),
+        ),
+      );
+      await flush();
+      expect(controller.turns.single.status, RemoteCliTurnStatus.failed);
+      expect(gateway.conversationCalls, greaterThanOrEqualTo(1));
+
+      // Simulate CLI switching to a new conversation via /new.
+      gateway.binding = otherChat;
+      gateway.current = page(chatId: otherChat, answer: 'Fresh session');
+      gateway.control.add(
+        RemoteCliEvent(
+          id: 11,
+          kind: 'turn_end',
+          payload: {'turn_id': output, 'status': 'complete'},
+          createdAt: DateTime.utc(2026),
+        ),
+      );
+      await flush();
+
+      expect(controller.activeSession?.chatSessionId, otherChat);
+      expect(controller.transcript?.chatId, otherChat);
+      expect(controller.turns.single.answer, 'Fresh session');
+      expect(gateway.eventCursors, [0]);
+
+      controller.dispose();
+      await gateway.close();
+    },
+  );
+}
+
+class _StreamErrorTranscriptGateway implements RemoteCliHistoryGateway {
+  _StreamErrorTranscriptGateway(this._inner, {required this.onEvents});
+  final History _inner;
+  final Stream<ChatEvent> Function() onEvents;
+
+  @override
+  Future<List<RemoteCliConversation>> conversations() => _inner.conversations();
+
+  @override
+  Future<RemoteCliHistoryPage> conversationPage(
+    String chatId, {
+    String? before,
+    int limit = 20,
+  }) => _inner.conversationPage(chatId, before: before, limit: limit);
+
+  @override
+  Stream<ChatEvent> conversationEvents(
+    String chatId,
+    String outputId, {
+    required int after,
+  }) => onEvents();
+
+  @override
+  Future<void> deleteConversation(String chatId) =>
+      _inner.deleteConversation(chatId);
+}
+
+class _CursorGateway extends Gateway {
+  final eventCursors = <int>[];
+  int conversationCalls = 0;
+
+  @override
+  Future<List<RemoteCliConversation>> conversations() async {
+    conversationCalls++;
+    return super.conversations();
+  }
+
+  @override
+  Stream<RemoteCliEvent> events(String sessionId, {required int after}) {
+    eventCursors.add(after);
+    return super.events(sessionId, after: after);
+  }
 }
