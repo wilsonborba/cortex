@@ -999,4 +999,92 @@ void main() {
     });
     expect(parsed.workspacePath, '/home/dev/project');
   });
+
+  testWidgets('failed turn card renders localized errorNumber and message', (
+    tester,
+  ) async {
+    final gateway = _Gateway();
+    final controller = RemoteCliController(
+      gateway: gateway,
+      reconnectDelay: const Duration(hours: 1),
+    );
+    addTearDown(gateway.dispose);
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, size: const Size(1024, 900));
+    await tester.tap(find.byKey(const Key('remote-session-linux-session')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('remote-prompt')), 'Fail test');
+    await tester.tap(find.byKey(const Key('remote-send')));
+    await tester.pump();
+    gateway.incoming.add(
+      _event(1, 'progress', {
+        'turn_id': 'turn-err',
+        'stage': 'parent_error',
+        'error_number': 1003,
+        'message': 'Upstream timeout',
+      }),
+    );
+    await tester.pumpAndSettle();
+
+    final turn = controller.turns.single;
+    expect(turn.status, RemoteCliTurnStatus.failed);
+    expect(find.byKey(ValueKey('remote-turn-error-${turn.key}')), findsOneWidget);
+    expect(find.textContaining('Upstream timeout'), findsOneWidget);
+  });
+
+  testWidgets(
+    'constrained pane collapses sidebar and disposal preserves active session',
+    (tester) async {
+      final gateway = _Gateway();
+      final controller = RemoteCliController(
+        gateway: gateway,
+        reconnectDelay: const Duration(hours: 1),
+      );
+      addTearDown(gateway.dispose);
+      addTearDown(controller.dispose);
+
+      tester.view.physicalSize = const Size(1024, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      // 1024 window minus 260 AppShell sidebar = 764 px pane width (< 850, >= 720).
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: cortexTheme(Brightness.dark),
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 764,
+                height: 900,
+                child: RemoteSessionsScreen(controller: controller),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('remote-session-linux-session')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('remote-collapse-sidebar')));
+      await tester.pump();
+      expect(find.byKey(const Key('remote-expand-sidebar')), findsOneWidget);
+
+      final activeBefore = controller.activeSession;
+      expect(activeBefore, isNotNull);
+
+      // Navigate away (dispose RemoteSessionsScreen) and back.
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: SizedBox.shrink())),
+      );
+      await tester.pumpAndSettle();
+
+      expect(controller.activeSession, same(activeBefore));
+      expect(controller.sessions, isNotEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

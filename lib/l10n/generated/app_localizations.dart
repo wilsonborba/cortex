@@ -2434,6 +2434,60 @@ abstract class AppLocalizations {
   /// **'The Android release version or active state conflicts with an existing release'**
   String get process1068;
 
+  /// No description provided for @process1069.
+  ///
+  /// In en, this message translates to:
+  /// **'The model repeated tool actions without new progress'**
+  String get process1069;
+
+  /// No description provided for @process1070.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenRouter refused provider credentials or model access'**
+  String get process1070;
+
+  /// No description provided for @process1071.
+  ///
+  /// In en, this message translates to:
+  /// **'The OpenRouter account has insufficient credits'**
+  String get process1071;
+
+  /// No description provided for @process1072.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenRouter rate limited this request; retry later'**
+  String get process1072;
+
+  /// No description provided for @process1073.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenRouter is temporarily unavailable'**
+  String get process1073;
+
+  /// No description provided for @process1074.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider returned an incomplete or invalid response'**
+  String get process1074;
+
+  /// No description provided for @process1075.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected OpenRouter model is unavailable or does not support this request'**
+  String get process1075;
+
+  /// No description provided for @process1076.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider reached its output limit; the partial answer is incomplete and no tool request from that response was executed'**
+  String get process1076;
+
+  /// No description provided for @process1077.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier history could not be fully summarized; original messages are retained and context coverage may be incomplete'**
+  String get process1077;
+
   /// No description provided for @processUnknown.
   ///
   /// In en, this message translates to:
