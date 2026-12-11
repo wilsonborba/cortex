@@ -1284,6 +1284,41 @@ class AppLocalizationsPt extends AppLocalizations {
       'A versão ou o estado ativo do lançamento Android entra em conflito com um lançamento existente.';
 
   @override
+  String get process1069 =>
+      'O modelo repetiu ações de ferramenta sem novo progresso.';
+
+  @override
+  String get process1070 =>
+      'O OpenRouter recusou as credenciais do provedor ou o acesso ao modelo.';
+
+  @override
+  String get process1071 =>
+      'A conta OpenRouter não possui créditos suficientes.';
+
+  @override
+  String get process1072 =>
+      'O OpenRouter limitou a taxa desta solicitação; tente novamente mais tarde.';
+
+  @override
+  String get process1073 => 'O OpenRouter está temporariamente indisponível.';
+
+  @override
+  String get process1074 =>
+      'O provedor retornou uma resposta incompleta ou inválida.';
+
+  @override
+  String get process1075 =>
+      'O modelo OpenRouter selecionado está indisponível ou não oferece suporte a esta solicitação.';
+
+  @override
+  String get process1076 =>
+      'O provedor atingiu o limite de saída; a resposta parcial está incompleta e nenhuma solicitação de ferramenta dessa resposta foi executada.';
+
+  @override
+  String get process1077 =>
+      'O histórico anterior não pôde ser totalmente resumido; as mensagens originais foram mantidas e a cobertura do contexto pode estar incompleta.';
+
+  @override
   String processUnknown(int number) {
     return 'Ocorreu um problema ($number).';
   }
