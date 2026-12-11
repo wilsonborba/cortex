@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.8.0 - 2026-12-11
+
+### Fixes
+
+- Show failed Remote CLI turns and error details (`parent_error`, `turn_end`, and persisted `errorNumber`/`errorMessage`), refresh conversation history on completion or failure, handle `/new` conversation switches without replaying stale SSE events, and stop infinite 404 stream retries on unavailable output journals.
+- Measure Remote sidebar layout width with `LayoutBuilder` so sidebar collapse works inside `AppShell` navigation rail layouts and preserve active remote sessions across navigation or resize rebuilds (#101).
+- Sync Cortex API process error numbers 1069 through 1077 across English, Portuguese, and Thai localizations.
+
 ## v2.7.3 - 2026-12-10
 
 - Collapse and restore the Remote session sidebar while keeping the selected session, connection and prompt draft. The conversation uses the available space (#101).
