@@ -47,6 +47,7 @@ app.*.map.json
 # Local documentation & working files (Rule 9)
 docs/
 .env
+/.cache/
 
 .claude/worktrees/
 **/failures/
