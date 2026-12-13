@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.8.1 - 2026-12-13
+
+### Architecture
+
+- Move the eight landing image assets from root `assets/images/` into `lib/presentation/frontend/assets/images/` to align with the presentation layer structure, update `pubspec.yaml`, `LandingImages`, and landing asset tests, and remove the empty root `assets/` directory.
+- Add `/.cache/` to `.gitignore` for project-local build and verification caches.
+
 ## v2.8.0 - 2026-12-11
 
 ### Fixes
