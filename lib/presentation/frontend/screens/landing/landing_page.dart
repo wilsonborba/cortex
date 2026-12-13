@@ -499,10 +499,10 @@ class _LandingMenu extends StatelessWidget {
   }
 }
 
-/// The landing images, bundled in `assets/images/`. Each photo shows whole,
-/// beside its text, with no crop, overlay or opacity (#72).
+/// The landing images, bundled in `lib/presentation/frontend/assets/images/`.
+/// Each photo shows whole, beside its text, with no crop, overlay or opacity (#72).
 abstract final class LandingImages {
-  static const _dir = 'assets/images';
+  static const _dir = 'lib/presentation/frontend/assets/images';
   static const hero = '$_dir/hero_branding_badge_unsplash.webp';
   static const memory = '$_dir/glassmorphic_card_surface_pexels.webp';
   static const web = '$_dir/mesh_ambient_wallpaper_pexels.webp';
