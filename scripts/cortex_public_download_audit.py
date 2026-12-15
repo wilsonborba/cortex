@@ -69,6 +69,9 @@ def main():
                         if urlsplit(page.url).path != '/v1/home/downloads':
                             raise AssertionError('Canonical route did not persist')
                         page.evaluate("window.__auditOpen=[];window.__realOpen=window.open;window.open=function(...args){window.__auditOpen.push(String(args[0]));return window.__realOpen.apply(window,args);}")
+                        # Flutter does not expose offscreen painted semantics until
+                        # the actual download cards enter the scroll viewport.
+                        page.mouse.move(width // 2, 600); page.mouse.wheel(0, 30000); page.wait_for_timeout(500)
                         direct = [strings['appleDownloadMac'], strings['appleDownloadIphone'], strings['appleDownloadIpad']]
                         for label in direct:
                             control = page.get_by_role('button', name=label, exact=True)
