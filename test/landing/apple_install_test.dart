@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:cortex/dal/remote/apple_download_api.dart';
 import 'package:cortex/l10n/generated/app_localizations.dart';
@@ -90,6 +91,35 @@ void main() {
       ).fetch(ApplePlatform.ios);
       expect(large.available, false);
       expect(large.error, true);
+    },
+  );
+  test(
+    'slow metadata has one total deadline and cancels its body reader',
+    () async {
+      late Timer timer;
+      final cancelled = Completer<void>();
+      late StreamController<List<int>> body;
+      body = StreamController<List<int>>(
+        onListen: () {
+          timer = Timer.periodic(const Duration(milliseconds: 5), (_) {
+            body.add([32]);
+          });
+        },
+        onCancel: () {
+          timer.cancel();
+          cancelled.complete();
+        },
+      );
+      final api = HttpAppleDownloadApi(
+        timeout: const Duration(milliseconds: 30),
+        client: MockClient.streaming(
+          (request, bytes) async => http.StreamedResponse(body.stream, 200),
+        ),
+      );
+      final result = await api.fetch(ApplePlatform.ios);
+      expect(result.available, false);
+      expect(result.error, true);
+      await cancelled.future.timeout(const Duration(seconds: 1));
     },
   );
   for (final scenario in [

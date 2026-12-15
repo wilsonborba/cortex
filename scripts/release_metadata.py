@@ -19,7 +19,8 @@ def metadata():
     if parsed.tzinfo is None: raise ValueError('Release-run timestamp must have an explicit timezone')
     bangkok=parsed.astimezone(dt.timezone(dt.timedelta(hours=7)))
     source=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip()
-    return {'app_id':'cortex','app_name':'cortex','package_name':'com.asodya.cortex','version':version,'build_number':build,'deployed_at':bangkok.isoformat(timespec='seconds'),'source_commit':source},f'v{version} · {bangkok:%Y-%m-%d %H:%M:%S} ICT'
+    tree=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD^{tree}'],text=True).strip()
+    return {'app_id':'cortex','app_name':'cortex','package_name':'com.asodya.cortex','version':version,'build_number':build,'deployed_at':bangkok.isoformat(timespec='seconds'),'source_commit':source,'source_tree':tree},f'v{version} · {bangkok:%Y-%m-%d %H:%M:%S} ICT'
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
