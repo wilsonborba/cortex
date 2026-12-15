@@ -1,0 +1,31 @@
+name: Cortex exact 2.9.2 artifact browser proof
+on:
+  push:
+    branches: [verify/cortex-web292-artifact-proof]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49605657787
+          name: cortex-web-production-dfe5697d41d63eaa5eeac78169d53dbc69834ef6
+          path: ${{ runner.temp }}/web
+      - name: Real browser matrix against unchanged optimized bytes
+        run: |
+          python3 -m venv .cache/browser-proof/.venv
+          .cache/browser-proof/.venv/bin/pip install playwright==1.57.0
+          .cache/browser-proof/.venv/bin/python scripts/apple_web_visuals.py --root "$RUNNER_TEMP/web" --output "$RUNNER_TEMP/cortex-web292-proof"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cortex-web292-exact-artifact-browser-proof
+          path: ${{ runner.temp }}/cortex-web292-proof/
+          retention-days: 7
