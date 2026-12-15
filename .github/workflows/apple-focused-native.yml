@@ -1,0 +1,110 @@
+name: Cortex focused pinned Apple QA
+on:
+  push:
+    branches: [verify/apple-native-qa-291]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: cortex-focused-native-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  mac:
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: verification
+      - uses: actions/checkout@v4
+        with:
+          ref: a32537e906104af29885139ebf8ee9b98f5bf7a0
+          path: app
+      - name: Exact SDK and pinned release instant
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        run: |
+          git clone --depth 1 --branch 3.41.4 https://github.com/flutter/flutter.git .cache/flutter
+          echo "$GITHUB_WORKSPACE/.cache/flutter/bin" >> "$GITHUB_PATH"
+          echo "CORTEX_QA_ARTIFACTS=$RUNNER_TEMP/cortex-focused-qa" >> "$GITHUB_ENV"
+          python3 - <<'PYMETA' >> "$GITHUB_ENV"
+          import json,os,urllib.request
+          request=urllib.request.Request('https://api.github.com/repos/wilsonborba/cortex/actions/runs/49588415126',headers={'Authorization':'Bearer '+os.environ['GH_READ_TOKEN'],'Accept':'application/vnd.github+json'})
+          print('CORTEX_DEPLOYED_AT='+json.load(urllib.request.urlopen(request,timeout=30))['created_at'])
+          PYMETA
+      - name: Compile exact production Mac app and verify its seal
+        working-directory: app
+        run: |
+          flutter pub get --enforce-lockfile
+          python3 scripts/release_metadata.py --native
+          flutter build macos --release --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
+          python3 ../verification/scripts/apple_native_qa.py --kind macos --source . --output "$CORTEX_QA_ARTIFACTS/mac"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cortex-mac-development-a32537e
+          path: ${{ env.CORTEX_QA_ARTIFACTS }}/mac/
+          retention-days: 7
+      - name: Actual production first frame then isolated OS launch and Keychain test
+        run: |
+          open -na "$CORTEX_MAC_QA_APP"
+          sleep 12
+          pgrep -f "$CORTEX_MAC_QA_APP/Contents/MacOS/Cortex"
+          screencapture -x "$CORTEX_QA_ARTIFACTS/mac-production-first-frame.png"
+          swift app/scripts/apple_frame_check.swift "$CORTEX_QA_ARTIFACTS/mac-production-first-frame.png"
+          for pid in $(pgrep -f "$CORTEX_MAC_QA_APP/Contents/MacOS/Cortex" || true); do kill "$pid" || true; done
+          python3 verification/scripts/apple_focused_startup.py --source app --verification verification --output "$CORTEX_QA_ARTIFACTS/startup" --platform macos
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cortex-mac-focused-evidence-a32537e
+          path: |
+            ${{ env.CORTEX_QA_ARTIFACTS }}/startup/
+            ${{ env.CORTEX_QA_ARTIFACTS }}/mac-production-first-frame.png
+            ${{ env.CORTEX_QA_ARTIFACTS }}/mac/as-built-codesign.txt
+          retention-days: 7
+  ios:
+    needs: mac
+    if: always()
+    runs-on: macos-15-intel
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: verification
+      - uses: actions/checkout@v4
+        with:
+          ref: a32537e906104af29885139ebf8ee9b98f5bf7a0
+          path: app
+      - name: Exact SDK and pinned release instant
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        run: |
+          git clone --depth 1 --branch 3.41.4 https://github.com/flutter/flutter.git .cache/flutter
+          echo "$GITHUB_WORKSPACE/.cache/flutter/bin" >> "$GITHUB_PATH"
+          echo "CORTEX_QA_ARTIFACTS=$RUNNER_TEMP/cortex-focused-qa" >> "$GITHUB_ENV"
+          python3 - <<'PYMETA' >> "$GITHUB_ENV"
+          import json,os,urllib.request
+          request=urllib.request.Request('https://api.github.com/repos/wilsonborba/cortex/actions/runs/49588415126',headers={'Authorization':'Bearer '+os.environ['GH_READ_TOKEN'],'Accept':'application/vnd.github+json'})
+          print('CORTEX_DEPLOYED_AT='+json.load(urllib.request.urlopen(request,timeout=30))['created_at'])
+          PYMETA
+      - name: Preserve current generic iPhone and iPad release compilation
+        working-directory: app
+        run: |
+          flutter pub get --enforce-lockfile
+          python3 scripts/release_metadata.py --native
+          flutter build ios --release --no-codesign --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
+          python3 ../verification/scripts/apple_native_qa.py --kind device --source . --output "$CORTEX_QA_ARTIFACTS/device"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cortex-ios-device-UNSIGNED-a32537e
+          path: ${{ env.CORTEX_QA_ARTIFACTS }}/device/
+          retention-days: 7
+      - name: Focused real OS login-button and Keychain test on iPhone and iPad
+        run: python3 verification/scripts/apple_focused_startup.py --source app --verification verification --output "$CORTEX_QA_ARTIFACTS/startup" --platform ios
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cortex-ios-focused-evidence-a32537e
+          path: ${{ env.CORTEX_QA_ARTIFACTS }}/startup/
+          retention-days: 7
