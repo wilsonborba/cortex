@@ -2668,7 +2668,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appleInstallDetail =>
-      'Install the native app when a verified release is available. iPhone and iPad use an approved App Store or TestFlight channel.';
+      'Choose a development download or an official verified channel. iPhone and iPad share a universal app package.';
 
   @override
   String get appleSiliconMac => 'Mac with Apple silicon';

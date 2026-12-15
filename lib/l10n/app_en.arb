@@ -1199,7 +1199,7 @@
   "nativeRestoreRetry": "Retry sign-in setup",
   "nativeRestoreDiscard": "Discard saved sign-in",
   "appleInstallTitle": "Cortex for Mac, iPhone and iPad",
-  "appleInstallDetail": "Install the native app when a verified release is available. iPhone and iPad use an approved App Store or TestFlight channel.",
+  "appleInstallDetail": "Choose a development download or an official verified channel. iPhone and iPad share a universal app package.",
   "appleSiliconMac": "Mac with Apple silicon",
   "appleIntelMac": "Mac with Intel processor",
   "applePhoneTablet": "iPhone and iPad",
