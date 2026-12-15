@@ -210,11 +210,11 @@ class AppLocalizationsTh extends AppLocalizations {
   String get whatTitle => 'ทำอะไรได้บ้าง';
 
   @override
-  String get cliTitle => 'Cortex CLI';
+  String get cliTitle => 'Cortex CLI — เครื่องมือบรรทัดคำสั่ง';
 
   @override
   String get cliIntro =>
-      'ใช้ Cortex บน Linux หรือ macOS ได้ รองรับสถาปัตยกรรม x86_64 และ ARM64';
+      'เครื่องมือบรรทัดคำสั่งสำหรับ Linux, macOS และ Termux บน Android เลือกระบบปฏิบัติการและสถาปัตยกรรมซีพียู';
 
   @override
   String get cliSourceTitle => 'คอมไพล์จากซอร์สโค้ด';
@@ -240,14 +240,14 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get cliInstallDetail =>
-      'สำหรับ Linux และ macOS บน x86_64 หรือ ARM64 คำสั่งนี้จะติดตั้งรุ่นเสถียรล่าสุด';
+      'สำหรับ Linux, macOS หรือ Termux บน x86_64 หรือ ARM64 คำสั่งนี้ติดตั้ง CLI รุ่นเสถียรล่าสุด';
 
   @override
   String get cliReleaseStatus =>
       'CLI พร้อมใช้งานแล้ว ตัวติดตั้งจะเลือกรุ่นเสถียรล่าสุดสำหรับแพลตฟอร์มของคุณ';
 
   @override
-  String get androidInstallTitle => 'Cortex สำหรับ Android';
+  String get androidInstallTitle => 'แอป Cortex สำหรับ Android (APK)';
 
   @override
   String get androidInstallDetail =>
@@ -280,7 +280,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get cliReadme => 'README ของ CLI';
 
   @override
-  String get cliReleases => 'Releases';
+  String get cliReleases => 'หน้าเผยแพร่ CLI ของโครงการต้นทาง';
 
   @override
   String get whatMemory => 'แชทพร้อมความจำ';
@@ -2679,4 +2679,59 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get appleOpenFailed => 'เปิดลิงก์ติดตั้งไม่ได้ โปรดลองอีกครั้ง';
+
+  @override
+  String get downloads => 'ดาวน์โหลด';
+
+  @override
+  String get appleIphone => 'iPhone / iOS';
+
+  @override
+  String get appleIpad => 'iPad / iPadOS';
+
+  @override
+  String get cliBinaryDownloads => 'ดาวน์โหลดไฟล์ CLI';
+
+  @override
+  String get appleMacGraphical => 'แอป Cortex แบบกราฟิก';
+
+  @override
+  String get appleManualIpa => 'ดาวน์โหลด IPA (ติดตั้งด้วยตนเอง)';
+
+  @override
+  String get appleHowToInstall => 'วิธีติดตั้ง';
+
+  @override
+  String get appleManualIosStatus =>
+      'ไฟล์ IPA สำหรับ iPhone และ iPad ลงนามด้วย Apple ID ของคุณผ่าน AltServer บนคอมพิวเตอร์';
+
+  @override
+  String get appleMacDevelopmentDownload => 'ดาวน์โหลด ZIP รุ่นพัฒนา';
+
+  @override
+  String get appleMacDevelopmentStatus =>
+      'แอปรุ่นพัฒนาที่เจ้าของทดสอบแล้ว ยังไม่ได้รับ notarization และใช้การตรวจสอบความปลอดภัยตามปกติของ macOS';
+
+  @override
+  String get appleOfficialChannel => 'ช่องทางทางการที่ตรวจสอบแล้ว';
+
+  @override
+  String get appleOfficialUnavailable => 'ยังไม่มีช่องทางทางการที่ตรวจสอบแล้ว';
+
+  @override
+  String get appleManualGuideTitle => 'ติดตั้ง IPA บน iPhone หรือ iPad';
+
+  @override
+  String get appleManualGuideSteps =>
+      '1. ดาวน์โหลด IPA และติดตั้ง AltServer บน Mac หรือคอมพิวเตอร์ Windows\n\n2. เชื่อมต่อ iPhone หรือ iPad ที่ปลดล็อกแล้วผ่าน USB และยอมรับข้อความเชื่อถืออุปกรณ์ตามปกติ\n\n3. ใน AltServer กด Option (Mac) หรือ Shift (Windows) ค้างไว้ เลือก “Sideload .ipa…” แล้วเลือก IPA และลงนามด้วย Apple ID ของคุณ ป้อนข้อมูล Apple เฉพาะใน AltServer';
+
+  @override
+  String get appleManualGuideExpiry =>
+      'โปรไฟล์ Apple แบบฟรีหมดอายุใน 7 วัน ให้ติดตั้งใหม่หรือต่ออายุผ่าน AltServer ก่อนหมดอายุ ทำตามขั้นตอนอนุญาตปกติของ Apple และ AltStore ไฟล์นี้แยกจาก App Store และ TestFlight';
+
+  @override
+  String get appleAltserverMac => 'วิธีใช้ AltServer บน macOS';
+
+  @override
+  String get appleAltserverWindows => 'วิธีใช้ AltServer บน Windows';
 }

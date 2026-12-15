@@ -213,11 +213,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get whatTitle => 'O que ele faz';
 
   @override
-  String get cliTitle => 'Cortex CLI';
+  String get cliTitle => 'Cortex CLI — ferramenta de linha de comando';
 
   @override
   String get cliIntro =>
-      'Use o Cortex no Linux ou macOS. Os alvos compatíveis são x86_64 e ARM64.';
+      'Ferramenta de linha de comando para Linux, macOS e Termux nativo no Android. Escolha o sistema e a arquitetura do processador.';
 
   @override
   String get cliSourceTitle => 'Compile a partir do código-fonte';
@@ -243,14 +243,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get cliInstallDetail =>
-      'Para Linux e macOS em x86_64 ou ARM64. Este comando instala a versão estável mais recente.';
+      'Para Linux, macOS ou Termux nativo em x86_64 ou ARM64. Este comando instala a versão estável mais recente da CLI.';
 
   @override
   String get cliReleaseStatus =>
       'A CLI está disponível. O instalador seleciona a versão estável mais recente para sua plataforma.';
 
   @override
-  String get androidInstallTitle => 'Cortex para Android';
+  String get androidInstallTitle => 'Aplicativo Cortex para Android (APK)';
 
   @override
   String get androidInstallDetail =>
@@ -284,7 +284,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get cliReadme => 'README da CLI';
 
   @override
-  String get cliReleases => 'Releases';
+  String get cliReleases => 'Página de versões da CLI no projeto de origem';
 
   @override
   String get whatMemory => 'Chat com memória';
@@ -2737,4 +2737,60 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get appleOpenFailed =>
       'Não foi possível abrir o link de instalação. Tente novamente.';
+
+  @override
+  String get downloads => 'Downloads';
+
+  @override
+  String get appleIphone => 'iPhone / iOS';
+
+  @override
+  String get appleIpad => 'iPad / iPadOS';
+
+  @override
+  String get cliBinaryDownloads => 'Baixar arquivo da CLI';
+
+  @override
+  String get appleMacGraphical => 'Aplicativo gráfico Cortex';
+
+  @override
+  String get appleManualIpa => 'Baixar IPA (instalação manual)';
+
+  @override
+  String get appleHowToInstall => 'Como instalar';
+
+  @override
+  String get appleManualIosStatus =>
+      'IPA manual para iPhone e iPad. Assine com seu próprio Apple ID usando o AltServer em um computador.';
+
+  @override
+  String get appleMacDevelopmentDownload => 'Baixar ZIP de desenvolvimento';
+
+  @override
+  String get appleMacDevelopmentStatus =>
+      'Aplicativo de desenvolvimento testado pelo proprietário. Sem notarização; as verificações normais do macOS se aplicam.';
+
+  @override
+  String get appleOfficialChannel => 'Canal oficial verificado';
+
+  @override
+  String get appleOfficialUnavailable =>
+      'Ainda não há um canal oficial verificado disponível.';
+
+  @override
+  String get appleManualGuideTitle => 'Instalar o IPA no iPhone ou iPad';
+
+  @override
+  String get appleManualGuideSteps =>
+      '1. Baixe o IPA e instale o AltServer no Mac ou computador Windows.\n\n2. Conecte o iPhone ou iPad desbloqueado por USB e aprove os avisos normais de confiança do dispositivo.\n\n3. No AltServer, segure Option (Mac) ou Shift (Windows), escolha “Sideload .ipa…”, selecione o IPA e assine com seu próprio Apple ID. Informe credenciais Apple somente no AltServer.';
+
+  @override
+  String get appleManualGuideExpiry =>
+      'Perfis Apple gratuitos expiram após 7 dias. Reinstale ou renove com o AltServer antes de expirar. Siga as instruções normais de autorização da Apple e do AltStore. Este arquivo é separado da App Store e do TestFlight.';
+
+  @override
+  String get appleAltserverMac => 'Instruções do AltServer para macOS';
+
+  @override
+  String get appleAltserverWindows => 'Instruções do AltServer para Windows';
 }
