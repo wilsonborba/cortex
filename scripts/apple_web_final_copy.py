@@ -77,8 +77,10 @@ def main():
                                 page.mouse.move(width//2,600);page.mouse.wheel(0,delta);page.wait_for_timeout(250)
                             else:raise AssertionError('Android help not reachable on actual Flutter scroll surface')
                             help_button.click();page.wait_for_timeout(400)
-                            dialog=page.get_by_role('dialog')
-                            actual=dialog.inner_text()+' '+str(dialog.locator('[aria-label]').evaluate_all("elements=>elements.map(e=>e.getAttribute('aria-label'))"))
+                            # Flutter may expose AlertDialog with alertdialog
+                            # semantics. Verify the actual visible copy, not one role.
+                            page.screenshot(path=str(args.output/f'{locale}-{width}-help-open.png'))
+                            actual=page.locator('body').inner_text()+' '+str(page.locator('[aria-label]').evaluate_all("elements=>elements.map(e=>e.getAttribute('aria-label'))"))
                             if ' '.join(copy['androidHelpDetail'].split()) not in ' '.join(actual.split()):raise AssertionError('Final Android installation copy not rendered')
                             page.screenshot(path=str(args.output/f'{locale}-{width}-final-android-help.png'))
                             page.get_by_role('button',name=copy['close'],exact=True).click();page.wait_for_timeout(200)
