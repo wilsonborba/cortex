@@ -859,5 +859,6 @@
   "appleAltserverMac": "วิธีใช้ AltServer บน macOS",
   "appleAltserverWindows": "วิธีใช้ AltServer บน Windows",
   "appleDownloadIpad": "ดาวน์โหลดสำหรับ iPad",
-  "appleDownloadIphone": "ดาวน์โหลดสำหรับ iPhone"
+  "appleDownloadIphone": "ดาวน์โหลดสำหรับ iPhone",
+  "downloadApp": "ดาวน์โหลดแอป"
 }

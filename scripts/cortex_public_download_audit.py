@@ -50,6 +50,7 @@ def main():
                 for theme in ['light', 'dark']:
                     for width in [390, 834, 1440]:
                         context = browser.new_context(viewport={'width': width, 'height': 1000}, device_scale_factor=1, accept_downloads=True)
+                        context.grant_permissions(['clipboard-read', 'clipboard-write'], origin=origin)
                         context.add_init_script("localStorage.setItem('cortex.ui.locale'," + json.dumps(locale) + ");localStorage.setItem('cortex.ui.theme'," + json.dumps(theme) + ");")
                         page = context.new_page()
                         responses = []
@@ -57,9 +58,9 @@ def main():
                         page.goto(origin, wait_until='networkidle')
                         page.wait_for_timeout(1200)
                         page.evaluate("document.querySelector('flt-semantics-placeholder')?.click()")
-                        if width < 1000:
-                            page.get_by_role('button', name=strings['menu'], exact=True).click()
-                        page.get_by_text(strings['downloads'], exact=True).click()
+                        # Exercise the actual generic Home CTA, independent of APK readiness.
+                        hero = page.get_by_role('button', name=strings['downloadApp'], exact=True)
+                        visible(page, hero, width); hero.click()
                         page.wait_for_url('**/v1/home/downloads')
                         page.go_back(); page.wait_for_timeout(200)
                         page.go_forward(); page.wait_for_timeout(200)
@@ -78,6 +79,12 @@ def main():
                             if page.get_by_text(label, exact=True).count() or page.get_by_role('button', name=label, exact=True).count():
                                 raise AssertionError('Rejected channel/label is still visible: ' + label)
                         if locale == 'en' and theme == 'light' and width == 1440:
+                            copy_control = page.get_by_role('button', name=strings['cliCopy'], exact=True)
+                            visible(page, copy_control, width); copy_control.click(); page.wait_for_timeout(200)
+                            clipboard = page.evaluate('navigator.clipboard.readText()')
+                            if clipboard != 'curl -fsSL https://cortex.asodya.com/install.sh | bash':
+                                raise AssertionError('CLI copy did not place the actual installer on the clipboard')
+                            (args.output / 'clipboard.json').write_text(json.dumps({'actual_clipboard': clipboard, 'real_pointer_copy': True}, indent=2) + '\n')
                             for platform in ['Linux', 'macOS', 'Android / Termux']:
                                 chip = page.get_by_role('button', name=platform, exact=True)
                                 if not chip.count(): chip = page.get_by_role('checkbox', name=platform, exact=True)
@@ -97,6 +104,11 @@ def main():
                             (args.output / 'binary-actions.json').write_text(json.dumps({'opened_urls': opened, 'responses': responses}, indent=2) + '\n')
                         android = page.get_by_role('button', name=strings['androidDownload'], exact=True)
                         visible(page, android, width)
+                        if not args.root:
+                            for _ in range(40):
+                                if android.is_enabled(): break
+                                page.wait_for_timeout(250)
+                            else: raise AssertionError('Actual public Android APK did not enable after metadata')
                         android.locator('..').get_by_role('button', name=strings['androidInstallHelp'], exact=True).click()
                         page.wait_for_timeout(200)
                         page.screenshot(path=str(args.output / f'{locale}-{theme}-{width}-android-help.png'))

@@ -1228,5 +1228,6 @@
   "appleAltserverMac": "AltServer instructions for macOS",
   "appleAltserverWindows": "AltServer instructions for Windows",
   "appleDownloadIpad": "Download for iPad",
-  "appleDownloadIphone": "Download for iPhone"
+  "appleDownloadIphone": "Download for iPhone",
+  "downloadApp": "Download app"
 }

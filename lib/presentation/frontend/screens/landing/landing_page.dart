@@ -202,11 +202,7 @@ class LandingPage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (current == LandingSection.product) ...[
-                          _Hero(
-                            size: size,
-                            onSignIn: start,
-                            androidDownloadLoader: androidDownloadLoader,
-                          ),
+                          _Hero(size: size, onSignIn: start),
                           section(null, l.whatTitle, _What(size: size)),
                           Padding(
                             padding: const EdgeInsets.only(top: Space.section),
@@ -637,14 +633,9 @@ class _FinalAction extends StatelessWidget {
 }
 
 class _Hero extends StatelessWidget {
-  const _Hero({
-    required this.size,
-    required this.onSignIn,
-    this.androidDownloadLoader,
-  });
+  const _Hero({required this.size, required this.onSignIn});
   final SizeClass size;
   final VoidCallback onSignIn;
-  final Future<AndroidDownloadAvailability> Function()? androidDownloadLoader;
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -680,7 +671,7 @@ class _Hero extends StatelessWidget {
         const SizedBox(height: Space.s24),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
-          child: HeroInstallActions(availabilityLoader: androidDownloadLoader),
+          child: const HeroInstallActions(),
         ),
       ],
     );

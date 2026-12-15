@@ -2735,8 +2735,11 @@ class AppLocalizationsTh extends AppLocalizations {
   String get appleAltserverWindows => 'วิธีใช้ AltServer บน Windows';
 
   @override
+  String get appleDownloadIpad => 'ดาวน์โหลดสำหรับ iPad';
+
+  @override
   String get appleDownloadIphone => 'ดาวน์โหลดสำหรับ iPhone';
 
   @override
-  String get appleDownloadIpad => 'ดาวน์โหลดสำหรับ iPad';
+  String get downloadApp => 'ดาวน์โหลดแอป';
 }
