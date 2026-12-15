@@ -239,7 +239,7 @@ void main() {
     );
     expect(button.onPressed, isNull);
     expect(
-      find.text('The signed Android app is not available for download yet.'),
+      find.text('The Android APK download link is unavailable. Try again later.'),
       findsOneWidget,
     );
   });

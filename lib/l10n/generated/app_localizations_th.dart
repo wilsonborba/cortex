@@ -2646,8 +2646,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get appleInstallTitle => 'Cortex สำหรับ Mac, iPhone และ iPad';
 
   @override
-  String get appleInstallDetail =>
-      'เลือกดาวน์โหลดรุ่นพัฒนาหรือช่องทางทางการที่ตรวจสอบแล้ว iPhone และ iPad ใช้แพ็กเกจแอปเดียวกัน';
+  String get appleInstallDetail => 'ดาวน์โหลด Cortex สำหรับอุปกรณ์ของคุณ';
 
   @override
   String get appleSiliconMac => 'Mac ที่ใช้ Apple silicon';
@@ -2669,7 +2668,7 @@ class AppLocalizationsTh extends AppLocalizations {
       'ตรวจสอบความพร้อมของรุ่นไม่ได้ โปรดลองอีกครั้ง';
 
   @override
-  String get appleDownloadMac => 'ดาวน์โหลดสำหรับ Mac';
+  String get appleDownloadMac => 'ดาวน์โหลดสำหรับ macOS';
 
   @override
   String get appleAppStore => 'ดูใน App Store';
@@ -2727,11 +2726,17 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get appleManualGuideExpiry =>
-      'โปรไฟล์ Apple แบบฟรีหมดอายุใน 7 วัน ให้ติดตั้งใหม่หรือต่ออายุผ่าน AltServer ก่อนหมดอายุ ทำตามขั้นตอนอนุญาตปกติของ Apple และ AltStore ไฟล์นี้แยกจาก App Store และ TestFlight';
+      'โปรไฟล์ Apple แบบฟรีหมดอายุใน 7 วัน ให้ติดตั้งใหม่หรือต่ออายุผ่าน AltServer ก่อนหมดอายุ ทำตามขั้นตอนอนุญาตปกติของ Apple และ AltStore';
 
   @override
   String get appleAltserverMac => 'วิธีใช้ AltServer บน macOS';
 
   @override
   String get appleAltserverWindows => 'วิธีใช้ AltServer บน Windows';
+
+  @override
+  String get appleDownloadIphone => 'ดาวน์โหลดสำหรับ iPhone';
+
+  @override
+  String get appleDownloadIpad => 'ดาวน์โหลดสำหรับ iPad';
 }

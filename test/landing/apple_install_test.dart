@@ -123,159 +123,104 @@ void main() {
       await cancelled.future.timeout(const Duration(seconds: 1));
     },
   );
-  for (final scenario in [
-    (390.0, const Locale('en')),
-    (820.0, const Locale('pt')),
-    (1440.0, const Locale('th')),
+  for (final locale in [
+    const Locale('en'),
+    const Locale('pt'),
+    const Locale('th'),
   ]) {
-    testWidgets(
-      'actual Apple section handles readiness without overflow ${scenario.$1}/${scenario.$2}',
-      (tester) async {
-        tester.view.physicalSize = Size(scenario.$1, 1000);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: cortexTheme(Brightness.light),
-            locale: scenario.$2,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              body: SingleChildScrollView(
-                child: AppleInstallSection(
-                  loader: (platform) async =>
-                      AppleAvailability(platform: platform),
+    for (final brightness in Brightness.values) {
+      for (final width in [390.0, 834.0, 1440.0]) {
+        testWidgets(
+          'one direct app action per platform $locale/$brightness/$width',
+          (tester) async {
+            tester.view.physicalSize = Size(width, 1000);
+            tester.view.devicePixelRatio = 1;
+            addTearDown(tester.view.reset);
+            final opened = <Uri>[];
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: cortexTheme(brightness),
+                locale: locale,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                home: Scaffold(
+                  body: SingleChildScrollView(
+                    child: AppleInstallSection(
+                      launch: (uri) async {
+                        opened.add(uri);
+                        return true;
+                      },
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
+            );
+            await tester.pumpAndSettle();
+            final context = tester.element(find.byType(AppleInstallSection));
+            final l = AppLocalizations.of(context);
+            expect(find.byType(AppButton), findsNWidgets(3));
+            expect(find.text(l.appleDownloadMac), findsOneWidget);
+            expect(find.text(l.appleDownloadIphone), findsOneWidget);
+            expect(find.text(l.appleDownloadIpad), findsOneWidget);
+            for (final rejected in [
+              l.appleOfficialChannel,
+              l.appleOfficialUnavailable,
+              l.appleMacDevelopmentDownload,
+              l.appleMacDevelopmentStatus,
+              l.appleManualIpa,
+              l.appleManualIosStatus,
+              l.appleAppStore,
+              l.appleTestflight,
+            ]) {
+              expect(find.text(rejected), findsNothing);
+            }
+            expect(opened, isEmpty);
+            for (final id in ['macos', 'ios', 'ipados']) {
+              final button = find.byKey(Key('apple-download-$id'));
+              await tester.ensureVisible(button);
+              await tester.tap(button);
+              await tester.pumpAndSettle();
+            }
+            expect(opened.map((uri) => uri.toString()), [
+              'https://api.asodya.com/apps/cortex/v1/downloads/macos/development.zip',
+              'https://api.asodya.com/apps/cortex/v1/downloads/ios/manual.ipa',
+              'https://api.asodya.com/apps/cortex/v1/downloads/ios/manual.ipa',
+            ]);
+            expect(find.byKey(const Key('apple-option-macos')), findsOneWidget);
+            expect(
+              find.byKey(const Key('apple-option-macos-arm64')),
+              findsNothing,
+            );
+            expect(
+              find.byKey(const Key('apple-option-macos-x64')),
+              findsNothing,
+            );
+            final guide = find.byKey(const Key('apple-guide-ios'));
+            await tester.ensureVisible(guide);
+            await tester.tap(guide);
+            await tester.pumpAndSettle();
+            expect(find.byType(AlertDialog), findsOneWidget);
+            expect(find.text(l.appleManualGuideSteps), findsOneWidget);
+            expect(tester.takeException(), isNull);
+          },
         );
-        await tester.pumpAndSettle();
-        for (final platform in ApplePlatform.values) {
-          expect(
-            tester
-                .widget<AppButton>(
-                  find.byKey(Key('apple-download-${platform.path}')),
-                )
-                .onPressed,
-            isNull,
-          );
-        }
-        expect(find.text('iPhone / iOS'), findsOneWidget);
-        expect(find.text('iPad / iPadOS'), findsOneWidget);
-        expect(
-          tester
-              .widget<AppButton>(find.byKey(const Key('apple-download-ipados')))
-              .onPressed,
-          isNull,
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
+      }
+    }
   }
-  testWidgets('verified beta link opens only after explicit click', (
+  testWidgets('direct download launch failure offers a retryable error', (
     tester,
   ) async {
-    final opened = <Uri>[];
     await tester.pumpWidget(
       MaterialApp(
         theme: cortexTheme(Brightness.light),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: AppleInstallSection(
-              loader: (platform) async => AppleAvailability(
-                platform: platform,
-                available: platform == ApplePlatform.ios,
-                version: '2.9.0',
-                distribution: 'testflight',
-                uri: platform == ApplePlatform.ios
-                    ? Uri.parse('https://testflight.apple.com/join/1234ABCD')
-                    : null,
-              ),
-              launch: (uri) async {
-                opened.add(uri);
-                return true;
-              },
-            ),
-          ),
-        ),
+        home: Scaffold(body: AppleInstallSection(launch: (_) async => false)),
       ),
     );
     await tester.pumpAndSettle();
-    expect(opened, isEmpty);
-    final button = find.byKey(const Key('apple-download-ios'));
-    await tester.ensureVisible(button);
-    await tester.tap(button);
-    await tester.pumpAndSettle();
-    expect(
-      opened.single.toString(),
-      'https://testflight.apple.com/join/1234ABCD',
-    );
-    final tablet = find.byKey(const Key('apple-download-ipados'));
-    await tester.ensureVisible(tablet);
-    await tester.tap(tablet);
-    await tester.pumpAndSettle();
-    expect(opened.length, 2);
-    expect(opened[0], opened[1]);
+    await tester.tap(find.byKey(const Key('apple-download-macos')));
+    await tester.pump();
+    expect(find.byType(SnackBar), findsOneWidget);
   });
-  testWidgets(
-    'manual IPA and development ZIP use API independently of official availability',
-    (tester) async {
-      final opened = <Uri>[];
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: cortexTheme(Brightness.light),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: AppleInstallSection(
-                loader: (platform) async =>
-                    AppleAvailability(platform: platform),
-                launch: (uri) async {
-                  opened.add(uri);
-                  return true;
-                },
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      for (final id in ['ios', 'ipados', 'macos-arm64', 'macos-x64']) {
-        final button = find.byKey(Key('apple-manual-$id'));
-        await tester.ensureVisible(button);
-        await tester.tap(button);
-        await tester.pumpAndSettle();
-        expect(
-          opened.last.toString(),
-          id == 'ios' || id == 'ipados'
-              ? 'https://api.asodya.com/apps/cortex/v1/downloads/ios/manual.ipa'
-              : 'https://api.asodya.com/apps/cortex/v1/downloads/macos/development.zip',
-        );
-        expect(
-          tester
-              .widget<AppButton>(find.byKey(Key('apple-download-$id')))
-              .onPressed,
-          isNull,
-        );
-      }
-      final guide = find.byKey(const Key('apple-guide-ios'));
-      await tester.ensureVisible(guide);
-      await tester.tap(guide);
-      await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect(find.textContaining('7 days'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.textContaining('Apple ID'),
-        ),
-        findsOneWidget,
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
 }
