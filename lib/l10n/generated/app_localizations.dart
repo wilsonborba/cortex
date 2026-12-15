@@ -4772,6 +4772,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Discard saved sign-in'**
   String get nativeRestoreDiscard;
+
+  /// No description provided for @appleInstallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cortex for Mac, iPhone and iPad'**
+  String get appleInstallTitle;
+
+  /// No description provided for @appleInstallDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Install the native app when a verified release is available. iPhone and iPad use an approved App Store or TestFlight channel.'**
+  String get appleInstallDetail;
+
+  /// No description provided for @appleSiliconMac.
+  ///
+  /// In en, this message translates to:
+  /// **'Mac with Apple silicon'**
+  String get appleSiliconMac;
+
+  /// No description provided for @appleIntelMac.
+  ///
+  /// In en, this message translates to:
+  /// **'Mac with Intel processor'**
+  String get appleIntelMac;
+
+  /// No description provided for @applePhoneTablet.
+  ///
+  /// In en, this message translates to:
+  /// **'iPhone and iPad'**
+  String get applePhoneTablet;
+
+  /// No description provided for @appleChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking Apple releases…'**
+  String get appleChecking;
+
+  /// No description provided for @appleNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No verified installable release is available yet.'**
+  String get appleNotAvailable;
+
+  /// No description provided for @appleCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check release availability. Retry.'**
+  String get appleCheckFailed;
+
+  /// No description provided for @appleDownloadMac.
+  ///
+  /// In en, this message translates to:
+  /// **'Download for Mac'**
+  String get appleDownloadMac;
+
+  /// No description provided for @appleAppStore.
+  ///
+  /// In en, this message translates to:
+  /// **'View in App Store'**
+  String get appleAppStore;
+
+  /// No description provided for @appleTestflight.
+  ///
+  /// In en, this message translates to:
+  /// **'Install beta with TestFlight'**
+  String get appleTestflight;
+
+  /// No description provided for @appleOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the installation link. Try again.'**
+  String get appleOpenFailed;
 }
 
 class _AppLocalizationsDelegate
