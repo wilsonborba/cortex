@@ -1,0 +1,60 @@
+name: Apple native candidates
+on:
+  push:
+    branches: [feature/apple-native-delivery]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: apple-native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apple:
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install exact project Flutter SDK
+        run: |
+          git clone --depth 1 --branch 3.41.4 https://github.com/flutter/flutter.git .cache/flutter
+          echo "$GITHUB_WORKSPACE/.cache/flutter/bin" >> "$GITHUB_PATH"
+      - name: Toolchain and locked plugins
+        run: |
+          mkdir -p .cache/apple-artifacts
+          xcodebuild -version | tee .cache/apple-artifacts/xcode.txt
+          uname -m | tee .cache/apple-artifacts/architecture.txt
+          flutter --version
+          flutter pub get --enforce-lockfile
+      - name: Native handoff regression
+        run: flutter test test/native
+      - name: macOS release candidate (not distribution-signed)
+        run: |
+          flutter build macos --release --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
+          file build/macos/Build/Products/Release/Cortex.app/Contents/MacOS/Cortex | tee .cache/apple-artifacts/macos-mach-o.txt
+          ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/Cortex.app .cache/apple-artifacts/cortex-macos-QA-${{ matrix.runner }}.zip
+      - name: iPhone and iPad device compilation (unsigned)
+        if: matrix.runner == 'macos-15'
+        run: |
+          flutter build ios --release --no-codesign --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
+          ditto -c -k --keepParent build/ios/iphoneos/Runner.app .cache/apple-artifacts/cortex-ios-UNSIGNED-NOT-INSTALLABLE.zip
+      - name: iPhone and iPad simulator first frames
+        if: matrix.runner == 'macos-15'
+        run: |
+          flutter build ios --simulator --debug --no-codesign --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
+          python3 scripts/apple_simulator_capture.py
+      - name: Candidate checksums
+        if: always()
+        run: |
+          cd .cache/apple-artifacts
+          find . -type f ! -name SHA256SUMS -exec shasum -a 256 {} \; > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cortex-apple-QA-${{ matrix.runner }}-${{ github.sha }}
+          path: .cache/apple-artifacts/
+          retention-days: 7
