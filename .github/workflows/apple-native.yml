@@ -53,6 +53,14 @@ jobs:
           flutter build macos --release --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
           file build/macos/Build/Products/Release/Cortex.app/Contents/MacOS/Cortex | tee "$CORTEX_APPLE_ARTIFACTS/macos-mach-o.txt"
           python3 scripts/package_apple_app.py --app build/macos/Build/Products/Release/Cortex.app --arch "$(test "${{ runner.arch }}" = ARM64 && echo arm64 || echo x86_64)" --qa --output "$CORTEX_APPLE_ARTIFACTS"
+      - name: Preserve the development Mac bundle immediately
+        uses: actions/upload-artifact@v4
+        with:
+          name: cortex-mac-development-${{ matrix.runner }}-${{ github.sha }}
+          path: |
+            ${{ env.CORTEX_APPLE_ARTIFACTS }}/cortex-macos-*-QA.zip
+            ${{ env.CORTEX_APPLE_ARTIFACTS }}/cortex-macos-*-QA.zip.receipt.json
+          retention-days: 7
       - name: Actual Mac first frame and fixture workflow
         id: mac_native_ui
         continue-on-error: true
