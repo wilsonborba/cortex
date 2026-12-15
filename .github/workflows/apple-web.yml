@@ -1,7 +1,7 @@
 name: Cortex optimized web Apple controls
 on:
   push:
-    branches: [feature/apple-native-delivery, feature/102-apple-download-options-292]
+    branches: [feature/apple-native-delivery, fix/102-direct-apple-downloads-293]
   workflow_dispatch:
 permissions:
   contents: read
@@ -39,7 +39,7 @@ jobs:
           name: cortex-web-production-${{ github.sha }}
           path: build/web/
           retention-days: 7
-      - name: Anonymous isolated channel-state browser proof
+      - name: Anonymous direct app and CLI browser proof
         run: |
           echo "CORTEX_APPLE_WEB_PROOF=$RUNNER_TEMP/cortex-apple-web-proof" >> "$GITHUB_ENV"
           python3 -m venv .cache/apple-web-qa/.venv
