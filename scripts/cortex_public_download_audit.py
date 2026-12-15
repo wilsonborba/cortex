@@ -73,10 +73,12 @@ def main():
                         # the actual download cards enter the scroll viewport.
                         page.mouse.move(width // 2, 600); page.mouse.wheel(0, 30000); page.wait_for_timeout(500)
                         direct = [strings['appleDownloadMac'], strings['appleDownloadIphone'], strings['appleDownloadIpad']]
+                        page.screenshot(path=str(args.output / f'{locale}-{theme}-{width}-before-controls.png'))
+                        (args.output / f'{locale}-{theme}-{width}-semantics.json').write_text(json.dumps(page.locator('[role], [aria-label]').evaluate_all("e=>e.map(n=>({tag:n.tagName,role:n.getAttribute('role'),label:n.getAttribute('aria-label'),text:n.textContent}))"),ensure_ascii=False,indent=2)+'\n')
                         for label in direct:
                             control = page.get_by_role('button', name=label, exact=True)
                             if control.count() != 1 or not control.is_enabled():
-                                raise AssertionError('Expected exactly one enabled direct app action: ' + label)
+                                raise AssertionError('Expected exactly one enabled direct app action: ' + label + '; count=' + str(control.count()))
                         for rejected in ['appleManualIpa', 'appleMacDevelopmentDownload', 'appleOfficialChannel', 'appleOfficialUnavailable', 'appleAppStore', 'appleTestflight', 'appleMacDevelopmentStatus', 'appleManualIosStatus']:
                             label = strings[rejected]
                             if page.get_by_text(label, exact=True).count() or page.get_by_role('button', name=label, exact=True).count():
