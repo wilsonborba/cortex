@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/services.dart';
 
@@ -15,6 +16,60 @@ class NativeSessionStore {
   static const _pendingKey = 'cortex.native.pending_handoff';
   static const _platform = MethodChannel('com.asodya.cortex/native');
 
+  // The standalone Mac channel uses the user's login Keychain, without a
+  // team-provisioned sharing entitlement. Other platforms retain their defaults.
+  static const _loginKeychain = MacOsOptions(
+    usesDataProtectionKeychain: false,
+    accessibility: null,
+    synchronizable: false,
+  );
+  static const _legacyKeychain = MacOsOptions();
+  bool get _isMac => !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
+
+  bool _missingLegacyEntitlement(PlatformException error) =>
+      error.details == -34018 ||
+      error.code == '-34018' ||
+      error.code == 'errSecMissingEntitlement';
+
+  Future<void> _removeLegacy(String key) async {
+    try {
+      await _storage.delete(key: key, mOptions: _legacyKeychain);
+    } on PlatformException catch (error) {
+      if (!_missingLegacyEntitlement(error)) rethrow;
+    }
+  }
+
+  Future<String?> _read(String key) async {
+    if (!_isMac) return _storage.read(key: key);
+    final current = await _storage.read(key: key, mOptions: _loginKeychain);
+    // Empty is a durable logout/cancel tombstone, not a reason to resurrect
+    // a credential from the older entitled Data Protection Keychain.
+    if (current != null) return current.isEmpty ? null : current;
+    String? legacy;
+    try {
+      legacy = await _storage.read(key: key, mOptions: _legacyKeychain);
+    } on PlatformException catch (error) {
+      if (!_missingLegacyEntitlement(error)) rethrow;
+    }
+    if (legacy == null || legacy.isEmpty) return null;
+    await _write(key, legacy);
+    return legacy;
+  }
+
+  Future<void> _write(String key, String value) async {
+    if (!_isMac) return _storage.write(key: key, value: value);
+    await _storage.write(key: key, value: value, mOptions: _loginKeychain);
+    await _removeLegacy(key);
+  }
+
+  Future<void> _delete(String key) async {
+    if (!_isMac) return _storage.delete(key: key);
+    // Keep the tombstone even when the current signature cannot access the
+    // previous store. A later entitled launch must not revive that session.
+    await _storage.write(key: key, value: '', mOptions: _loginKeychain);
+    await _removeLegacy(key);
+  }
+
   Future<String> localizedCountryName(String countryCode) async {
     try {
       final name = await _platform.invokeMethod<String>(
@@ -31,12 +86,12 @@ class NativeSessionStore {
   }
 
   Future<String?> readSessionId() async {
-    final val = await _storage.read(key: _sidKey);
+    final val = await _read(_sidKey);
     return (val != null && val.trim().isNotEmpty) ? val.trim() : null;
   }
 
   Future<String?> readCsrfToken() async {
-    final val = await _storage.read(key: _csrfKey);
+    final val = await _read(_csrfKey);
     return (val != null && val.trim().isNotEmpty) ? val.trim() : null;
   }
 
@@ -54,8 +109,8 @@ class NativeSessionStore {
       throw e is Exception ? e : Exception(e.toString());
     }
     try {
-      await _storage.write(key: _sidKey, value: cleanSid);
-      await _storage.write(key: _csrfKey, value: cleanCsrf);
+      await _write(_sidKey, cleanSid);
+      await _write(_csrfKey, cleanCsrf);
     } catch (_) {
       await clearSession().catchError((_) {});
       rethrow;
@@ -65,12 +120,12 @@ class NativeSessionStore {
   Future<void> clearSession() async {
     Object? firstError;
     try {
-      await _storage.delete(key: _sidKey);
+      await _delete(_sidKey);
     } catch (e) {
       firstError = e;
     }
     try {
-      await _storage.delete(key: _csrfKey);
+      await _delete(_csrfKey);
     } catch (e) {
       firstError ??= e;
     }
@@ -79,8 +134,7 @@ class NativeSessionStore {
     }
   }
 
-  Future<String?> readPendingHandoff() => _storage.read(key: _pendingKey);
-  Future<void> writePendingHandoff(String value) =>
-      _storage.write(key: _pendingKey, value: value);
-  Future<void> clearPendingHandoff() => _storage.delete(key: _pendingKey);
+  Future<String?> readPendingHandoff() => _read(_pendingKey);
+  Future<void> writePendingHandoff(String value) => _write(_pendingKey, value);
+  Future<void> clearPendingHandoff() => _delete(_pendingKey);
 }
