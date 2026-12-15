@@ -35,7 +35,7 @@ def main():
             frame_check = run('swift', 'scripts/apple_frame_check.swift', str(out / (family + '-first-frame.png')))
             run('xcrun','simctl','privacy',uid,'grant','microphone','com.asodya.cortex')
             label=run('bash','scripts/build_version.sh')
-            subprocess.run(['flutter', 'drive', '--driver=test_driver/apple_workflow_driver.dart', '--target=integration_test/apple_workflow_test.dart', '-d', uid,'--dart-define=BUILD_VERSION='+label], check=True)
+            subprocess.run(['flutter', 'drive', '--dart-define=CORTEX_APPLE_HOSTED_QA=true', '--driver=test_driver/apple_workflow_driver.dart', '--target=integration_test/apple_workflow_test.dart', '-d', uid,'--dart-define=BUILD_VERSION='+label], check=True, env={**os.environ,'CORTEX_APPLE_HOSTED_BROWSER_RETURN':'true','CORTEX_APPLE_SIMULATOR_UDID':uid})
             # Preserve distinct phone/tablet fixture artifacts.
             for name in ['apple-fixture-chat.png','apple-fixture-workspace.png','native-workflow.json']:
                 artifact=out/name

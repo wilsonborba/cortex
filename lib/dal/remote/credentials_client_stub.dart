@@ -1,7 +1,7 @@
 import 'package:http/http.dart' as http;
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../local/native_session_store.dart';
 
-const _secureStorage = FlutterSecureStorage();
+const _sessionStore = NativeSessionStore();
 
 /// Native requests carry the gateway session obtained from the installed-app
 /// handoff. The values are read from OS-backed storage for each
@@ -15,8 +15,8 @@ class _NativeCredentialsClient extends http.BaseClient {
     String? sid;
     String? csrf;
     try {
-      sid = await _secureStorage.read(key: 'cortex.native.sid');
-      csrf = await _secureStorage.read(key: 'cortex.native.csrf');
+      sid = await _sessionStore.readSessionId();
+      csrf = await _sessionStore.readCsrfToken();
     } catch (_) {
       // Continue without credentials if secure storage is unavailable.
     }
