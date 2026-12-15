@@ -87,9 +87,18 @@ def main():
                             if len(apple_requests)!=3: raise AssertionError(f'Expected three actual availability reads: {name}')
                             if state=='error':
                                 retry={'en':'Retry','pt_BR':'Tentar de novo','th':'ลองอีกครั้ง'}[locale]
-                                page.get_by_role('button',name=retry,exact=True).click()
+                                # Move the Flutter scroll surface, not just the
+                                # off-screen HTML semantics proxy used by locators.
+                                page.mouse.move(width//2,600)
+                                page.mouse.wheel(0,30000)
+                                page.wait_for_timeout(500)
+                                retry_button=page.get_by_role('button',name=retry,exact=True)
+                                bounds=retry_button.bounding_box()
+                                if not bounds or bounds['y']<0 or bounds['y']+bounds['height']>1000:
+                                    raise AssertionError('Retry is not inside the actual viewport: '+str(bounds))
+                                retry_button.click()
                                 page.wait_for_timeout(1000)
-                                if len([r for r in requests if r['path'].rsplit('/',1)[-1] in ['macos-arm64','macos-x64','ios']])!=6: raise AssertionError('Retry did not repeat each availability read')
+                                if len([r for r in requests if r['path'].rsplit('/',1)[-1] in ['macos-arm64','macos-x64','ios']])!=6: raise AssertionError('Retry did not repeat each availability read: '+json.dumps(requests))
 
                             rows.append({'name':name,'locale':locale,'theme':theme,'viewport':width,'state':state,'fixture':True,'real_optimized_bundle':True,'requests':requests,'semantic_labels':semantic[-4000:]})
                             context.close()
