@@ -2667,8 +2667,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appleInstallTitle => 'Cortex for Mac, iPhone and iPad';
 
   @override
-  String get appleInstallDetail =>
-      'Choose a development download or an official verified channel. iPhone and iPad share a universal app package.';
+  String get appleInstallDetail => 'Download Cortex for your device.';
 
   @override
   String get appleSiliconMac => 'Mac with Apple silicon';
@@ -2690,7 +2689,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appleCheckFailed => 'Could not check release availability. Retry.';
 
   @override
-  String get appleDownloadMac => 'Download for Mac';
+  String get appleDownloadMac => 'Download for macOS';
 
   @override
   String get appleAppStore => 'View in App Store';
@@ -2750,11 +2749,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appleManualGuideExpiry =>
-      'Free Apple profiles expire after 7 days. Reinstall or refresh with AltServer before expiry. Follow Apple and AltStore’s normal authorization instructions. This file is separate from App Store and TestFlight.';
+      'Free Apple profiles expire after 7 days. Reinstall or refresh with AltServer before expiry. Follow Apple and AltStore’s normal authorization instructions.';
 
   @override
   String get appleAltserverMac => 'AltServer instructions for macOS';
 
   @override
   String get appleAltserverWindows => 'AltServer instructions for Windows';
+
+  @override
+  String get appleDownloadIphone => 'Download for iPhone';
+
+  @override
+  String get appleDownloadIpad => 'Download for iPad';
 }

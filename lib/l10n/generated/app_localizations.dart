@@ -4782,7 +4782,7 @@ abstract class AppLocalizations {
   /// No description provided for @appleInstallDetail.
   ///
   /// In en, this message translates to:
-  /// **'Choose a development download or an official verified channel. iPhone and iPad share a universal app package.'**
+  /// **'Download Cortex for your device.'**
   String get appleInstallDetail;
 
   /// No description provided for @appleSiliconMac.
@@ -4824,7 +4824,7 @@ abstract class AppLocalizations {
   /// No description provided for @appleDownloadMac.
   ///
   /// In en, this message translates to:
-  /// **'Download for Mac'**
+  /// **'Download for macOS'**
   String get appleDownloadMac;
 
   /// No description provided for @appleAppStore.
@@ -4932,7 +4932,7 @@ abstract class AppLocalizations {
   /// No description provided for @appleManualGuideExpiry.
   ///
   /// In en, this message translates to:
-  /// **'Free Apple profiles expire after 7 days. Reinstall or refresh with AltServer before expiry. Follow Apple and AltStore’s normal authorization instructions. This file is separate from App Store and TestFlight.'**
+  /// **'Free Apple profiles expire after 7 days. Reinstall or refresh with AltServer before expiry. Follow Apple and AltStore’s normal authorization instructions.'**
   String get appleManualGuideExpiry;
 
   /// No description provided for @appleAltserverMac.
@@ -4946,6 +4946,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'AltServer instructions for Windows'**
   String get appleAltserverWindows;
+
+  /// No description provided for @appleDownloadIphone.
+  ///
+  /// In en, this message translates to:
+  /// **'Download for iPhone'**
+  String get appleDownloadIphone;
+
+  /// No description provided for @appleDownloadIpad.
+  ///
+  /// In en, this message translates to:
+  /// **'Download for iPad'**
+  String get appleDownloadIpad;
 }
 
 class _AppLocalizationsDelegate
