@@ -2,6 +2,7 @@
 
 ## v2.9.1 - 2026-12-15
 
+- Remove restricted Keychain sharing entitlements from standalone Mac builds and disable implicit Release debugging entitlement injection, preserving sandbox, network, file and audio permissions.
 - Use the user login Keychain consistently for standalone Mac handoff and authenticated requests, migrate accessible older entitled entries, and preserve logout/cancel tombstones against stale credential restoration.
 - Verify the actual native Log in button reaches the OS browser launcher and restores its pending handoff; Apple distribution still requires an approved signed channel.
 
