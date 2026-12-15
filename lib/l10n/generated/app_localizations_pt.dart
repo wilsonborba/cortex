@@ -2684,4 +2684,18 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get chatDefaultsSaveFailed =>
       'A alteração não foi salva. Tente de novo.';
+
+  @override
+  String get nativeStorageUnavailable =>
+      'O armazenamento seguro de acesso está indisponível. Tente novamente.';
+
+  @override
+  String get nativeRestoreUnavailable =>
+      'Não foi possível restaurar o acesso salvo. Tente novamente ou descarte o acesso salvo.';
+
+  @override
+  String get nativeRestoreRetry => 'Tentar configurar o acesso novamente';
+
+  @override
+  String get nativeRestoreDiscard => 'Descartar acesso salvo';
 }

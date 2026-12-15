@@ -824,5 +824,9 @@
   "chatDefaultsCliUpdateHint": "O Cortex CLI instala uma nova versão ao iniciar.",
   "cliAutoUpdate": "Atualização automática do CLI",
   "chatDefaultsLoadFailed": "Não foi possível carregar os padrões das conversas.",
-  "chatDefaultsSaveFailed": "A alteração não foi salva. Tente de novo."
+  "chatDefaultsSaveFailed": "A alteração não foi salva. Tente de novo.",
+  "nativeStorageUnavailable": "O armazenamento seguro de acesso está indisponível. Tente novamente.",
+  "nativeRestoreUnavailable": "Não foi possível restaurar o acesso salvo. Tente novamente ou descarte o acesso salvo.",
+  "nativeRestoreRetry": "Tentar configurar o acesso novamente",
+  "nativeRestoreDiscard": "Descartar acesso salvo"
 }

@@ -2627,4 +2627,18 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get chatDefaultsSaveFailed =>
       'ยังไม่ได้บันทึกการเปลี่ยนแปลง ลองอีกครั้ง';
+
+  @override
+  String get nativeStorageUnavailable =>
+      'พื้นที่จัดเก็บการเข้าสู่ระบบที่ปลอดภัยไม่พร้อมใช้งาน โปรดลองอีกครั้ง';
+
+  @override
+  String get nativeRestoreUnavailable =>
+      'กู้คืนการเข้าสู่ระบบที่บันทึกไว้ไม่ได้ ลองอีกครั้งหรือละทิ้งข้อมูลการเข้าสู่ระบบที่บันทึกไว้';
+
+  @override
+  String get nativeRestoreRetry => 'ลองตั้งค่าการเข้าสู่ระบบอีกครั้ง';
+
+  @override
+  String get nativeRestoreDiscard => 'ละทิ้งการเข้าสู่ระบบที่บันทึกไว้';
 }
