@@ -33,7 +33,13 @@ import '../../domain/services/remote_cli_controller.dart';
 import '../../domain/services/remote_cli_gateway.dart';
 import 'screens/remote/remote_sessions_screen.dart';
 
-const homeSections = {'how-it-works', 'memory', 'engineering', 'faq'};
+const homeSections = {
+  'downloads',
+  'how-it-works',
+  'memory',
+  'engineering',
+  'faq',
+};
 const _protected = [
   '/v1/chats',
   '/v1/memory',
