@@ -2648,4 +2648,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatDefaultsSaveFailed => 'The change was not saved. Try again.';
+
+  @override
+  String get nativeStorageUnavailable =>
+      'Secure sign-in storage is unavailable. Retry.';
+
+  @override
+  String get nativeRestoreUnavailable =>
+      'Could not restore saved sign-in. Retry or discard the saved sign-in.';
+
+  @override
+  String get nativeRestoreRetry => 'Retry sign-in setup';
+
+  @override
+  String get nativeRestoreDiscard => 'Discard saved sign-in';
 }

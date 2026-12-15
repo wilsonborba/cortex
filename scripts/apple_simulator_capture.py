@@ -19,6 +19,7 @@ def main():
                    if device['name'].startswith(family) and device.get('isAvailable')]
         if not choices:
             raise SystemExit(f'No actual available {family} simulator')
+        choices.sort(key=lambda device: ('13' not in device['name'], device['name']))
         device = choices[0]
         uid = device['udid']
         try:
@@ -29,7 +30,14 @@ def main():
             launched = run('xcrun', 'simctl', 'launch', uid, 'com.asodya.cortex')
             time.sleep(15)
             run('xcrun', 'simctl', 'io', uid, 'screenshot', str(out / (family + '-first-frame.png')))
-            receipt.append({'family': family, 'name': device['name'], 'launched': launched,
+            frame_check = run('swift', 'scripts/apple_frame_check.swift', str(out / (family + '-first-frame.png')))
+            run('xcrun','simctl','privacy',uid,'grant','microphone','com.asodya.cortex')
+            subprocess.run(['flutter', 'drive', '--driver=test_driver/apple_workflow_driver.dart', '--target=integration_test/apple_workflow_test.dart', '-d', uid], check=True)
+            # Preserve distinct phone/tablet fixture artifacts.
+            for name in ['apple-fixture-chat.png','apple-fixture-workspace.png','native-workflow.json']:
+                artifact=out/name
+                if artifact.exists(): artifact.rename(out/(family+'-'+name))
+            receipt.append({'frame_check': frame_check, 'family': family, 'name': device['name'], 'launched': launched,
                             'evidence': family + '-first-frame.png',
                             'scope': 'actual simulator launch and screenshot; not authenticated acceptance'})
             (out / 'simulator-receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')

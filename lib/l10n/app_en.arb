@@ -1193,5 +1193,9 @@
   "chatDefaultsCliUpdateHint": "Cortex CLI installs a new release when it starts.",
   "cliAutoUpdate": "CLI automatic updates",
   "chatDefaultsLoadFailed": "The chat defaults could not be loaded.",
-  "chatDefaultsSaveFailed": "The change was not saved. Try again."
+  "chatDefaultsSaveFailed": "The change was not saved. Try again.",
+  "nativeStorageUnavailable": "Secure sign-in storage is unavailable. Retry.",
+  "nativeRestoreUnavailable": "Could not restore saved sign-in. Retry or discard the saved sign-in.",
+  "nativeRestoreRetry": "Retry sign-in setup",
+  "nativeRestoreDiscard": "Discard saved sign-in"
 }

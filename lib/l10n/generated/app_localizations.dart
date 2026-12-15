@@ -4748,6 +4748,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The change was not saved. Try again.'**
   String get chatDefaultsSaveFailed;
+
+  /// No description provided for @nativeStorageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure sign-in storage is unavailable. Retry.'**
+  String get nativeStorageUnavailable;
+
+  /// No description provided for @nativeRestoreUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore saved sign-in. Retry or discard the saved sign-in.'**
+  String get nativeRestoreUnavailable;
+
+  /// No description provided for @nativeRestoreRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry sign-in setup'**
+  String get nativeRestoreRetry;
+
+  /// No description provided for @nativeRestoreDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard saved sign-in'**
+  String get nativeRestoreDiscard;
 }
 
 class _AppLocalizationsDelegate

@@ -21,3 +21,7 @@ String? nativeAppPlatformForOperatingSystem(String? operatingSystem) =>
     };
 
 bool get isNativeAppPlatform => nativeAppPlatform != null;
+
+/// Voice uses the same native channel on the supported recorder runners.
+bool get isNativeVoicePlatform =>
+    const {'android', 'ios', 'macos'}.contains(nativeAppPlatform);

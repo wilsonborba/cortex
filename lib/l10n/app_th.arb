@@ -824,5 +824,9 @@
   "chatDefaultsCliUpdateHint": "Cortex CLI จะติดตั้งรุ่นใหม่เมื่อเริ่มทำงาน",
   "cliAutoUpdate": "อัปเดต CLI อัตโนมัติ",
   "chatDefaultsLoadFailed": "โหลดค่าเริ่มต้นของแชทไม่ได้",
-  "chatDefaultsSaveFailed": "ยังไม่ได้บันทึกการเปลี่ยนแปลง ลองอีกครั้ง"
+  "chatDefaultsSaveFailed": "ยังไม่ได้บันทึกการเปลี่ยนแปลง ลองอีกครั้ง",
+  "nativeStorageUnavailable": "พื้นที่จัดเก็บการเข้าสู่ระบบที่ปลอดภัยไม่พร้อมใช้งาน โปรดลองอีกครั้ง",
+  "nativeRestoreUnavailable": "กู้คืนการเข้าสู่ระบบที่บันทึกไว้ไม่ได้ ลองอีกครั้งหรือละทิ้งข้อมูลการเข้าสู่ระบบที่บันทึกไว้",
+  "nativeRestoreRetry": "ลองตั้งค่าการเข้าสู่ระบบอีกครั้ง",
+  "nativeRestoreDiscard": "ละทิ้งการเข้าสู่ระบบที่บันทึกไว้"
 }

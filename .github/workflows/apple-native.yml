@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: apple-native-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   apple:
     strategy:
@@ -37,6 +37,13 @@ jobs:
           flutter build macos --release --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
           file build/macos/Build/Products/Release/Cortex.app/Contents/MacOS/Cortex | tee .cache/apple-artifacts/macos-mach-o.txt
           ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/Cortex.app .cache/apple-artifacts/cortex-macos-QA-${{ matrix.runner }}.zip
+      - name: Actual Mac first frame and fixture workflow
+        run: |
+          open -na build/macos/Build/Products/Release/Cortex.app
+          sleep 12
+          screencapture -x .cache/apple-artifacts/mac-first-frame.png
+          swift scripts/apple_frame_check.swift .cache/apple-artifacts/mac-first-frame.png
+          flutter drive --driver=test_driver/apple_workflow_driver.dart --target=integration_test/apple_workflow_test.dart -d macos
       - name: iPhone and iPad device compilation (unsigned)
         if: matrix.runner == 'macos-15'
         run: |
@@ -45,7 +52,7 @@ jobs:
       - name: iPhone and iPad simulator first frames
         if: matrix.runner == 'macos-15'
         run: |
-          flutter build ios --simulator --debug --no-codesign --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
+          flutter build ios --simulator --debug --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
           python3 scripts/apple_simulator_capture.py
       - name: Candidate checksums
         if: always()
