@@ -35,6 +35,6 @@ def main():
         target=args.web_root/'version.json';existing=json.loads(target.read_text())
         if existing.get('version')!=data['version'] or str(existing.get('build_number'))!=data['build_number']:
             raise ValueError('Flutter build version does not match the committed release metadata')
-        existing.update(data);target.write_text(json.dumps(existing,indent=2)+'\n')
+        existing.update({key:value for key,value in data.items() if key not in {'app_name','package_name'}});target.write_text(json.dumps(existing,indent=2)+'\n')
 
 if __name__=='__main__':main()
