@@ -487,13 +487,13 @@ abstract class AppLocalizations {
   /// No description provided for @cliTitle.
   ///
   /// In en, this message translates to:
-  /// **'Cortex CLI'**
+  /// **'Cortex CLI — command-line tool'**
   String get cliTitle;
 
   /// No description provided for @cliIntro.
   ///
   /// In en, this message translates to:
-  /// **'Use Cortex from Linux or macOS. Supported targets are x86_64 and ARM64.'**
+  /// **'Command-line tool for Linux, macOS and native Android Termux. Choose your operating system and CPU architecture.'**
   String get cliIntro;
 
   /// No description provided for @cliSourceTitle.
@@ -535,7 +535,7 @@ abstract class AppLocalizations {
   /// No description provided for @cliInstallDetail.
   ///
   /// In en, this message translates to:
-  /// **'For Linux and macOS on x86_64 or ARM64. This command installs the latest stable release.'**
+  /// **'For Linux, macOS or native Termux on x86_64 or ARM64. This command installs the latest stable CLI release.'**
   String get cliInstallDetail;
 
   /// No description provided for @cliReleaseStatus.
@@ -547,7 +547,7 @@ abstract class AppLocalizations {
   /// No description provided for @androidInstallTitle.
   ///
   /// In en, this message translates to:
-  /// **'Cortex for Android'**
+  /// **'Cortex Android app (APK)'**
   String get androidInstallTitle;
 
   /// No description provided for @androidInstallDetail.
@@ -559,7 +559,7 @@ abstract class AppLocalizations {
   /// No description provided for @androidReleaseStatus.
   ///
   /// In en, this message translates to:
-  /// **'The signed Android app is not available for download yet.'**
+  /// **'The Android APK download link is unavailable. Try again later.'**
   String get androidReleaseStatus;
 
   /// No description provided for @androidDownload.
@@ -583,7 +583,7 @@ abstract class AppLocalizations {
   /// No description provided for @androidHelpDetail.
   ///
   /// In en, this message translates to:
-  /// **'When the signed app is released, download it only from this Asodya page. Open the downloaded file and follow Android\'s prompts. Keep Google Play Protect on. If Android asks to allow installs from your browser or files app, allow only the trusted app you used to download Cortex.'**
+  /// **'Download the signed APK from this page. Open the downloaded file and follow Android’s prompts. Keep Google Play Protect on. If Android asks to allow installs from your browser or files app, allow only the trusted app you used to download Cortex.'**
   String get androidHelpDetail;
 
   /// No description provided for @androidOfficialHelp.
@@ -607,7 +607,7 @@ abstract class AppLocalizations {
   /// No description provided for @cliReleases.
   ///
   /// In en, this message translates to:
-  /// **'Releases'**
+  /// **'Upstream CLI release page'**
   String get cliReleases;
 
   /// No description provided for @whatMemory.
@@ -4782,7 +4782,7 @@ abstract class AppLocalizations {
   /// No description provided for @appleInstallDetail.
   ///
   /// In en, this message translates to:
-  /// **'Install the native app when a verified release is available. iPhone and iPad use an approved App Store or TestFlight channel.'**
+  /// **'Choose a development download or an official verified channel. iPhone and iPad share a universal app package.'**
   String get appleInstallDetail;
 
   /// No description provided for @appleSiliconMac.
@@ -4844,6 +4844,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open the installation link. Try again.'**
   String get appleOpenFailed;
+
+  /// No description provided for @downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get downloads;
+
+  /// No description provided for @appleIphone.
+  ///
+  /// In en, this message translates to:
+  /// **'iPhone / iOS'**
+  String get appleIphone;
+
+  /// No description provided for @appleIpad.
+  ///
+  /// In en, this message translates to:
+  /// **'iPad / iPadOS'**
+  String get appleIpad;
+
+  /// No description provided for @cliBinaryDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Download CLI archive'**
+  String get cliBinaryDownloads;
+
+  /// No description provided for @appleMacGraphical.
+  ///
+  /// In en, this message translates to:
+  /// **'Cortex graphical app'**
+  String get appleMacGraphical;
+
+  /// No description provided for @appleManualIpa.
+  ///
+  /// In en, this message translates to:
+  /// **'Download IPA (manual installation)'**
+  String get appleManualIpa;
+
+  /// No description provided for @appleHowToInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'How to install'**
+  String get appleHowToInstall;
+
+  /// No description provided for @appleManualIosStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual IPA for iPhone and iPad. Sign with your own Apple ID using AltServer on a computer.'**
+  String get appleManualIosStatus;
+
+  /// No description provided for @appleMacDevelopmentDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download development ZIP'**
+  String get appleMacDevelopmentDownload;
+
+  /// No description provided for @appleMacDevelopmentStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner-tested development app. Not notarized; normal macOS security checks apply.'**
+  String get appleMacDevelopmentStatus;
+
+  /// No description provided for @appleOfficialChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Official verified channel'**
+  String get appleOfficialChannel;
+
+  /// No description provided for @appleOfficialUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'An official verified channel is not available yet.'**
+  String get appleOfficialUnavailable;
+
+  /// No description provided for @appleManualGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Install the IPA on iPhone or iPad'**
+  String get appleManualGuideTitle;
+
+  /// No description provided for @appleManualGuideSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Download the IPA and install AltServer on your Mac or Windows computer.\n\n2. Connect your unlocked iPhone or iPad by USB and approve the normal device trust prompts.\n\n3. In AltServer, hold Option (Mac) or Shift (Windows), choose “Sideload .ipa…”, select the IPA and sign with your own Apple ID. Enter Apple credentials only in AltServer.'**
+  String get appleManualGuideSteps;
+
+  /// No description provided for @appleManualGuideExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Apple profiles expire after 7 days. Reinstall or refresh with AltServer before expiry. Follow Apple and AltStore’s normal authorization instructions. This file is separate from App Store and TestFlight.'**
+  String get appleManualGuideExpiry;
+
+  /// No description provided for @appleAltserverMac.
+  ///
+  /// In en, this message translates to:
+  /// **'AltServer instructions for macOS'**
+  String get appleAltserverMac;
+
+  /// No description provided for @appleAltserverWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'AltServer instructions for Windows'**
+  String get appleAltserverWindows;
 }
 
 class _AppLocalizationsDelegate
