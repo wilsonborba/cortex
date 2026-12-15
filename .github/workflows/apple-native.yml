@@ -1,7 +1,7 @@
 name: Apple native candidates
 on:
   push:
-    branches: [feature/apple-native-delivery]
+    branches: [feature/apple-native-delivery, fix/apple-keychain-native-291]
   workflow_dispatch:
 permissions:
   contents: read
@@ -53,6 +53,14 @@ jobs:
           flutter build macos --release --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
           file build/macos/Build/Products/Release/Cortex.app/Contents/MacOS/Cortex | tee "$CORTEX_APPLE_ARTIFACTS/macos-mach-o.txt"
           python3 scripts/package_apple_app.py --app build/macos/Build/Products/Release/Cortex.app --arch "$(test "${{ runner.arch }}" = ARM64 && echo arm64 || echo x86_64)" --qa --output "$CORTEX_APPLE_ARTIFACTS"
+      - name: Preserve the development Mac bundle immediately
+        uses: actions/upload-artifact@v4
+        with:
+          name: cortex-mac-development-${{ matrix.runner }}-${{ github.sha }}
+          path: |
+            ${{ env.CORTEX_APPLE_ARTIFACTS }}/cortex-macos-*-QA.zip
+            ${{ env.CORTEX_APPLE_ARTIFACTS }}/cortex-macos-*-QA.zip.receipt.json
+          retention-days: 7
       - name: Actual Mac first frame and fixture workflow
         id: mac_native_ui
         continue-on-error: true
@@ -67,7 +75,7 @@ jobs:
           screencapture -x "$CORTEX_APPLE_ARTIFACTS/mac-first-frame.png"
           swift scripts/apple_frame_check.swift "$CORTEX_APPLE_ARTIFACTS/mac-first-frame.png"
           for pid in $(pgrep -f "$APP/Contents/MacOS/Cortex"); do kill "$pid"; done
-          flutter drive --driver=test_driver/apple_workflow_driver.dart --target=integration_test/apple_workflow_test.dart -d macos --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
+          CORTEX_APPLE_HOSTED_BROWSER_RETURN=true flutter drive --dart-define=CORTEX_APPLE_HOSTED_QA=true --driver=test_driver/apple_workflow_driver.dart --target=integration_test/apple_workflow_test.dart -d macos --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
       - name: iPhone and iPad device compilation (unsigned)
         if: matrix.runner == 'macos-15'
         run: |
