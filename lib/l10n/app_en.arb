@@ -1193,5 +1193,21 @@
   "chatDefaultsCliUpdateHint": "Cortex CLI installs a new release when it starts.",
   "cliAutoUpdate": "CLI automatic updates",
   "chatDefaultsLoadFailed": "The chat defaults could not be loaded.",
-  "chatDefaultsSaveFailed": "The change was not saved. Try again."
+  "chatDefaultsSaveFailed": "The change was not saved. Try again.",
+  "nativeStorageUnavailable": "Secure sign-in storage is unavailable. Retry.",
+  "nativeRestoreUnavailable": "Could not restore saved sign-in. Retry or discard the saved sign-in.",
+  "nativeRestoreRetry": "Retry sign-in setup",
+  "nativeRestoreDiscard": "Discard saved sign-in",
+  "appleInstallTitle": "Cortex for Mac, iPhone and iPad",
+  "appleInstallDetail": "Install the native app when a verified release is available. iPhone and iPad use an approved App Store or TestFlight channel.",
+  "appleSiliconMac": "Mac with Apple silicon",
+  "appleIntelMac": "Mac with Intel processor",
+  "applePhoneTablet": "iPhone and iPad",
+  "appleChecking": "Checking Apple releases…",
+  "appleNotAvailable": "No verified installable release is available yet.",
+  "appleCheckFailed": "Could not check release availability. Retry.",
+  "appleDownloadMac": "Download for Mac",
+  "appleAppStore": "View in App Store",
+  "appleTestflight": "Install beta with TestFlight",
+  "appleOpenFailed": "Could not open the installation link. Try again."
 }

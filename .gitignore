@@ -51,3 +51,6 @@ docs/
 
 .claude/worktrees/
 **/failures/
+
+# Generated from the explicit release-run instant before native/web builds.
+/lib/dal/data/version.json
