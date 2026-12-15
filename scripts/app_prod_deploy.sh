@@ -4,17 +4,24 @@ set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO_DIR=$(cd "$SCRIPT_DIR/.." && pwd)
 
+export CORTEX_DEPLOYED_AT="${CORTEX_DEPLOYED_AT:-$(date -u +'%Y-%m-%dT%H:%M:%SZ')}"
+python3 "$SCRIPT_DIR/release_metadata.py" --native
+
 # Calculate current Bangkok time (+07) automatically
 BKK_TIMESTAMP=$(TZ="Asia/Bangkok" date +"%Y-%m-%d %H:%M +07")
+# The version shown in the app comes from pubspec.yaml and the commit.
+BUILD_VERSION=$("$SCRIPT_DIR/build_version.sh")
 
-echo "=== Building Cortex Web (Timestamp: $BKK_TIMESTAMP) ==="
+echo "=== Building Cortex Web ($BUILD_VERSION) ==="
 cd "$REPO_DIR"
 
 flutter build web \
   --release \
   --no-tree-shake-icons \
   --dart-define=DEVELOPMENT_MODE=false \
-  --dart-define=BUILD_VERSION="2.3.2 / $BKK_TIMESTAMP"
+  --dart-define=BUILD_VERSION="$BUILD_VERSION"
+
+python3 "$SCRIPT_DIR/release_metadata.py" --web-root "$REPO_DIR/build/web"
 
 echo "=== Deploying to Cloudflare Pages (cortex.asodya.com) ==="
 python3 -c "

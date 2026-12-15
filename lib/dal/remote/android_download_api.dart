@@ -10,6 +10,7 @@ const androidApkGatewayPath = '/apps/cortex/v1/downloads/android/apk';
 class AndroidDownloadAvailability {
   const AndroidDownloadAvailability({
     required this.available,
+    this.error = false,
     this.version,
     this.filename,
     this.sizeBytes,
@@ -17,7 +18,7 @@ class AndroidDownloadAvailability {
     this.downloadUri,
   });
 
-  const AndroidDownloadAvailability.unavailable()
+  const AndroidDownloadAvailability.unavailable({this.error = false})
     : available = false,
       version = null,
       filename = null,
@@ -26,6 +27,7 @@ class AndroidDownloadAvailability {
       downloadUri = null;
 
   final bool available;
+  final bool error;
   final String? version;
   final String? filename;
   final int? sizeBytes;
@@ -89,7 +91,9 @@ class HttpAndroidDownloadApi implements AndroidDownloadGateway {
               ) ??
               http.get(uri, headers: const {'Accept': 'application/json'}));
       if (response.statusCode != 200) {
-        return const AndroidDownloadAvailability.unavailable();
+        return AndroidDownloadAvailability.unavailable(
+          error: response.statusCode >= 500 || response.statusCode == 408,
+        );
       }
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
       if (decoded is! Map) {
@@ -118,7 +122,7 @@ class HttpAndroidDownloadApi implements AndroidDownloadGateway {
         downloadUri: downloadUri,
       );
     } on Object {
-      return const AndroidDownloadAvailability.unavailable();
+      return const AndroidDownloadAvailability.unavailable(error: true);
     }
   }
 }

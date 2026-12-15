@@ -30,12 +30,6 @@ final _chats = _Destination(
   AppIcons.chatsSelected,
   (l) => l.chats,
 );
-final _usage = _Destination(
-  '/v1/usage',
-  AppIcons.usage,
-  AppIcons.usageSelected,
-  (l) => l.usage,
-);
 final _remote = _Destination(
   '/v1/remote',
   AppIcons.systemTheme,
@@ -239,9 +233,11 @@ class _AppShellState extends State<AppShell> {
     Preferences preferences, {
     bool iconOnly = false,
     VoidCallback? onSettings,
+    VoidCallback? onUsage,
   }) => AccountMenu(
     preferences: preferences,
     onSettings: onSettings,
+    onUsage: onUsage,
     email: email,
     iconOnly: iconOnly,
     onLogOut: () {
@@ -332,11 +328,6 @@ class _AppShellState extends State<AppShell> {
           ),
           const SizedBox(height: Space.s16),
           _NavItem(
-            destination: _usage,
-            selected: _at(_usage.path),
-            onTap: () => go(_usage.path),
-          ),
-          _NavItem(
             destination: _remote,
             selected: _at(_remote.path),
             onTap: () => go(_remote.path),
@@ -352,6 +343,10 @@ class _AppShellState extends State<AppShell> {
             onSettings: () {
               if (drawer) Navigator.of(context).pop();
               context.push('/v1/settings');
+            },
+            onUsage: () {
+              if (drawer) Navigator.of(context).pop();
+              context.go('/v1/settings/usage');
             },
           ),
         ],
@@ -394,7 +389,7 @@ class _AppShellState extends State<AppShell> {
             onPressed: () => context.go('/v1/chats/temporary'),
           ),
           const SizedBox(height: Space.s8),
-          for (final d in [_chats, _usage, _remote]) ...[
+          for (final d in [_chats, _remote]) ...[
             _RailItem(
               tooltip: d.label(l),
               icon: d.iconFor(_at(d.path)),

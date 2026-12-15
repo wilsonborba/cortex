@@ -253,6 +253,9 @@ void main() {
           if (request.url.path.endsWith('/apps/api/v1/exchange')) {
             final body = (jsonDecode(request.body) as Map)
                 .cast<String, dynamic>();
+            // The gateway reads the application as `app_id`.
+            expect(body['app_id'], AppSettings.appIdentifier);
+            expect(body.containsKey('app'), isFalse);
             if (body['status'] == true) {
               statusChecks++;
               return http.Response(
@@ -750,6 +753,23 @@ void main() {
       },
     );
 
+    test('web exchangeToken names the application app_id', () async {
+      late Map<String, dynamic> body;
+      final adapter = AuthApiAdapter(
+        httpClient: MockClient((request) async {
+          body = jsonDecode(request.body) as Map<String, dynamic>;
+          return http.Response('{}', 200);
+        }),
+        sessionStore: NativeSessionStore(storage: FakeSecureStorage()),
+      );
+
+      expect(await adapter.exchangeToken('one-time'), isTrue);
+      expect(body, {
+        'auth_exchange_token': 'one-time',
+        'app_id': AppSettings.appIdentifier,
+      });
+    });
+
     test(
       'cancelNativeLogin issues cancel payload and clears pending handoff',
       () async {
@@ -766,7 +786,9 @@ void main() {
         bool cancelSent = false;
         final mockClient = MockClient((request) async {
           final body = jsonDecode(request.body) as Map<String, dynamic>;
-          if (body['cancel'] == true && body['handoff_id'] == 'h-cancel') {
+          if (body['cancel'] == true &&
+              body['handoff_id'] == 'h-cancel' &&
+              body['app_id'] == AppSettings.appIdentifier) {
             cancelSent = true;
           }
           return http.Response(

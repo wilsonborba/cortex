@@ -1,5 +1,75 @@
 # Changelog
 
+## v2.8.1 - 2026-12-13
+
+### Architecture
+
+- Move the eight landing image assets from root `assets/images/` into `lib/presentation/frontend/assets/images/` to align with the presentation layer structure, update `pubspec.yaml`, `LandingImages`, and landing asset tests, and remove the empty root `assets/` directory.
+- Add `/.cache/` to `.gitignore` for project-local build and verification caches.
+
+## v2.8.0 - 2026-12-11
+
+### Fixes
+
+- Show failed Remote CLI turns and error details (`parent_error`, `turn_end`, and persisted `errorNumber`/`errorMessage`), refresh conversation history on completion or failure, handle `/new` conversation switches without replaying stale SSE events, and stop infinite 404 stream retries on unavailable output journals.
+- Measure Remote sidebar layout width with `LayoutBuilder` so sidebar collapse works inside `AppShell` navigation rail layouts and preserve active remote sessions across navigation or resize rebuilds (#101).
+- Sync Cortex API process error numbers 1069 through 1077 across English, Portuguese, and Thai localizations.
+
+## v2.7.3 - 2026-12-10
+
+- Collapse and restore the Remote session sidebar while keeping the selected session, connection and prompt draft. The conversation uses the available space (#101).
+
+## v2.7.2 - 2026-12-09
+
+### Fixes
+
+- Admin telemetry reads the event user as `user_uuid_id`, the name Cortex API v2.11.0 returns. The usage view shows the user again (#100).
+- The web exchange and the native handoff status, finish and cancel calls name the application `app_id` (gateway v1.5.1) (#100).
+
+## v2.7.1 - 2026-12-08
+
+### Fixes
+
+- Fix the web release build: the file picker removes its hidden input in a closure, because dart2js refuses tear-offs of browser interop members. Version 2.7.0 did not compile for the web.
+
+## v2.7.0 - 2026-12-08
+
+### Features
+
+- Show the CLI install command and the Android download in the landing hero, next to Start chat.
+- Show the running build version (version, commit and build time) in the account menu.
+- Add Settings > Chats for the account chat defaults. The chat options menu now changes only the current chat, marks the default value and can go back to the account defaults.
+
+### Fixes
+
+- Upload each attachment alone with a 10 minute limit and an explicit error for each file. Attachments no longer need a vision model, and images wait until a vision model is selected.
+- Hide `/resume` from the phone command picker for Remote sessions.
+
+## v2.6.1 - 2026-12-08
+
+### Fixes
+
+- Remove direct client-side GitHub fallback URLs for Android APK downloads; rely solely on the `api.asodya.com` backend proxy (`/apps/cortex/v1/downloads/android` and `/downloads/android/apk`).
+- Add `scripts/package_android_app.sh` for verified release-signed Android APK packaging.
+
+## v2.6.0 - 2026-12-08
+
+### Features
+
+- Move Usage from the sidebar/rail to the User account button and Settings tabs (`/v1/settings/usage`), keeping Remote sessions in the primary sidebar/rail.
+- Subscribe to user events (`GET /me/events`) for cross-device `chat_deleted` synchronization and active route closing across Chat and Remote views.
+- Add multi-file batch upload (`POST /files/batch`, max 10 attachments per turn) with saved `input_attachments` hydration and per-turn effort/memory-scope controls backed by `/me/settings` and `PATCH /chats/{id}/settings`.
+- Display the workspace path on Remote CLI sessions and add a collapsible work trace accordion on Remote turns.
+- Sync Cortex API process numbers 1051..1068 across EN, PT, and TH localizations.
+
+### Bug Fixes
+
+- Handle `RemoteCliFailure` when deleting a Remote CLI conversation or session so real gateway/API error details surface cleanly.
+
+## 2.5.5
+
+Fall back to the GitHub Releases Android APK download when the gateway download service is unavailable.
+
 ## 2.5.4
 
 Preserve chronological order for Remote slash commands across transcript refreshes, avoid blanking live streamed answers during running transcript sync, improve cross-client Remote event correlation, and add conversation/session delete controls in Remote.

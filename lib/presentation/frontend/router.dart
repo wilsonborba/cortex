@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'shell/chat_defaults_page.dart';
 import 'shell/settings_page.dart';
 import '../../domain/models/telemetry.dart';
 import '../../domain/services/usage_controller.dart';
@@ -106,6 +109,36 @@ GoRouter buildRouter({
     remoteClient.onMissingSession = recheckSession;
   }
   final remote = RemoteCliController(gateway: remoteClient);
+  late final GoRouter router;
+  var userEventsEpoch = 0;
+  StreamSubscription<dynamic>? userEventsSub;
+  void syncUserEvents() {
+    userEventsEpoch++;
+    final epoch = userEventsEpoch;
+    unawaited(userEventsSub?.cancel());
+    userEventsSub = null;
+    if (!session.signedIn || screen != null) return;
+    userEventsSub = cortex.userEvents().listen(
+      (event) {
+        if (epoch != userEventsEpoch) return;
+        if (event.name == 'chat_deleted') {
+          final deletedId = '${event.data['session_id'] ?? ''}';
+          if (deletedId.isEmpty) return;
+          chats.removeDeletedChat(deletedId);
+          unawaited(remote.handleRemoteChatDeleted(deletedId));
+          final loc = router.routerDelegate.currentConfiguration.uri.path;
+          if (loc == '/v1/chats/$deletedId' ||
+              loc.startsWith('/v1/chats/$deletedId/')) {
+            router.go('/v1/chats');
+          }
+        }
+      },
+      onError: (Object _) {},
+      cancelOnError: true,
+    );
+  }
+
+  session.addListener(syncUserEvents);
   Future<void> signOut() async {
     await auth.signOut();
     await session.refresh();
@@ -139,7 +172,7 @@ GoRouter buildRouter({
           emailLoader: emailLoader ?? auth.adapter.currentEmail,
         ),
       );
-  return GoRouter(
+  router = GoRouter(
     initialLocation: initialLocation,
     refreshListenable: session,
     errorBuilder: (_, _) => const NotFoundPage(),
@@ -223,6 +256,14 @@ GoRouter buildRouter({
                 builder: (_, _) => const SettingsScreen(),
                 routes: [
                   GoRoute(
+                    path: 'chats',
+                    builder: (c, _) => screenPage(
+                      c,
+                      (l) => l.settingsChats,
+                      () => ChatDefaultsPage(api: cortex),
+                    ),
+                  ),
+                  GoRoute(
                     path: 'memory',
                     pageBuilder: (c, s) => NoTransitionPage(
                       key: const ValueKey('memory-page'),
@@ -293,6 +334,22 @@ GoRouter buildRouter({
                       ),
                     ),
                   ),
+                  for (final view in UsageView.values)
+                    GoRoute(
+                      path: view == UsageView.usage
+                          ? 'usage'
+                          : 'usage/${view.name}',
+                      builder: (c, _) => screenPage(
+                        c,
+                        (l) => viewTitle(l, view),
+                        () => UsageScreen(
+                          controller: usage,
+                          view: view,
+                          reportsTemplates: reportsTemplates,
+                          basePath: '/v1/settings/usage',
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ],
@@ -390,4 +447,6 @@ GoRouter buildRouter({
       ),
     ],
   );
+  syncUserEvents();
+  return router;
 }

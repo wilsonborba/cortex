@@ -60,6 +60,7 @@ class _ChatScreenState extends State<ChatScreen> {
         api: widget.api,
         sessionId: widget.sessionId,
         temporary: widget.temporary,
+        loadDefaults: true,
       );
   final _scroll = ScrollController();
   final _title = TextEditingController();

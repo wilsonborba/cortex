@@ -47,6 +47,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
   final _turnScrollController = ScrollController();
   int _scrollInteractionGeneration = 0;
   bool selectingFiles = false;
+  bool _sessionsCollapsed = false;
   bool _voiceBusy = false;
   int _voiceEpoch = 0;
 
@@ -100,7 +101,6 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
     _promptFocus.removeListener(_promptFocusChanged);
     _promptFocus.dispose();
     _turnScrollController.dispose();
-    unawaited(remote.closeSession(clearSessions: true));
     prompt.dispose();
     super.dispose();
   }
@@ -155,15 +155,9 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
       await remote.deleteConversation(chatId);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            error is ApiError
-                ? processMessage(l, error.number)
-                : l.deleteFailed,
-          ),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_deleteFailureText(l, error))));
     }
   }
 
@@ -182,15 +176,9 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
       await remote.deleteSession(sessionId);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            error is ApiError
-                ? processMessage(l, error.number)
-                : l.deleteFailed,
-          ),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_deleteFailureText(l, error))));
     }
   }
 
@@ -199,14 +187,29 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
     _scrollToLatest();
   }
 
+  String _deleteFailureText(AppLocalizations l, Object error) {
+    if (error is ApiError) return processMessage(l, error.number);
+    if (error is RemoteCliFailure) {
+      if (error.number != null) return processMessage(l, error.number);
+      if (error.message.trim().isNotEmpty) return error.message.trim();
+    }
+    return l.deleteFailed;
+  }
+
   List<RemoteCliCommand> get _matchingCommands {
     final value = prompt.text;
     if (!value.startsWith('/') || value.contains(RegExp(r'\s'))) {
       return const [];
     }
+    // The CLI advertises /resume so that the phone knows it can resume a
+    // chat by ID from the chat list. A bare /resume opens a terminal picker,
+    // so the phone does not suggest it.
     return remote.commands
         .where(
-          (command) => command.remoteSafe && command.name.startsWith(value),
+          (command) =>
+              command.remoteSafe &&
+              command.name != '/resume' &&
+              command.name.startsWith(value),
         )
         .toList();
   }
@@ -268,33 +271,56 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
       ? l.remoteSessionExpired
       : l.remoteRequestFailed;
 
+  static const double _widePaneThreshold = 720;
+
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final wide = width >= 850;
-    final active = remote.activeSession;
-    final saved = remote.browsedConversation;
-    if (wide) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(width: 320, child: _sessionList(context, compact: true)),
-          VerticalDivider(width: 1, color: Palette.from(context).divider),
-          Expanded(
-            child: active != null
-                ? _sessionDetail(context, active, showBack: false)
-                : saved != null
-                ? _savedDetail(context, saved, showBack: false)
-                : _emptyDetail(context),
-          ),
-        ],
-      );
-    }
-    return active != null
-        ? _sessionDetail(context, active, showBack: true)
-        : saved != null
-        ? _savedDetail(context, saved, showBack: true)
-        : _sessionList(context, compact: false);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= _widePaneThreshold;
+        final active = remote.activeSession;
+        final saved = remote.browsedConversation;
+        if (wide) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                key: const Key('remote-session-sidebar'),
+                width: _sessionsCollapsed ? 52 : 320,
+                child: _sessionsCollapsed
+                    ? Align(
+                        alignment: Alignment.topCenter,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: Space.s12),
+                          child: IconButton(
+                            key: const Key('remote-expand-sidebar'),
+                            tooltip: AppLocalizations.of(context).expandSidebar,
+                            onPressed: () =>
+                                setState(() => _sessionsCollapsed = false),
+                            icon: const Icon(AppIcons.menu),
+                          ),
+                        ),
+                      )
+                    : _sessionList(context, compact: true),
+              ),
+              VerticalDivider(width: 1, color: Palette.from(context).divider),
+              Expanded(
+                child: active != null
+                    ? _sessionDetail(context, active, showBack: false)
+                    : saved != null
+                    ? _savedDetail(context, saved, showBack: false)
+                    : _emptyDetail(context),
+              ),
+            ],
+          );
+        }
+        return active != null
+            ? _sessionDetail(context, active, showBack: true)
+            : saved != null
+            ? _savedDetail(context, saved, showBack: true)
+            : _sessionList(context, compact: false);
+      },
+    );
   }
 
   Widget _sessionList(BuildContext context, {required bool compact}) {
@@ -328,6 +354,13 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                   ],
                 ),
               ),
+              if (compact)
+                IconButton(
+                  key: const Key('remote-collapse-sidebar'),
+                  tooltip: l.collapseSidebar,
+                  onPressed: () => setState(() => _sessionsCollapsed = true),
+                  icon: const Icon(AppIcons.menu),
+                ),
               IconButton(
                 tooltip: l.remoteRefresh,
                 onPressed: remote.loadingSessions
@@ -517,6 +550,14 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyles.caption1.copyWith(color: p.muted),
                     ),
+                    if (session.workspacePath != null &&
+                        session.workspacePath!.trim().isNotEmpty)
+                      Text(
+                        session.workspacePath!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyles.caption1.copyWith(color: p.muted),
+                      ),
                   ],
                 ),
               ),
@@ -525,7 +566,8 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                 key: const Key('remote-delete-conversation'),
                 tooltip: l.delete,
                 onPressed: () {
-                  final chatId = remote.transcript?.chatId ?? session.chatSessionId;
+                  final chatId =
+                      remote.transcript?.chatId ?? session.chatSessionId;
                   if (chatId != null) {
                     _deleteConversation(chatId);
                   } else {
@@ -1078,8 +1120,9 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
     try {
       final selected = await (widget.filePicker ?? pickFiles)();
       for (final PickedFile file in selected) {
-        if (!mounted || !remote.isCurrentSession(selectedSession.id, epoch))
+        if (!mounted || !remote.isCurrentSession(selectedSession.id, epoch)) {
           return;
+        }
         await remote.attachFile(
           name: file.name,
           bytes: file.bytes,
@@ -1148,6 +1191,14 @@ class _SessionTile extends StatelessWidget {
                       session.platform,
                       style: TextStyles.caption1.copyWith(color: p.muted),
                     ),
+                    if (session.workspacePath != null &&
+                        session.workspacePath!.trim().isNotEmpty)
+                      Text(
+                        session.workspacePath!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyles.caption1.copyWith(color: p.muted),
+                      ),
                     Text(
                       l.remoteLastSeen(
                         DateFormat.yMMMd(
@@ -1254,8 +1305,9 @@ class _TurnCard extends StatelessWidget {
                                 maxBytes: 25 * 1024 * 1024,
                               );
                               if (!context.mounted ||
-                                  controller.operationEpoch != epoch)
+                                  controller.operationEpoch != epoch) {
                                 return;
+                              }
                               await saveAttachment(
                                 file.name.isEmpty ? 'attachment' : file.name,
                                 data.contentType,
@@ -1263,8 +1315,9 @@ class _TurnCard extends StatelessWidget {
                               );
                             } catch (error) {
                               if (!context.mounted ||
-                                  controller.operationEpoch != epoch)
+                                  controller.operationEpoch != epoch) {
                                 return;
+                              }
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
@@ -1328,26 +1381,45 @@ class _TurnCard extends StatelessWidget {
             ],
           ),
           for (final event in turn.events)
-            if (event.kind == 'progress')
-              if (event.payload['stage'] == 'cli_command_result_v1')
-                SelectableText(
-                  RemoteCliCommandResult.parse(
-                        event.payload['command_result'],
-                      )?.text ??
-                      _progressText(l, event),
-                  style: TextStyles.body2.copyWith(color: p.text),
-                )
-              else
-                _EventLine(
-                  text: _progressText(l, event),
-                  icon: AppIcons.activity,
-                ),
+            if (event.kind == 'progress' &&
+                event.payload['stage'] == 'cli_command_result_v1')
+              SelectableText(
+                RemoteCliCommandResult.parse(
+                      event.payload['command_result'],
+                    )?.text ??
+                    _progressText(l, event),
+                style: TextStyles.body2.copyWith(color: p.text),
+              ),
+          if (turn.events.any(
+            (e) =>
+                e.kind == 'progress' &&
+                e.payload['stage'] != 'cli_command_result_v1',
+          ))
+            _WorkTrace(
+              key: ValueKey('remote-work-${turn.key}'),
+              turnKey: turn.key,
+              running:
+                  turn.status == RemoteCliTurnStatus.running ||
+                  turn.status == RemoteCliTurnStatus.awaitingResponse,
+              hasAnswer: turn.answer.isNotEmpty,
+              steps: [
+                for (final event in turn.events)
+                  if (event.kind == 'progress' &&
+                      event.payload['stage'] != 'cli_command_result_v1')
+                    _progressText(l, event),
+              ].where((line) => line.isNotEmpty).toList(),
+            ),
           if (turn.answer.isNotEmpty) ...[
             const SizedBox(height: Space.s8),
             SelectableText(
               turn.answer,
               style: TextStyles.body2.copyWith(color: p.text),
             ),
+          ],
+          if (turn.status == RemoteCliTurnStatus.failed ||
+              (turn.transcriptOutput?.errorNumber ?? turn.errorNumber) != null) ...[
+            const SizedBox(height: Space.s8),
+            _turnErrorBar(l),
           ],
           for (final event in turn.events.where(
             (event) => event.kind == 'artifact',
@@ -1372,6 +1444,29 @@ class _TurnCard extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+
+  Widget _turnErrorBar(AppLocalizations l) {
+    final output = turn.transcriptOutput;
+    final failureNumber = output?.errorNumber ?? turn.errorNumber;
+    final rawFailureMessage = (output?.errorMessage ?? turn.errorMessage ?? '')
+        .trim();
+    final localizedFailure = failureNumber != null
+        ? processMessage(l, failureNumber)
+        : rawFailureMessage.isNotEmpty
+        ? rawFailureMessage
+        : l.remoteRequestFailed;
+    final showRawDetail =
+        failureNumber != null &&
+        rawFailureMessage.isNotEmpty &&
+        rawFailureMessage != localizedFailure;
+    return MessageBar(
+      key: ValueKey('remote-turn-error-${turn.key}'),
+      message: showRawDetail
+          ? '$localizedFailure ($rawFailureMessage)'
+          : localizedFailure,
+      kind: NoticeKind.error,
     );
   }
 
@@ -1401,6 +1496,65 @@ class _TurnCard extends StatelessWidget {
     final notice = payload['notice_number'];
     if (notice is int) return l.remoteTurnProgressNotice(notice);
     return '';
+  }
+}
+
+class _WorkTrace extends StatefulWidget {
+  const _WorkTrace({
+    super.key,
+    required this.turnKey,
+    required this.running,
+    required this.hasAnswer,
+    required this.steps,
+  });
+
+  final String turnKey;
+  final bool running;
+  final bool hasAnswer;
+  final List<String> steps;
+
+  @override
+  State<_WorkTrace> createState() => _WorkTraceState();
+}
+
+class _WorkTraceState extends State<_WorkTrace> {
+  bool? _manualExpanded;
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.steps.isEmpty) return const SizedBox.shrink();
+    final l = AppLocalizations.of(context);
+    final p = Palette.from(context);
+    final expanded = _manualExpanded ?? (widget.running && !widget.hasAnswer);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextButton.icon(
+          key: Key('remote-work-toggle-${widget.turnKey}'),
+          onPressed: () => setState(() => _manualExpanded = !expanded),
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.s8,
+              vertical: Space.s4,
+            ),
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          icon: Icon(
+            expanded ? AppIcons.collapse : AppIcons.expand,
+            size: 16,
+            color: p.muted,
+          ),
+          label: Text(
+            '${expanded ? l.remoteHideWork : l.remoteShowWork} (${widget.steps.length})',
+            style: TextStyles.caption1.copyWith(color: p.muted),
+          ),
+        ),
+        if (expanded)
+          for (final line in widget.steps)
+            _EventLine(text: line, icon: AppIcons.activity),
+      ],
+    );
   }
 }
 
