@@ -1097,7 +1097,6 @@ class _Footer extends StatelessWidget {
   const _Footer();
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
     final p = Palette.from(context);
     return Container(
       margin: const EdgeInsets.only(top: Space.section),

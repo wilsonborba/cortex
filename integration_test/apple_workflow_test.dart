@@ -1,5 +1,6 @@
 // Real Apple renderer/plugin fixture. All HTTP is deterministic and intercepted;
 // this never logs in to production or sends synthetic credentials to a server.
+import 'apple_startup_test.dart' as startup;
 import 'dart:convert';
 import 'dart:io';
 import 'package:cortex/core/utils/file_picker.dart';
@@ -26,6 +27,7 @@ import '../test/chat/chat_test.dart' as fixture;
 import '../test/chat/chat_list_test.dart' as sidebar;
 
 void main() {
+  startup.main();
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets(
     'Apple Keychain, attachment chat and native-sized sidebar fixture',
