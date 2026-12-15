@@ -1,0 +1,94 @@
+name: Apple native candidates
+on:
+  push:
+    branches: [feature/apple-native-delivery]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: apple-native-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  apple:
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install exact project Flutter SDK
+        run: |
+          git clone --depth 1 --branch 3.41.4 https://github.com/flutter/flutter.git .cache/flutter
+          echo "$GITHUB_WORKSPACE/.cache/flutter/bin" >> "$GITHUB_PATH"
+      - name: Toolchain and locked plugins
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        run: |
+          export CORTEX_APPLE_ARTIFACTS="$RUNNER_TEMP/cortex-apple-artifacts"
+          echo "CORTEX_APPLE_ARTIFACTS=$CORTEX_APPLE_ARTIFACTS" >> "$GITHUB_ENV"
+          mkdir -p "$CORTEX_APPLE_ARTIFACTS"
+          python3 - <<'PYMETA' >> "$GITHUB_ENV"
+          import json,os,urllib.request
+          url=f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+          request=urllib.request.Request(url, headers={'Authorization':'Bearer '+os.environ['GH_READ_TOKEN'],'Accept':'application/vnd.github+json'})
+          print('CORTEX_DEPLOYED_AT='+json.load(urllib.request.urlopen(request, timeout=30))['created_at'])
+          PYMETA
+          xcodebuild -version | tee "$CORTEX_APPLE_ARTIFACTS/xcode.txt"
+          uname -m | tee "$CORTEX_APPLE_ARTIFACTS/architecture.txt"
+          flutter --version
+          flutter pub get --enforce-lockfile
+      - name: Generate native version document
+        run: python3 scripts/release_metadata.py --native
+      - name: Analyze and native/readiness regression
+        run: |
+          flutter analyze
+          python3 -m unittest discover -s test/scripts -p '*_test.py'
+          flutter test --concurrency=1 test/native test/landing/apple_install_test.dart
+      - name: macOS release candidate (not distribution-signed)
+        run: |
+          flutter build macos --release --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
+          file build/macos/Build/Products/Release/Cortex.app/Contents/MacOS/Cortex | tee "$CORTEX_APPLE_ARTIFACTS/macos-mach-o.txt"
+          python3 scripts/package_apple_app.py --app build/macos/Build/Products/Release/Cortex.app --arch "$(test "${{ runner.arch }}" = ARM64 && echo arm64 || echo x86_64)" --qa --output "$CORTEX_APPLE_ARTIFACTS"
+      - name: Actual Mac first frame and fixture workflow
+        id: mac_native_ui
+        continue-on-error: true
+        run: |
+          APP="$(python3 -c "from pathlib import Path; print(Path('build/macos/Build/Products/Release/Cortex.app').resolve(strict=True))")"
+          test -x "$APP/Contents/MacOS/Cortex"
+          trap 'for pid in $(pgrep -f "$APP/Contents/MacOS/Cortex" || true); do kill "$pid" || true; done' EXIT
+          open -na "$APP"
+          sleep 2
+          pgrep -f "$APP/Contents/MacOS/Cortex"
+          sleep 12
+          screencapture -x "$CORTEX_APPLE_ARTIFACTS/mac-first-frame.png"
+          swift scripts/apple_frame_check.swift "$CORTEX_APPLE_ARTIFACTS/mac-first-frame.png"
+          for pid in $(pgrep -f "$APP/Contents/MacOS/Cortex"); do kill "$pid"; done
+          flutter drive --driver=test_driver/apple_workflow_driver.dart --target=integration_test/apple_workflow_test.dart -d macos --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
+      - name: iPhone and iPad device compilation (unsigned)
+        if: matrix.runner == 'macos-15'
+        run: |
+          flutter build ios --release --no-codesign --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
+          ditto -c -k --keepParent build/ios/iphoneos/Runner.app "$CORTEX_APPLE_ARTIFACTS/cortex-ios-UNSIGNED-NOT-INSTALLABLE.zip"
+      - name: iPhone and iPad simulator first frames
+        if: matrix.runner == 'macos-15'
+        run: |
+          flutter build ios --simulator --debug --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
+          python3 scripts/apple_simulator_capture.py
+      - name: Require the independent Mac UI gate
+        if: always() && steps.mac_native_ui.outcome == 'failure'
+        run: exit 1
+      - name: Candidate checksums
+        if: always()
+        run: |
+          cd "$CORTEX_APPLE_ARTIFACTS"
+          find . -type f ! -name SHA256SUMS -exec shasum -a 256 {} \; > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cortex-apple-QA-${{ matrix.runner }}-${{ github.sha }}
+          path: ${{ env.CORTEX_APPLE_ARTIFACTS }}/
+          retention-days: 7

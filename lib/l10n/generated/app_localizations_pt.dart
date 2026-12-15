@@ -2684,4 +2684,57 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get chatDefaultsSaveFailed =>
       'A alteração não foi salva. Tente de novo.';
+
+  @override
+  String get nativeStorageUnavailable =>
+      'O armazenamento seguro de acesso está indisponível. Tente novamente.';
+
+  @override
+  String get nativeRestoreUnavailable =>
+      'Não foi possível restaurar o acesso salvo. Tente novamente ou descarte o acesso salvo.';
+
+  @override
+  String get nativeRestoreRetry => 'Tentar configurar o acesso novamente';
+
+  @override
+  String get nativeRestoreDiscard => 'Descartar acesso salvo';
+
+  @override
+  String get appleInstallTitle => 'Cortex para Mac, iPhone e iPad';
+
+  @override
+  String get appleInstallDetail =>
+      'Instale o aplicativo nativo quando houver uma versão verificada. iPhone e iPad usam um canal aprovado da App Store ou TestFlight.';
+
+  @override
+  String get appleSiliconMac => 'Mac com Apple silicon';
+
+  @override
+  String get appleIntelMac => 'Mac com processador Intel';
+
+  @override
+  String get applePhoneTablet => 'iPhone e iPad';
+
+  @override
+  String get appleChecking => 'Verificando versões para Apple…';
+
+  @override
+  String get appleNotAvailable => 'Ainda não há versão instalável verificada.';
+
+  @override
+  String get appleCheckFailed =>
+      'Não foi possível verificar a disponibilidade. Tente novamente.';
+
+  @override
+  String get appleDownloadMac => 'Baixar para Mac';
+
+  @override
+  String get appleAppStore => 'Ver na App Store';
+
+  @override
+  String get appleTestflight => 'Instalar beta com TestFlight';
+
+  @override
+  String get appleOpenFailed =>
+      'Não foi possível abrir o link de instalação. Tente novamente.';
 }

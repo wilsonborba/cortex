@@ -334,7 +334,7 @@ void main() {
       tester
           .widget<SelectableText>(find.byKey(const Key('account-version')))
           .data,
-      'Version ${AppSettings.buildVersion}',
+      AppSettings.buildVersion,
     );
     expect(AppSettings.buildVersion, 'development');
     await tester.tap(find.byKey(const Key('account-usage')));
