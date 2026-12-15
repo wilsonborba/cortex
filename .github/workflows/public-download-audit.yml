@@ -1,0 +1,22 @@
+name: Cortex live public downloads
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Actual anonymous released UI and download actions
+        run: |
+          python3 -m venv .cache/public-audit/.venv
+          .cache/public-audit/.venv/bin/pip install playwright==1.57.0
+          .cache/public-audit/.venv/bin/python scripts/cortex_public_download_audit.py --output "$RUNNER_TEMP/cortex-public-downloads"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cortex-public-downloads-${{ github.sha }}
+          path: ${{ runner.temp }}/cortex-public-downloads/
+          retention-days: 7
