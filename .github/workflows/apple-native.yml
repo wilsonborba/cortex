@@ -50,16 +50,20 @@ jobs:
           file build/macos/Build/Products/Release/Cortex.app/Contents/MacOS/Cortex | tee "$CORTEX_APPLE_ARTIFACTS/macos-mach-o.txt"
           python3 scripts/package_apple_app.py --app build/macos/Build/Products/Release/Cortex.app --arch "$(test "${{ runner.arch }}" = ARM64 && echo arm64 || echo x86_64)" --qa --output "$CORTEX_APPLE_ARTIFACTS"
       - name: Actual Mac first frame and fixture workflow
+        id: mac_native_ui
+        continue-on-error: true
         run: |
           APP="$(python3 -c "from pathlib import Path; print(Path('build/macos/Build/Products/Release/Cortex.app').resolve(strict=True))")"
           test -x "$APP/Contents/MacOS/Cortex"
+          trap 'for pid in $(pgrep -f "$APP/Contents/MacOS/Cortex" || true); do kill "$pid" || true; done' EXIT
           open -na "$APP"
           sleep 2
           pgrep -f "$APP/Contents/MacOS/Cortex"
           sleep 12
           screencapture -x "$CORTEX_APPLE_ARTIFACTS/mac-first-frame.png"
           swift scripts/apple_frame_check.swift "$CORTEX_APPLE_ARTIFACTS/mac-first-frame.png"
-          flutter drive --driver=test_driver/apple_workflow_driver.dart --target=integration_test/apple_workflow_test.dart -d macos
+          for pid in $(pgrep -f "$APP/Contents/MacOS/Cortex"); do kill "$pid"; done
+          flutter drive --driver=test_driver/apple_workflow_driver.dart --target=integration_test/apple_workflow_test.dart -d macos --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
       - name: iPhone and iPad device compilation (unsigned)
         if: matrix.runner == 'macos-15'
         run: |
@@ -70,6 +74,9 @@ jobs:
         run: |
           flutter build ios --simulator --debug --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
           python3 scripts/apple_simulator_capture.py
+      - name: Require the independent Mac UI gate
+        if: always() && steps.mac_native_ui.outcome == 'failure'
+        run: exit 1
       - name: Candidate checksums
         if: always()
         run: |

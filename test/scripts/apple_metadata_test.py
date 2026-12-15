@@ -14,9 +14,9 @@ class AppleMetadataTest(unittest.TestCase):
     def test_preserves_flutter_string_version_and_build_with_separate_source(self):
         cache=ROOT/'.cache';cache.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(prefix='apple-metadata-',dir=cache) as directory:
-            target=Path(directory)/'version.json';target.write_text(json.dumps({'version':'2.9.0','build_number':'22','app_name':'cortex'}))
+            target=Path(directory)/'version.json';target.write_text(json.dumps({'version':'2.9.0','build_number':'22','app_name':'cortex','package_name':'cortex'}))
             result=self.run_script('--web-root',directory);self.assertEqual(result.returncode,0,result.stderr)
-            data=json.loads(target.read_text());self.assertEqual(data['version'],'2.9.0');self.assertEqual(data['build_number'],'22');self.assertEqual(data['deployed_at'],'2026-12-15T22:00:01+07:00');self.assertEqual(len(data['source_commit']),40)
+            data=json.loads(target.read_text());self.assertEqual(data['version'],'2.9.0');self.assertEqual(data['build_number'],'22');self.assertEqual(data['deployed_at'],'2026-12-15T22:00:01+07:00');self.assertEqual(len(data['source_commit']),40);self.assertEqual(data['package_name'],'cortex')
     def test_refuses_version_mismatch_without_rewriting_build(self):
         cache=ROOT/'.cache';cache.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(prefix='apple-metadata-',dir=cache) as directory:

@@ -15,6 +15,7 @@ def main():
     out = Path(os.environ.get('CORTEX_APPLE_ARTIFACTS',str(Path.home()/'.cache/cortex-apple-artifacts')))
     devices = json.loads(run('xcrun', 'simctl', 'list', 'devices', 'available', '--json'))
     receipt = []
+    failures=[]
     for family in ['iPhone', 'iPad']:
         choices = [device for group in devices['devices'].values() for device in group
                    if device['name'].startswith(family) and device.get('isAvailable')]
@@ -33,7 +34,8 @@ def main():
             run('xcrun', 'simctl', 'io', uid, 'screenshot', str(out / (family + '-first-frame.png')))
             frame_check = run('swift', 'scripts/apple_frame_check.swift', str(out / (family + '-first-frame.png')))
             run('xcrun','simctl','privacy',uid,'grant','microphone','com.asodya.cortex')
-            subprocess.run(['flutter', 'drive', '--driver=test_driver/apple_workflow_driver.dart', '--target=integration_test/apple_workflow_test.dart', '-d', uid], check=True)
+            label=run('bash','scripts/build_version.sh')
+            subprocess.run(['flutter', 'drive', '--driver=test_driver/apple_workflow_driver.dart', '--target=integration_test/apple_workflow_test.dart', '-d', uid,'--dart-define=BUILD_VERSION='+label], check=True)
             # Preserve distinct phone/tablet fixture artifacts.
             for name in ['apple-fixture-chat.png','apple-fixture-workspace.png','native-workflow.json']:
                 artifact=out/name
@@ -42,9 +44,13 @@ def main():
                             'evidence': family + '-first-frame.png',
                             'scope': 'actual simulator launch and screenshot; not authenticated acceptance'})
             (out / 'simulator-receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')
+        except Exception as error:
+            failures.append({'family':family,'error_type':type(error).__name__})
+            (out/'simulator-failures.json').write_text(json.dumps(failures,indent=2)+'\n')
         finally:
             subprocess.run(['xcrun', 'simctl', 'shutdown', uid], check=False)
 
+    if failures: raise SystemExit('One or more independent Apple simulator gates failed; inspect the preserved per-family evidence')
 
 if __name__ == '__main__':
     main()
