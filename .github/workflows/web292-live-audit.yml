@@ -1,0 +1,25 @@
+name: Cortex live anonymous download audit
+on:
+  push:
+    branches: [verify/cortex-web292-public-audit]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Real live public browser, no fixtures or credentials
+        run: |
+          python3 -m venv .cache/public-audit/.venv
+          .cache/public-audit/.venv/bin/pip install playwright==1.57.0
+          .cache/public-audit/.venv/bin/python scripts/cortex_public_download_audit.py --output "$RUNNER_TEMP/cortex-public292"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cortex-public292-anonymous-evidence
+          path: ${{ runner.temp }}/cortex-public292/
+          retention-days: 7
