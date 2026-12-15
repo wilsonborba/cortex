@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.9.1 - 2026-12-15
+
+- Use the user login Keychain consistently for standalone Mac handoff and authenticated requests, migrate accessible older entitled entries, and preserve logout/cancel tombstones against stale credential restoration.
+- Verify the actual native Log in button reaches the OS browser launcher and restores its pending handoff; Apple distribution still requires an approved signed channel.
+
 ## v2.8.1 - 2026-12-13
 
 ### Architecture
