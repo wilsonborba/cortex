@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: cortex-apple-web-${{ github.ref }}
   cancel-in-progress: true
@@ -15,13 +16,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install exact SDK
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
         run: |
           git clone --depth 1 --branch 3.41.4 https://github.com/flutter/flutter.git .cache/flutter
           echo "$GITHUB_WORKSPACE/.cache/flutter/bin" >> "$GITHUB_PATH"
           python3 - <<'PYMETA' >> "$GITHUB_ENV"
           import json,os,urllib.request
           url=f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
-          print('CORTEX_DEPLOYED_AT='+json.load(urllib.request.urlopen(url))['created_at'])
+          request=urllib.request.Request(url, headers={'Authorization':'Bearer '+os.environ['GH_READ_TOKEN'],'Accept':'application/vnd.github+json'})
+          print('CORTEX_DEPLOYED_AT='+json.load(urllib.request.urlopen(request, timeout=30))['created_at'])
           PYMETA
       - name: Build exact optimized web candidate
         run: |
