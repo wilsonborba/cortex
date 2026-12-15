@@ -1119,7 +1119,8 @@ class _Footer extends StatelessWidget {
             child: const Text('Hippocampus'),
           ),
           Text(
-            l.version(AppSettings.buildVersion),
+            AppSettings.buildVersion,
+            maxLines: 1,
             style: TextStyles.caption1.copyWith(color: p.muted),
           ),
         ],
