@@ -258,7 +258,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get androidReleaseStatus =>
-      'The signed Android app is not available for download yet.';
+      'The Android APK download link is unavailable. Try again later.';
 
   @override
   String get androidDownload => 'Download for Android';
@@ -271,7 +271,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get androidHelpDetail =>
-      'When the signed app is released, download it only from this Asodya page. Open the downloaded file and follow Android\'s prompts. Keep Google Play Protect on. If Android asks to allow installs from your browser or files app, allow only the trusted app you used to download Cortex.';
+      'Download the signed APK from this page. Open the downloaded file and follow Android’s prompts. Keep Google Play Protect on. If Android asks to allow installs from your browser or files app, allow only the trusted app you used to download Cortex.';
 
   @override
   String get androidOfficialHelp => 'Android safety and install help';
