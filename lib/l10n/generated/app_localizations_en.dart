@@ -2648,4 +2648,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatDefaultsSaveFailed => 'The change was not saved. Try again.';
+
+  @override
+  String get nativeStorageUnavailable =>
+      'Secure sign-in storage is unavailable. Retry.';
+
+  @override
+  String get nativeRestoreUnavailable =>
+      'Could not restore saved sign-in. Retry or discard the saved sign-in.';
+
+  @override
+  String get nativeRestoreRetry => 'Retry sign-in setup';
+
+  @override
+  String get nativeRestoreDiscard => 'Discard saved sign-in';
+
+  @override
+  String get appleInstallTitle => 'Cortex for Mac, iPhone and iPad';
+
+  @override
+  String get appleInstallDetail =>
+      'Install the native app when a verified release is available. iPhone and iPad use an approved App Store or TestFlight channel.';
+
+  @override
+  String get appleSiliconMac => 'Mac with Apple silicon';
+
+  @override
+  String get appleIntelMac => 'Mac with Intel processor';
+
+  @override
+  String get applePhoneTablet => 'iPhone and iPad';
+
+  @override
+  String get appleChecking => 'Checking Apple releases…';
+
+  @override
+  String get appleNotAvailable =>
+      'No verified installable release is available yet.';
+
+  @override
+  String get appleCheckFailed => 'Could not check release availability. Retry.';
+
+  @override
+  String get appleDownloadMac => 'Download for Mac';
+
+  @override
+  String get appleAppStore => 'View in App Store';
+
+  @override
+  String get appleTestflight => 'Install beta with TestFlight';
+
+  @override
+  String get appleOpenFailed =>
+      'Could not open the installation link. Try again.';
 }

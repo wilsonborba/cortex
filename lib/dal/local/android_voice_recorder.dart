@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import '../../core/utils/platform.dart';
 import '../../domain/models/voice.dart';
 
-/// Android MediaRecorder adapter. No audio is saved outside app-private cache.
+/// Native voice channel shared by Android and Apple runners. Audio stays in private cache.
 class AndroidVoiceRecorder implements VoiceRecorder {
   static const _method = MethodChannel('com.asodya.cortex/voice');
   static final _samples = const EventChannel('com.asodya.cortex/voice_levels')
@@ -21,7 +21,7 @@ class AndroidVoiceRecorder implements VoiceRecorder {
         );
       });
   @override
-  bool get supported => isAndroidPlatform;
+  bool get supported => isNativeVoicePlatform;
   @override
   Stream<VoiceSample> get samples => _samples;
   @override
