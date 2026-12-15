@@ -4947,17 +4947,23 @@ abstract class AppLocalizations {
   /// **'AltServer instructions for Windows'**
   String get appleAltserverWindows;
 
+  /// No description provided for @appleDownloadIpad.
+  ///
+  /// In en, this message translates to:
+  /// **'Download for iPad'**
+  String get appleDownloadIpad;
+
   /// No description provided for @appleDownloadIphone.
   ///
   /// In en, this message translates to:
   /// **'Download for iPhone'**
   String get appleDownloadIphone;
 
-  /// No description provided for @appleDownloadIpad.
+  /// No description provided for @downloadApp.
   ///
   /// In en, this message translates to:
-  /// **'Download for iPad'**
-  String get appleDownloadIpad;
+  /// **'Download app'**
+  String get downloadApp;
 }
 
 class _AppLocalizationsDelegate

@@ -2758,8 +2758,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appleAltserverWindows => 'AltServer instructions for Windows';
 
   @override
+  String get appleDownloadIpad => 'Download for iPad';
+
+  @override
   String get appleDownloadIphone => 'Download for iPhone';
 
   @override
-  String get appleDownloadIpad => 'Download for iPad';
+  String get downloadApp => 'Download app';
 }

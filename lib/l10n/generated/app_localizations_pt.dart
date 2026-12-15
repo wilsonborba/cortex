@@ -2794,8 +2794,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get appleAltserverWindows => 'Instruções do AltServer para Windows';
 
   @override
+  String get appleDownloadIpad => 'Baixar para iPad';
+
+  @override
   String get appleDownloadIphone => 'Baixar para iPhone';
 
   @override
-  String get appleDownloadIpad => 'Baixar para iPad';
+  String get downloadApp => 'Baixar app';
 }

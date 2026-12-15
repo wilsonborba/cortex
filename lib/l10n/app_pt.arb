@@ -859,5 +859,6 @@
   "appleAltserverMac": "Instruções do AltServer para macOS",
   "appleAltserverWindows": "Instruções do AltServer para Windows",
   "appleDownloadIpad": "Baixar para iPad",
-  "appleDownloadIphone": "Baixar para iPhone"
+  "appleDownloadIphone": "Baixar para iPhone",
+  "downloadApp": "Baixar app"
 }
