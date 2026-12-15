@@ -1,3 +1,9 @@
+## 2.9.3
+
+- Simplify Apple downloads to one universal macOS app and separate direct iPhone and iPad actions, using the existing gateway downloads.
+- Use a generic Download app Home action that opens all platform choices independently of Android metadata.
+- Keep installation instructions secondary and preserve Android and CLI choices in English, Portuguese and Thai.
+
 # Changelog
 
 ## v2.9.2 - 2026-12-16

@@ -193,55 +193,19 @@ void main() {
     },
   );
 
-  testWidgets('hero install actions download the release when available', (
+  testWidgets('generic hero app entry is enabled without Android metadata', (
     tester,
   ) async {
-    final launched = <Uri>[];
-    final target = Uri.parse(
-      'https://api.asodya.com/apps/cortex/v1/downloads/android/apk',
-    );
+    var opens = 0;
     await tester.pumpWidget(
-      _wrapSection(
-        HeroInstallActions(
-          availabilityLoader: () async => AndroidDownloadAvailability(
-            available: true,
-            version: '2.6.1',
-            downloadUri: target,
-          ),
-          launchDownload: (uri) async {
-            launched.add(uri);
-            return true;
-          },
-        ),
-      ),
+      _wrapSection(HeroInstallActions(onDownloadApp: () => opens++)),
     );
     await tester.pumpAndSettle();
-    expect(find.text('v2.6.1'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('hero-android-download')));
-    await tester.pump();
-    expect(launched, [target]);
-  });
-
-  testWidgets('hero install actions say when the release is unavailable', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _wrapSection(
-        HeroInstallActions(
-          availabilityLoader: () async =>
-              const AndroidDownloadAvailability.unavailable(),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final button = tester.widget<AppButton>(
-      find.byKey(const Key('hero-android-download')),
-    );
-    expect(button.onPressed, isNull);
-    expect(
-      find.text('The signed Android app is not available for download yet.'),
-      findsOneWidget,
-    );
+    expect(find.text('Download app'), findsOneWidget);
+    expect(find.byKey(const Key('hero-android-download')), findsNothing);
+    expect(find.byKey(const Key('hero-install-command')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('hero-app-download')));
+    expect(opens, 1);
   });
 
   testWidgets(
@@ -397,6 +361,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('hero-app-download')));
+      await tester.tap(find.byKey(const Key('hero-app-download')));
+      await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        '/v1/home/downloads',
+      );
       expect(
         find.text('v2.3.2+1 · cortex-2.3.2+1-release.apk'),
         findsOneWidget,

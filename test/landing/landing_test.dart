@@ -285,7 +285,7 @@ void main() {
     ('expanded', const Size(1300, 900)),
     ('compact', const Size(390, 844)),
   ]) {
-    testWidgets('$name hero shows the install command and Android download '
+    testWidgets('$name hero shows the install command and generic app download '
         'on the first screen', (tester) async {
       String? clipboardText;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -307,7 +307,7 @@ void main() {
       await pump(tester, '/v1/home', size: size);
       expect(find.byKey(const Key('see-how')), findsNothing);
       final copy = find.byKey(const Key('hero-copy-command'));
-      final download = find.byKey(const Key('hero-android-download'));
+      final download = find.byKey(const Key('hero-app-download'));
       expect(
         tester
             .widget<SelectableText>(
