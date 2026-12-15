@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../dal/remote/auth_api_adapter.dart';
@@ -22,6 +23,8 @@ class _NativeEntryPageState extends State<NativeEntryPage>
   NativeLoginAttempt? _attempt;
   bool _busy = false;
   bool _restoring = true;
+  bool _restoreFailed = false;
+  bool _storageUnavailable = false;
   String? _message;
 
   @override
@@ -46,6 +49,14 @@ class _NativeEntryPageState extends State<NativeEntryPage>
   }
 
   Future<void> _restore() async {
+    if (mounted) {
+      setState(() {
+        _restoring = true;
+        _restoreFailed = false;
+        _storageUnavailable = false;
+        _message = null;
+      });
+    }
     try {
       final pending = await widget.auth.restoreNativeLogin();
       if (mounted) {
@@ -56,10 +67,16 @@ class _NativeEntryPageState extends State<NativeEntryPage>
         if (pending != null) _checkStatus();
       }
     } catch (error) {
-      AppLogger.warning('Native login restore failed (${error.runtimeType})');
+      AppLogger.warning(
+        'Native sign-in storage/restore failed (${error.runtimeType})',
+      );
       if (mounted) {
         setState(() {
-          _message = AppLocalizations.of(context).nativeLoginError;
+          _restoreFailed = true;
+          _storageUnavailable = error is PlatformException;
+          _message = _storageUnavailable
+              ? AppLocalizations.of(context).nativeStorageUnavailable
+              : AppLocalizations.of(context).nativeRestoreUnavailable;
           _restoring = false;
         });
       }
@@ -277,9 +294,45 @@ class _NativeEntryPageState extends State<NativeEntryPage>
                 ] else ...[
                   const SizedBox(height: 28),
                   FilledButton(
-                    onPressed: _busy || _restoring ? null : _start,
+                    onPressed: _busy || _restoring || _restoreFailed
+                        ? null
+                        : _start,
                     child: Text(l.nativeSignIn),
                   ),
+                ],
+                if (_restoreFailed) ...[
+                  TextButton(
+                    key: const Key('native-restore-retry'),
+                    onPressed: _restoring || _busy ? null : _restore,
+                    child: Text(l.nativeRestoreRetry),
+                  ),
+                  if (!_storageUnavailable)
+                    TextButton(
+                      key: const Key('native-restore-discard'),
+                      onPressed: _restoring || _busy
+                          ? null
+                          : () async {
+                              setState(() => _busy = true);
+                              try {
+                                await widget.auth.discardNativeLogin();
+                                await _restore();
+                              } catch (error) {
+                                if (mounted) {
+                                  setState(() {
+                                    _restoreFailed = true;
+                                    _storageUnavailable =
+                                        error is PlatformException;
+                                    _message = _storageUnavailable
+                                        ? l.nativeStorageUnavailable
+                                        : l.nativeRestoreUnavailable;
+                                  });
+                                }
+                              } finally {
+                                if (mounted) setState(() => _busy = false);
+                              }
+                            },
+                      child: Text(l.nativeRestoreDiscard),
+                    ),
                 ],
                 if (_message != null) ...[
                   const SizedBox(height: 12),

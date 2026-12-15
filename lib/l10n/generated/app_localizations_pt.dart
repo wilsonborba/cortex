@@ -142,7 +142,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get startChat => 'Começar uma conversa';
 
   @override
-  String get seeHow => 'Veja como funciona';
+  String get heroInstallCli => 'Instale o Cortex CLI';
+
+  @override
+  String get heroCopyCommand => 'Copiar comando';
 
   @override
   String get example => 'Exemplo';
@@ -302,7 +305,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get whatFilesText =>
-      'PDF (com OCR para páginas digitalizadas), DOCX com tabelas, áudio de até 10 minutos e imagens.';
+      'PDF (com OCR para páginas digitalizadas), DOC e DOCX com tabelas, CSV, Markdown e texto, áudio e vídeo de até 10 minutos e imagens.';
 
   @override
   String get whatThinking => 'Raciocínio';
@@ -1154,7 +1157,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get process1029 => 'Não foi possível carregar a memória.';
 
   @override
-  String get process1030 => 'O tipo de arquivo não é compatível.';
+  String get process1030 =>
+      'O tipo de arquivo não é compatível. Use PDF, DOC, DOCX, TXT, MD, CSV, imagem, áudio ou vídeo.';
 
   @override
   String get process1031 => 'O arquivo ultrapassa o limite de tamanho.';
@@ -1218,6 +1222,101 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get process1050 => 'O processo de arquivos não respondeu.';
+
+  @override
+  String get process1051 => 'A sessão remota não foi encontrada.';
+
+  @override
+  String get process1052 => 'A sessão remota pertence a outro usuário.';
+
+  @override
+  String get process1053 => 'A solicitação de aprovação já foi respondida.';
+
+  @override
+  String get process1054 =>
+      'O armazenamento de sessões remotas não está disponível.';
+
+  @override
+  String get process1055 => 'A fonte da web bloqueou o acesso.';
+
+  @override
+  String get process1056 => 'O limite de taxa da fonte da web foi atingido.';
+
+  @override
+  String get process1057 => 'A execução filha ou ação não foi encontrada.';
+
+  @override
+  String get process1058 => 'A execução filha ou ação não está mais pendente.';
+
+  @override
+  String get process1059 =>
+      'O perfil do modelo selecionado não está disponível.';
+
+  @override
+  String get process1060 =>
+      'O registro de eventos de saída não está disponível.';
+
+  @override
+  String get process1061 => 'A execução da ferramenta atingiu o prazo limite.';
+
+  @override
+  String get process1062 =>
+      'A chamada de ferramenta ativa parou de enviar progresso.';
+
+  @override
+  String get process1063 => 'Nenhuma fala foi detectada no áudio.';
+
+  @override
+  String get process1064 =>
+      'O vínculo da conversa remota mudou; atualize e tente novamente.';
+
+  @override
+  String get process1065 => 'O comando remoto expirou antes da confirmação.';
+
+  @override
+  String get process1066 => 'É necessário acesso de administrador.';
+
+  @override
+  String get process1067 => 'A versão Android não foi encontrada.';
+
+  @override
+  String get process1068 =>
+      'A versão ou o estado ativo do lançamento Android entra em conflito com um lançamento existente.';
+
+  @override
+  String get process1069 =>
+      'O modelo repetiu ações de ferramenta sem novo progresso.';
+
+  @override
+  String get process1070 =>
+      'O OpenRouter recusou as credenciais do provedor ou o acesso ao modelo.';
+
+  @override
+  String get process1071 =>
+      'A conta OpenRouter não possui créditos suficientes.';
+
+  @override
+  String get process1072 =>
+      'O OpenRouter limitou a taxa desta solicitação; tente novamente mais tarde.';
+
+  @override
+  String get process1073 => 'O OpenRouter está temporariamente indisponível.';
+
+  @override
+  String get process1074 =>
+      'O provedor retornou uma resposta incompleta ou inválida.';
+
+  @override
+  String get process1075 =>
+      'O modelo OpenRouter selecionado está indisponível ou não oferece suporte a esta solicitação.';
+
+  @override
+  String get process1076 =>
+      'O provedor atingiu o limite de saída; a resposta parcial está incompleta e nenhuma solicitação de ferramenta dessa resposta foi executada.';
+
+  @override
+  String get process1077 =>
+      'O histórico anterior não pôde ser totalmente resumido; as mensagens originais foram mantidas e a cobertura do contexto pode estar incompleta.';
 
   @override
   String processUnknown(int number) {
@@ -1347,6 +1446,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get modelNoVision => 'Este perfil não aceita anexos de imagem.';
+
+  @override
+  String get attachmentTimeout =>
+      'O envio demorou demais. Tente enviar o arquivo de novo.';
 
   @override
   String get composerEmptyReason => 'Escreva uma mensagem antes de enviar.';
@@ -2493,4 +2596,145 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get remoteResumeBusy =>
       'Esta CLI está trabalhando. Aguarde o turno atual antes de retomar outra conversa.';
+
+  @override
+  String get remoteShowWork => 'Mostrar trabalho';
+
+  @override
+  String get remoteHideWork => 'Ocultar trabalho';
+
+  @override
+  String get remoteConversationDeletedNotice =>
+      'Conversa excluída de outro dispositivo.';
+
+  @override
+  String get composerMaxFilesNotice =>
+      'Você pode anexar até 10 arquivos por mensagem.';
+
+  @override
+  String get effortLabel => 'Esforço';
+
+  @override
+  String get effortLow => 'Baixo';
+
+  @override
+  String get effortMedium => 'Médio';
+
+  @override
+  String get effortHigh => 'Alto';
+
+  @override
+  String get memoryScopeOff => 'Desativada';
+
+  @override
+  String get memoryScopeLocal => 'Esta conversa';
+
+  @override
+  String get memoryScopeGlobal => 'Toda a memória';
+
+  @override
+  String settingDefaultMark(String choice) {
+    return '$choice (padrão)';
+  }
+
+  @override
+  String get useAccountDefaults => 'Usar os padrões da conta';
+
+  @override
+  String get chatSettingsNotSaved =>
+      'As configurações da conversa não foram salvas. Altere a opção de novo para tentar outra vez.';
+
+  @override
+  String get settingsChats => 'Conversas';
+
+  @override
+  String get chatDefaultsTitle => 'Padrões para novas conversas';
+
+  @override
+  String get chatDefaultsIntro =>
+      'Uma nova conversa começa com estas configurações. Em uma conversa, o menu Opções altera só as configurações daquela conversa.';
+
+  @override
+  String get chatDefaultsEffortHint =>
+      'Baixo responde rápido. Alto planeja, confere e lê mais fontes.';
+
+  @override
+  String get chatDefaultsMemoryHint =>
+      'Esta conversa busca só as memórias da conversa. Toda a memória busca em todas as conversas.';
+
+  @override
+  String get chatDefaultsWebHint =>
+      'Desligado responde sem internet. Médio e profundo leem mais páginas.';
+
+  @override
+  String get chatDefaultsThinkingHint =>
+      'Mostra as etapas de raciocínio antes da resposta final.';
+
+  @override
+  String get chatDefaultsCliUpdateHint =>
+      'O Cortex CLI instala uma nova versão ao iniciar.';
+
+  @override
+  String get cliAutoUpdate => 'Atualização automática do CLI';
+
+  @override
+  String get chatDefaultsLoadFailed =>
+      'Não foi possível carregar os padrões das conversas.';
+
+  @override
+  String get chatDefaultsSaveFailed =>
+      'A alteração não foi salva. Tente de novo.';
+
+  @override
+  String get nativeStorageUnavailable =>
+      'O armazenamento seguro de acesso está indisponível. Tente novamente.';
+
+  @override
+  String get nativeRestoreUnavailable =>
+      'Não foi possível restaurar o acesso salvo. Tente novamente ou descarte o acesso salvo.';
+
+  @override
+  String get nativeRestoreRetry => 'Tentar configurar o acesso novamente';
+
+  @override
+  String get nativeRestoreDiscard => 'Descartar acesso salvo';
+
+  @override
+  String get appleInstallTitle => 'Cortex para Mac, iPhone e iPad';
+
+  @override
+  String get appleInstallDetail =>
+      'Instale o aplicativo nativo quando houver uma versão verificada. iPhone e iPad usam um canal aprovado da App Store ou TestFlight.';
+
+  @override
+  String get appleSiliconMac => 'Mac com Apple silicon';
+
+  @override
+  String get appleIntelMac => 'Mac com processador Intel';
+
+  @override
+  String get applePhoneTablet => 'iPhone e iPad';
+
+  @override
+  String get appleChecking => 'Verificando versões para Apple…';
+
+  @override
+  String get appleNotAvailable => 'Ainda não há versão instalável verificada.';
+
+  @override
+  String get appleCheckFailed =>
+      'Não foi possível verificar a disponibilidade. Tente novamente.';
+
+  @override
+  String get appleDownloadMac => 'Baixar para Mac';
+
+  @override
+  String get appleAppStore => 'Ver na App Store';
+
+  @override
+  String get appleTestflight => 'Instalar beta com TestFlight';
+
+  @override
+  String get appleOpenFailed =>
+      'Não foi possível abrir o link de instalação. Tente novamente.';
 }

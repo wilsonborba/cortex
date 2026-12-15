@@ -352,11 +352,17 @@ abstract class AppLocalizations {
   /// **'Start a chat'**
   String get startChat;
 
-  /// No description provided for @seeHow.
+  /// No description provided for @heroInstallCli.
   ///
   /// In en, this message translates to:
-  /// **'See how it works'**
-  String get seeHow;
+  /// **'Install the Cortex CLI'**
+  String get heroInstallCli;
+
+  /// No description provided for @heroCopyCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy command'**
+  String get heroCopyCommand;
 
   /// No description provided for @example.
   ///
@@ -637,7 +643,7 @@ abstract class AppLocalizations {
   /// No description provided for @whatFilesText.
   ///
   /// In en, this message translates to:
-  /// **'PDF (with OCR for scanned pages), DOCX with tables, audio up to 10 minutes and images.'**
+  /// **'PDF (with OCR for scanned pages), DOC and DOCX with tables, CSV, Markdown and text, audio and video up to 10 minutes, and images.'**
   String get whatFilesText;
 
   /// No description provided for @whatThinking.
@@ -2197,7 +2203,7 @@ abstract class AppLocalizations {
   /// No description provided for @process1030.
   ///
   /// In en, this message translates to:
-  /// **'The file type is not supported'**
+  /// **'The file type is not supported. Use PDF, DOC, DOCX, TXT, MD, CSV, an image, audio or video.'**
   String get process1030;
 
   /// No description provided for @process1031.
@@ -2319,6 +2325,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The file worker did not answer'**
   String get process1050;
+
+  /// No description provided for @process1051.
+  ///
+  /// In en, this message translates to:
+  /// **'The remote session was not found'**
+  String get process1051;
+
+  /// No description provided for @process1052.
+  ///
+  /// In en, this message translates to:
+  /// **'The remote session belongs to another user'**
+  String get process1052;
+
+  /// No description provided for @process1053.
+  ///
+  /// In en, this message translates to:
+  /// **'The approval request was already answered'**
+  String get process1053;
+
+  /// No description provided for @process1054.
+  ///
+  /// In en, this message translates to:
+  /// **'The remote session store is not available'**
+  String get process1054;
+
+  /// No description provided for @process1055.
+  ///
+  /// In en, this message translates to:
+  /// **'The web source blocked access'**
+  String get process1055;
+
+  /// No description provided for @process1056.
+  ///
+  /// In en, this message translates to:
+  /// **'The web source rate limit was reached'**
+  String get process1056;
+
+  /// No description provided for @process1057.
+  ///
+  /// In en, this message translates to:
+  /// **'The child run or action was not found'**
+  String get process1057;
+
+  /// No description provided for @process1058.
+  ///
+  /// In en, this message translates to:
+  /// **'The child run or action is no longer pending'**
+  String get process1058;
+
+  /// No description provided for @process1059.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected model profile is unavailable'**
+  String get process1059;
+
+  /// No description provided for @process1060.
+  ///
+  /// In en, this message translates to:
+  /// **'The output event journal is unavailable'**
+  String get process1060;
+
+  /// No description provided for @process1061.
+  ///
+  /// In en, this message translates to:
+  /// **'The tool turn reached its execution deadline'**
+  String get process1061;
+
+  /// No description provided for @process1062.
+  ///
+  /// In en, this message translates to:
+  /// **'The active tool call stopped reporting progress'**
+  String get process1062;
+
+  /// No description provided for @process1063.
+  ///
+  /// In en, this message translates to:
+  /// **'No speech could be detected in the audio'**
+  String get process1063;
+
+  /// No description provided for @process1064.
+  ///
+  /// In en, this message translates to:
+  /// **'The Remote conversation binding changed; refresh and retry'**
+  String get process1064;
+
+  /// No description provided for @process1065.
+  ///
+  /// In en, this message translates to:
+  /// **'The remote command expired before acknowledgement'**
+  String get process1065;
+
+  /// No description provided for @process1066.
+  ///
+  /// In en, this message translates to:
+  /// **'Administrator access is required'**
+  String get process1066;
+
+  /// No description provided for @process1067.
+  ///
+  /// In en, this message translates to:
+  /// **'The Android release was not found'**
+  String get process1067;
+
+  /// No description provided for @process1068.
+  ///
+  /// In en, this message translates to:
+  /// **'The Android release version or active state conflicts with an existing release'**
+  String get process1068;
+
+  /// No description provided for @process1069.
+  ///
+  /// In en, this message translates to:
+  /// **'The model repeated tool actions without new progress'**
+  String get process1069;
+
+  /// No description provided for @process1070.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenRouter refused provider credentials or model access'**
+  String get process1070;
+
+  /// No description provided for @process1071.
+  ///
+  /// In en, this message translates to:
+  /// **'The OpenRouter account has insufficient credits'**
+  String get process1071;
+
+  /// No description provided for @process1072.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenRouter rate limited this request; retry later'**
+  String get process1072;
+
+  /// No description provided for @process1073.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenRouter is temporarily unavailable'**
+  String get process1073;
+
+  /// No description provided for @process1074.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider returned an incomplete or invalid response'**
+  String get process1074;
+
+  /// No description provided for @process1075.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected OpenRouter model is unavailable or does not support this request'**
+  String get process1075;
+
+  /// No description provided for @process1076.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider reached its output limit; the partial answer is incomplete and no tool request from that response was executed'**
+  String get process1076;
+
+  /// No description provided for @process1077.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier history could not be fully summarized; original messages are retained and context coverage may be incomplete'**
+  String get process1077;
 
   /// No description provided for @processUnknown.
   ///
@@ -2547,6 +2715,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This profile does not support image attachments.'**
   String get modelNoVision;
+
+  /// No description provided for @attachmentTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The upload took too long. Retry the file.'**
+  String get attachmentTimeout;
 
   /// No description provided for @composerEmptyReason.
   ///
@@ -4424,6 +4598,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This CLI is working. Wait for the current turn before resuming another conversation.'**
   String get remoteResumeBusy;
+
+  /// No description provided for @remoteShowWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Show work'**
+  String get remoteShowWork;
+
+  /// No description provided for @remoteHideWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide work'**
+  String get remoteHideWork;
+
+  /// No description provided for @remoteConversationDeletedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation deleted from another device.'**
+  String get remoteConversationDeletedNotice;
+
+  /// No description provided for @composerMaxFilesNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'You can attach up to 10 files per message.'**
+  String get composerMaxFilesNotice;
+
+  /// No description provided for @effortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Effort'**
+  String get effortLabel;
+
+  /// No description provided for @effortLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get effortLow;
+
+  /// No description provided for @effortMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get effortMedium;
+
+  /// No description provided for @effortHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get effortHigh;
+
+  /// No description provided for @memoryScopeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get memoryScopeOff;
+
+  /// No description provided for @memoryScopeLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat'**
+  String get memoryScopeLocal;
+
+  /// No description provided for @memoryScopeGlobal.
+  ///
+  /// In en, this message translates to:
+  /// **'All memory'**
+  String get memoryScopeGlobal;
+
+  /// No description provided for @settingDefaultMark.
+  ///
+  /// In en, this message translates to:
+  /// **'{choice} (default)'**
+  String settingDefaultMark(String choice);
+
+  /// No description provided for @useAccountDefaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Use account defaults'**
+  String get useAccountDefaults;
+
+  /// No description provided for @chatSettingsNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The chat settings were not saved. Change the setting again to retry.'**
+  String get chatSettingsNotSaved;
+
+  /// No description provided for @settingsChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get settingsChats;
+
+  /// No description provided for @chatDefaultsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Defaults for new chats'**
+  String get chatDefaultsTitle;
+
+  /// No description provided for @chatDefaultsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A new chat starts with these settings. In a chat, the Options menu changes the settings of that chat only.'**
+  String get chatDefaultsIntro;
+
+  /// No description provided for @chatDefaultsEffortHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Low answers fast. High plans, checks and reads more sources.'**
+  String get chatDefaultsEffortHint;
+
+  /// No description provided for @chatDefaultsMemoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat searches only the memories of the chat. All memory searches every chat.'**
+  String get chatDefaultsMemoryHint;
+
+  /// No description provided for @chatDefaultsWebHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Off answers without the internet. Medium and deep read more pages.'**
+  String get chatDefaultsWebHint;
+
+  /// No description provided for @chatDefaultsThinkingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the thinking steps before the final answer.'**
+  String get chatDefaultsThinkingHint;
+
+  /// No description provided for @chatDefaultsCliUpdateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Cortex CLI installs a new release when it starts.'**
+  String get chatDefaultsCliUpdateHint;
+
+  /// No description provided for @cliAutoUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'CLI automatic updates'**
+  String get cliAutoUpdate;
+
+  /// No description provided for @chatDefaultsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The chat defaults could not be loaded.'**
+  String get chatDefaultsLoadFailed;
+
+  /// No description provided for @chatDefaultsSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The change was not saved. Try again.'**
+  String get chatDefaultsSaveFailed;
+
+  /// No description provided for @nativeStorageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure sign-in storage is unavailable. Retry.'**
+  String get nativeStorageUnavailable;
+
+  /// No description provided for @nativeRestoreUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore saved sign-in. Retry or discard the saved sign-in.'**
+  String get nativeRestoreUnavailable;
+
+  /// No description provided for @nativeRestoreRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry sign-in setup'**
+  String get nativeRestoreRetry;
+
+  /// No description provided for @nativeRestoreDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard saved sign-in'**
+  String get nativeRestoreDiscard;
+
+  /// No description provided for @appleInstallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cortex for Mac, iPhone and iPad'**
+  String get appleInstallTitle;
+
+  /// No description provided for @appleInstallDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Install the native app when a verified release is available. iPhone and iPad use an approved App Store or TestFlight channel.'**
+  String get appleInstallDetail;
+
+  /// No description provided for @appleSiliconMac.
+  ///
+  /// In en, this message translates to:
+  /// **'Mac with Apple silicon'**
+  String get appleSiliconMac;
+
+  /// No description provided for @appleIntelMac.
+  ///
+  /// In en, this message translates to:
+  /// **'Mac with Intel processor'**
+  String get appleIntelMac;
+
+  /// No description provided for @applePhoneTablet.
+  ///
+  /// In en, this message translates to:
+  /// **'iPhone and iPad'**
+  String get applePhoneTablet;
+
+  /// No description provided for @appleChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking Apple releases…'**
+  String get appleChecking;
+
+  /// No description provided for @appleNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No verified installable release is available yet.'**
+  String get appleNotAvailable;
+
+  /// No description provided for @appleCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check release availability. Retry.'**
+  String get appleCheckFailed;
+
+  /// No description provided for @appleDownloadMac.
+  ///
+  /// In en, this message translates to:
+  /// **'Download for Mac'**
+  String get appleDownloadMac;
+
+  /// No description provided for @appleAppStore.
+  ///
+  /// In en, this message translates to:
+  /// **'View in App Store'**
+  String get appleAppStore;
+
+  /// No description provided for @appleTestflight.
+  ///
+  /// In en, this message translates to:
+  /// **'Install beta with TestFlight'**
+  String get appleTestflight;
+
+  /// No description provided for @appleOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the installation link. Try again.'**
+  String get appleOpenFailed;
 }
 
 class _AppLocalizationsDelegate

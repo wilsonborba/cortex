@@ -12,7 +12,7 @@ void main() {
   setUpAll(loadFonts);
   test('every landing image is a bundled asset path, no network URL', () {
     for (final path in LandingImages.all) {
-      expect(path, startsWith('assets/images/'));
+      expect(path, startsWith('lib/presentation/frontend/assets/images/'));
     }
   });
   for (final brightness in Brightness.values) {

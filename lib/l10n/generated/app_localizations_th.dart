@@ -140,7 +140,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get startChat => 'เริ่มแชท';
 
   @override
-  String get seeHow => 'ดูวิธีการทำงาน';
+  String get heroInstallCli => 'ติดตั้ง Cortex CLI';
+
+  @override
+  String get heroCopyCommand => 'คัดลอกคำสั่ง';
 
   @override
   String get example => 'ตัวอย่าง';
@@ -298,7 +301,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get whatFilesText =>
-      'PDF (มี OCR สำหรับหน้าที่สแกน) DOCX พร้อมตาราง เสียงยาวถึง 10 นาที และรูปภาพ';
+      'PDF (มี OCR สำหรับหน้าที่สแกน) DOC และ DOCX พร้อมตาราง CSV, Markdown และข้อความ เสียงและวิดีโอยาวถึง 10 นาที และรูปภาพ';
 
   @override
   String get whatThinking => 'การคิด';
@@ -1134,7 +1137,8 @@ class AppLocalizationsTh extends AppLocalizations {
   String get process1029 => 'โหลดความจำไม่ได้';
 
   @override
-  String get process1030 => 'ไม่รองรับประเภทไฟล์นี้';
+  String get process1030 =>
+      'ไม่รองรับประเภทไฟล์นี้ ใช้ PDF, DOC, DOCX, TXT, MD, CSV, รูปภาพ, เสียง หรือวิดีโอ';
 
   @override
   String get process1031 => 'ไฟล์มีขนาดเกินขีดจำกัด';
@@ -1195,6 +1199,97 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get process1050 => 'กระบวนการจัดการไฟล์ไม่ตอบสนอง';
+
+  @override
+  String get process1051 => 'ไม่พบเซสชันระยะไกล';
+
+  @override
+  String get process1052 => 'เซสชันระยะไกลเป็นของผู้ใช้อื่น';
+
+  @override
+  String get process1053 => 'คำขออนุมัติได้รับการตอบกลับแล้ว';
+
+  @override
+  String get process1054 => 'พื้นที่จัดเก็บเซสชันระยะไกลไม่พร้อมใช้งาน';
+
+  @override
+  String get process1055 => 'แหล่งเว็บปฏิเสธการเข้าถึง';
+
+  @override
+  String get process1056 => 'แหล่งเว็บถึงขีดจำกัดอัตราคำขอแล้ว';
+
+  @override
+  String get process1057 => 'ไม่พบการทำงานย่อยหรือการดำเนินการ';
+
+  @override
+  String get process1058 =>
+      'การทำงานย่อยหรือการดำเนินการไม่อยู่ในสถานะรอดำเนินการแล้ว';
+
+  @override
+  String get process1059 => 'โปรไฟล์โมเดลที่เลือกไม่พร้อมใช้งาน';
+
+  @override
+  String get process1060 => 'บันทึกเหตุการณ์ผลลัพธ์ไม่พร้อมใช้งาน';
+
+  @override
+  String get process1061 => 'รอบการทำงานของเครื่องมือถึงกำหนดเวลาสิ้นสุดแล้ว';
+
+  @override
+  String get process1062 =>
+      'การเรียกใช้เครื่องมือที่ทำงานอยู่หยุดรายงานความคืบหน้า';
+
+  @override
+  String get process1063 => 'ไม่พบเสียงพูดในไฟล์เสียง';
+
+  @override
+  String get process1064 =>
+      'การเชื่อมโยงบทสนทนาระยะไกลเปลี่ยนแปลง กรุณารีเฟรชแล้วลองใหม่';
+
+  @override
+  String get process1065 => 'คำสั่งระยะไกลหมดเวลาก่อนได้รับการยืนยัน';
+
+  @override
+  String get process1066 => 'ต้องใช้สิทธิ์ผู้ดูแลระบบ';
+
+  @override
+  String get process1067 => 'ไม่พบเวอร์ชัน Android';
+
+  @override
+  String get process1068 =>
+      'เวอร์ชันหรือสถานะการใช้งานของรุ่น Android ขัดแย้งกับรุ่นที่มีอยู่';
+
+  @override
+  String get process1069 => 'โมเดลเรียกใช้เครื่องมือซ้ำโดยไม่มีความคืบหน้าใหม่';
+
+  @override
+  String get process1070 =>
+      'OpenRouter ปฏิเสธข้อมูลรับรองผู้ให้บริการหรือสิทธิ์เข้าถึงโมเดล';
+
+  @override
+  String get process1071 => 'บัญชี OpenRouter มีเครดิตไม่เพียงพอ';
+
+  @override
+  String get process1072 =>
+      'OpenRouter จำกัดอัตราคำขอนี้ชั่วคราว กรุณาลองใหม่ภายหลัง';
+
+  @override
+  String get process1073 => 'OpenRouter ไม่พร้อมใช้งานชั่วคราว';
+
+  @override
+  String get process1074 =>
+      'ผู้ให้บริการส่งคืนคำตอบที่ไม่สมบูรณ์หรือไม่ถูกต้อง';
+
+  @override
+  String get process1075 =>
+      'โมเดล OpenRouter ที่เลือกไม่พร้อมใช้งานหรือไม่รองรับคำขอนี้';
+
+  @override
+  String get process1076 =>
+      'ผู้ให้บริการถึงขีดจำกัดความยาวของคำตอบแล้ว คำตอบบางส่วนจึงไม่สมบูรณ์และไม่มีการเรียกใช้เครื่องมือจากคำตอบนั้น';
+
+  @override
+  String get process1077 =>
+      'ไม่สามารถสรุปประวัติก่อนหน้าได้ครบถ้วน จึงเก็บข้อความเดิมไว้และบริบทอาจไม่ครบถ้วน';
 
   @override
   String processUnknown(int number) {
@@ -1323,6 +1418,10 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get modelNoVision => 'โปรไฟล์นี้ไม่รองรับไฟล์แนบรูปภาพ';
+
+  @override
+  String get attachmentTimeout =>
+      'การอัปโหลดใช้เวลานานเกินไป ลองส่งไฟล์อีกครั้ง';
 
   @override
   String get composerEmptyReason => 'เขียนข้อความก่อนส่ง';
@@ -2442,4 +2541,142 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get remoteResumeBusy =>
       'CLI นี้กำลังทำงาน โปรดรอให้รอบปัจจุบันเสร็จก่อนดำเนินการสนทนาอื่นต่อ';
+
+  @override
+  String get remoteShowWork => 'แสดงขั้นตอน';
+
+  @override
+  String get remoteHideWork => 'ซ่อนขั้นตอน';
+
+  @override
+  String get remoteConversationDeletedNotice =>
+      'การสนทนาถูกลบจากอุปกรณ์อื่นแล้ว';
+
+  @override
+  String get composerMaxFilesNotice =>
+      'คุณสามารถแนบไฟล์ได้สูงสุด 10 ไฟล์ต่อข้อความ';
+
+  @override
+  String get effortLabel => 'ระดับความละเอียด';
+
+  @override
+  String get effortLow => 'ต่ำ';
+
+  @override
+  String get effortMedium => 'ปานกลาง';
+
+  @override
+  String get effortHigh => 'สูง';
+
+  @override
+  String get memoryScopeOff => 'ปิด';
+
+  @override
+  String get memoryScopeLocal => 'แชทนี้';
+
+  @override
+  String get memoryScopeGlobal => 'ความจำทั้งหมด';
+
+  @override
+  String settingDefaultMark(String choice) {
+    return '$choice (ค่าเริ่มต้น)';
+  }
+
+  @override
+  String get useAccountDefaults => 'ใช้ค่าเริ่มต้นของบัญชี';
+
+  @override
+  String get chatSettingsNotSaved =>
+      'ยังไม่ได้บันทึกการตั้งค่าแชท เปลี่ยนการตั้งค่าอีกครั้งเพื่อลองใหม่';
+
+  @override
+  String get settingsChats => 'แชท';
+
+  @override
+  String get chatDefaultsTitle => 'ค่าเริ่มต้นสำหรับแชทใหม่';
+
+  @override
+  String get chatDefaultsIntro =>
+      'แชทใหม่เริ่มด้วยการตั้งค่าเหล่านี้ ในแชท เมนูตัวเลือกจะเปลี่ยนการตั้งค่าของแชทนั้นเท่านั้น';
+
+  @override
+  String get chatDefaultsEffortHint =>
+      'ต่ำตอบเร็ว สูงจะวางแผน ตรวจสอบ และอ่านแหล่งข้อมูลมากขึ้น';
+
+  @override
+  String get chatDefaultsMemoryHint =>
+      'แชทนี้ค้นหาเฉพาะความจำของแชท ความจำทั้งหมดค้นหาทุกแชท';
+
+  @override
+  String get chatDefaultsWebHint =>
+      'ปิดจะตอบโดยไม่ใช้อินเทอร์เน็ต ปานกลางและลึกจะอ่านหน้าเว็บมากขึ้น';
+
+  @override
+  String get chatDefaultsThinkingHint => 'แสดงขั้นตอนการคิดก่อนคำตอบสุดท้าย';
+
+  @override
+  String get chatDefaultsCliUpdateHint =>
+      'Cortex CLI จะติดตั้งรุ่นใหม่เมื่อเริ่มทำงาน';
+
+  @override
+  String get cliAutoUpdate => 'อัปเดต CLI อัตโนมัติ';
+
+  @override
+  String get chatDefaultsLoadFailed => 'โหลดค่าเริ่มต้นของแชทไม่ได้';
+
+  @override
+  String get chatDefaultsSaveFailed =>
+      'ยังไม่ได้บันทึกการเปลี่ยนแปลง ลองอีกครั้ง';
+
+  @override
+  String get nativeStorageUnavailable =>
+      'พื้นที่จัดเก็บการเข้าสู่ระบบที่ปลอดภัยไม่พร้อมใช้งาน โปรดลองอีกครั้ง';
+
+  @override
+  String get nativeRestoreUnavailable =>
+      'กู้คืนการเข้าสู่ระบบที่บันทึกไว้ไม่ได้ ลองอีกครั้งหรือละทิ้งข้อมูลการเข้าสู่ระบบที่บันทึกไว้';
+
+  @override
+  String get nativeRestoreRetry => 'ลองตั้งค่าการเข้าสู่ระบบอีกครั้ง';
+
+  @override
+  String get nativeRestoreDiscard => 'ละทิ้งการเข้าสู่ระบบที่บันทึกไว้';
+
+  @override
+  String get appleInstallTitle => 'Cortex สำหรับ Mac, iPhone และ iPad';
+
+  @override
+  String get appleInstallDetail =>
+      'ติดตั้งแอปเมื่อมีรุ่นที่ตรวจสอบแล้ว iPhone และ iPad ใช้ช่องทาง App Store หรือ TestFlight ที่ได้รับอนุมัติ';
+
+  @override
+  String get appleSiliconMac => 'Mac ที่ใช้ Apple silicon';
+
+  @override
+  String get appleIntelMac => 'Mac ที่ใช้หน่วยประมวลผล Intel';
+
+  @override
+  String get applePhoneTablet => 'iPhone และ iPad';
+
+  @override
+  String get appleChecking => 'กำลังตรวจสอบรุ่นสำหรับ Apple…';
+
+  @override
+  String get appleNotAvailable => 'ยังไม่มีรุ่นที่ตรวจสอบแล้วและพร้อมติดตั้ง';
+
+  @override
+  String get appleCheckFailed =>
+      'ตรวจสอบความพร้อมของรุ่นไม่ได้ โปรดลองอีกครั้ง';
+
+  @override
+  String get appleDownloadMac => 'ดาวน์โหลดสำหรับ Mac';
+
+  @override
+  String get appleAppStore => 'ดูใน App Store';
+
+  @override
+  String get appleTestflight => 'ติดตั้งรุ่นทดสอบด้วย TestFlight';
+
+  @override
+  String get appleOpenFailed => 'เปิดลิงก์ติดตั้งไม่ได้ โปรดลองอีกครั้ง';
 }

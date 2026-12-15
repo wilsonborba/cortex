@@ -142,7 +142,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startChat => 'Start a chat';
 
   @override
-  String get seeHow => 'See how it works';
+  String get heroInstallCli => 'Install the Cortex CLI';
+
+  @override
+  String get heroCopyCommand => 'Copy command';
 
   @override
   String get example => 'Example';
@@ -301,7 +304,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get whatFilesText =>
-      'PDF (with OCR for scanned pages), DOCX with tables, audio up to 10 minutes and images.';
+      'PDF (with OCR for scanned pages), DOC and DOCX with tables, CSV, Markdown and text, audio and video up to 10 minutes, and images.';
 
   @override
   String get whatThinking => 'Thinking';
@@ -1144,7 +1147,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get process1029 => 'Memory could not be loaded';
 
   @override
-  String get process1030 => 'The file type is not supported';
+  String get process1030 =>
+      'The file type is not supported. Use PDF, DOC, DOCX, TXT, MD, CSV, an image, audio or video.';
 
   @override
   String get process1031 => 'The file is over the size limit';
@@ -1205,6 +1209,95 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get process1050 => 'The file worker did not answer';
+
+  @override
+  String get process1051 => 'The remote session was not found';
+
+  @override
+  String get process1052 => 'The remote session belongs to another user';
+
+  @override
+  String get process1053 => 'The approval request was already answered';
+
+  @override
+  String get process1054 => 'The remote session store is not available';
+
+  @override
+  String get process1055 => 'The web source blocked access';
+
+  @override
+  String get process1056 => 'The web source rate limit was reached';
+
+  @override
+  String get process1057 => 'The child run or action was not found';
+
+  @override
+  String get process1058 => 'The child run or action is no longer pending';
+
+  @override
+  String get process1059 => 'The selected model profile is unavailable';
+
+  @override
+  String get process1060 => 'The output event journal is unavailable';
+
+  @override
+  String get process1061 => 'The tool turn reached its execution deadline';
+
+  @override
+  String get process1062 => 'The active tool call stopped reporting progress';
+
+  @override
+  String get process1063 => 'No speech could be detected in the audio';
+
+  @override
+  String get process1064 =>
+      'The Remote conversation binding changed; refresh and retry';
+
+  @override
+  String get process1065 => 'The remote command expired before acknowledgement';
+
+  @override
+  String get process1066 => 'Administrator access is required';
+
+  @override
+  String get process1067 => 'The Android release was not found';
+
+  @override
+  String get process1068 =>
+      'The Android release version or active state conflicts with an existing release';
+
+  @override
+  String get process1069 =>
+      'The model repeated tool actions without new progress';
+
+  @override
+  String get process1070 =>
+      'OpenRouter refused provider credentials or model access';
+
+  @override
+  String get process1071 => 'The OpenRouter account has insufficient credits';
+
+  @override
+  String get process1072 => 'OpenRouter rate limited this request; retry later';
+
+  @override
+  String get process1073 => 'OpenRouter is temporarily unavailable';
+
+  @override
+  String get process1074 =>
+      'The provider returned an incomplete or invalid response';
+
+  @override
+  String get process1075 =>
+      'The selected OpenRouter model is unavailable or does not support this request';
+
+  @override
+  String get process1076 =>
+      'The provider reached its output limit; the partial answer is incomplete and no tool request from that response was executed';
+
+  @override
+  String get process1077 =>
+      'Earlier history could not be fully summarized; original messages are retained and context coverage may be incomplete';
 
   @override
   String processUnknown(int number) {
@@ -1334,6 +1427,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get modelNoVision =>
       'This profile does not support image attachments.';
+
+  @override
+  String get attachmentTimeout => 'The upload took too long. Retry the file.';
 
   @override
   String get composerEmptyReason => 'Write a message before sending.';
@@ -2466,4 +2562,143 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get remoteResumeBusy =>
       'This CLI is working. Wait for the current turn before resuming another conversation.';
+
+  @override
+  String get remoteShowWork => 'Show work';
+
+  @override
+  String get remoteHideWork => 'Hide work';
+
+  @override
+  String get remoteConversationDeletedNotice =>
+      'Conversation deleted from another device.';
+
+  @override
+  String get composerMaxFilesNotice =>
+      'You can attach up to 10 files per message.';
+
+  @override
+  String get effortLabel => 'Effort';
+
+  @override
+  String get effortLow => 'Low';
+
+  @override
+  String get effortMedium => 'Medium';
+
+  @override
+  String get effortHigh => 'High';
+
+  @override
+  String get memoryScopeOff => 'Off';
+
+  @override
+  String get memoryScopeLocal => 'This chat';
+
+  @override
+  String get memoryScopeGlobal => 'All memory';
+
+  @override
+  String settingDefaultMark(String choice) {
+    return '$choice (default)';
+  }
+
+  @override
+  String get useAccountDefaults => 'Use account defaults';
+
+  @override
+  String get chatSettingsNotSaved =>
+      'The chat settings were not saved. Change the setting again to retry.';
+
+  @override
+  String get settingsChats => 'Chats';
+
+  @override
+  String get chatDefaultsTitle => 'Defaults for new chats';
+
+  @override
+  String get chatDefaultsIntro =>
+      'A new chat starts with these settings. In a chat, the Options menu changes the settings of that chat only.';
+
+  @override
+  String get chatDefaultsEffortHint =>
+      'Low answers fast. High plans, checks and reads more sources.';
+
+  @override
+  String get chatDefaultsMemoryHint =>
+      'This chat searches only the memories of the chat. All memory searches every chat.';
+
+  @override
+  String get chatDefaultsWebHint =>
+      'Off answers without the internet. Medium and deep read more pages.';
+
+  @override
+  String get chatDefaultsThinkingHint =>
+      'Shows the thinking steps before the final answer.';
+
+  @override
+  String get chatDefaultsCliUpdateHint =>
+      'Cortex CLI installs a new release when it starts.';
+
+  @override
+  String get cliAutoUpdate => 'CLI automatic updates';
+
+  @override
+  String get chatDefaultsLoadFailed => 'The chat defaults could not be loaded.';
+
+  @override
+  String get chatDefaultsSaveFailed => 'The change was not saved. Try again.';
+
+  @override
+  String get nativeStorageUnavailable =>
+      'Secure sign-in storage is unavailable. Retry.';
+
+  @override
+  String get nativeRestoreUnavailable =>
+      'Could not restore saved sign-in. Retry or discard the saved sign-in.';
+
+  @override
+  String get nativeRestoreRetry => 'Retry sign-in setup';
+
+  @override
+  String get nativeRestoreDiscard => 'Discard saved sign-in';
+
+  @override
+  String get appleInstallTitle => 'Cortex for Mac, iPhone and iPad';
+
+  @override
+  String get appleInstallDetail =>
+      'Install the native app when a verified release is available. iPhone and iPad use an approved App Store or TestFlight channel.';
+
+  @override
+  String get appleSiliconMac => 'Mac with Apple silicon';
+
+  @override
+  String get appleIntelMac => 'Mac with Intel processor';
+
+  @override
+  String get applePhoneTablet => 'iPhone and iPad';
+
+  @override
+  String get appleChecking => 'Checking Apple releases…';
+
+  @override
+  String get appleNotAvailable =>
+      'No verified installable release is available yet.';
+
+  @override
+  String get appleCheckFailed => 'Could not check release availability. Retry.';
+
+  @override
+  String get appleDownloadMac => 'Download for Mac';
+
+  @override
+  String get appleAppStore => 'View in App Store';
+
+  @override
+  String get appleTestflight => 'Install beta with TestFlight';
+
+  @override
+  String get appleOpenFailed =>
+      'Could not open the installation link. Try again.';
 }

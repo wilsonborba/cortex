@@ -47,6 +47,10 @@ app.*.map.json
 # Local documentation & working files (Rule 9)
 docs/
 .env
+/.cache/
 
 .claude/worktrees/
 **/failures/
+
+# Generated from the explicit release-run instant before native/web builds.
+/lib/dal/data/version.json

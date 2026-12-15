@@ -131,7 +131,7 @@ class AuthApiAdapter {
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode({
           'auth_exchange_token': token,
-          'app': AppSettings.appIdentifier,
+          'app_id': AppSettings.appIdentifier,
         }),
       );
       return response.statusCode == 200;
@@ -217,7 +217,7 @@ class AuthApiAdapter {
             Uri.parse('$apiForAppsBaseUrl/apps/api/v1/exchange'),
             headers: const {'Content-Type': 'application/json'},
             body: jsonEncode({
-              'app': AppSettings.appIdentifier,
+              'app_id': AppSettings.appIdentifier,
               'handoff_id': pending.handoffId,
               'challenge': pending.challenge,
               'status': true,
@@ -264,7 +264,7 @@ class AuthApiAdapter {
             Uri.parse('$apiForAppsBaseUrl/apps/api/v1/exchange'),
             headers: const {'Content-Type': 'application/json'},
             body: jsonEncode({
-              'app': AppSettings.appIdentifier,
+              'app_id': AppSettings.appIdentifier,
               'handoff_id': pending.handoffId,
               'secret': pending.secret,
             }),
@@ -310,7 +310,7 @@ class AuthApiAdapter {
             Uri.parse('$apiForAppsBaseUrl/apps/api/v1/exchange'),
             headers: const {'Content-Type': 'application/json'},
             body: jsonEncode({
-              'app': AppSettings.appIdentifier,
+              'app_id': AppSettings.appIdentifier,
               'handoff_id': pending.handoffId,
               'secret': pending.secret,
               'cancel': true,

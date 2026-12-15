@@ -1,6 +1,6 @@
+import 'apple_install_section.dart';
 import '../../theme/app_icons.dart';
 import 'package:flutter/material.dart';
-import '../../theme/theme.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -192,7 +192,7 @@ class LandingPage extends StatelessWidget {
                           _Hero(
                             size: size,
                             onSignIn: start,
-                            onHow: () => go(LandingSection.howItWorks),
+                            androidDownloadLoader: androidDownloadLoader,
                           ),
                           section(null, l.whatTitle, _What(size: size)),
                           Padding(
@@ -205,6 +205,8 @@ class LandingPage extends StatelessWidget {
                                 AndroidInstallSection(
                                   availabilityLoader: androidDownloadLoader,
                                 ),
+                                const SizedBox(height: Space.section),
+                                const AppleInstallSection(),
                               ],
                             ),
                           ),
@@ -500,15 +502,14 @@ class _LandingMenu extends StatelessWidget {
   }
 }
 
-/// The landing images, bundled in `assets/images/`. Each photo shows whole,
-/// beside its text, with no crop, overlay or opacity (#72).
+/// The landing images, bundled in `lib/presentation/frontend/assets/images/`.
+/// Each photo shows whole, beside its text, with no crop, overlay or opacity (#72).
 abstract final class LandingImages {
-  static const _dir = 'assets/images';
+  static const _dir = 'lib/presentation/frontend/assets/images';
   static const hero = '$_dir/hero_branding_badge_unsplash.webp';
   static const memory = '$_dir/glassmorphic_card_surface_pexels.webp';
   static const web = '$_dir/mesh_ambient_wallpaper_pexels.webp';
   static const files = '$_dir/aurora_backdrop_gradient_unsplash.webp';
-  static const play = '$_dir/media_cta_button_freepik.svg';
   static const workflows = '$_dir/abstract_creativity_vector_undraw.svg';
   static const ideation = '$_dir/lightbulb_ideation_graphic_undraw.svg';
   static const multimodal = '$_dir/vision_concept_art_undraw.svg';
@@ -527,7 +528,6 @@ abstract final class LandingImages {
     memory,
     web,
     files,
-    play,
     workflows,
     ideation,
     multimodal,
@@ -632,11 +632,11 @@ class _Hero extends StatelessWidget {
   const _Hero({
     required this.size,
     required this.onSignIn,
-    required this.onHow,
+    this.androidDownloadLoader,
   });
   final SizeClass size;
   final VoidCallback onSignIn;
-  final VoidCallback onHow;
+  final Future<AndroidDownloadAvailability> Function()? androidDownloadLoader;
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -664,34 +664,15 @@ class _Hero extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Space.s24),
-        Wrap(
-          spacing: Space.s12,
-          runSpacing: Space.s12,
-          children: [
-            AppButton.primary(
-              key: const Key('start-chat'),
-              label: l.startChat,
-              onPressed: onSignIn,
-            ),
-            TextButton.icon(
-              key: const Key('see-how'),
-              style: buttonStyle(
-                p,
-                ButtonAppearance.secondary,
-                size: ButtonSize.of(size),
-              ),
-              onPressed: onHow,
-              icon: SvgPicture.asset(
-                LandingImages.play,
-                width: IconSizes.action,
-                height: IconSizes.action,
-                excludeFromSemantics: true,
-                // The glyph is white; it takes the button text color.
-                colorFilter: ColorFilter.mode(p.text, BlendMode.srcIn),
-              ),
-              label: Text(l.seeHow),
-            ),
-          ],
+        AppButton.primary(
+          key: const Key('start-chat'),
+          label: l.startChat,
+          onPressed: onSignIn,
+        ),
+        const SizedBox(height: Space.s24),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: HeroInstallActions(availabilityLoader: androidDownloadLoader),
         ),
       ],
     );
@@ -1138,7 +1119,8 @@ class _Footer extends StatelessWidget {
             child: const Text('Hippocampus'),
           ),
           Text(
-            l.version(AppSettings.buildVersion),
+            AppSettings.buildVersion,
+            maxLines: 1,
             style: TextStyles.caption1.copyWith(color: p.muted),
           ),
         ],

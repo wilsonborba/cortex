@@ -172,6 +172,23 @@ class CortexApi {
   ) async =>
       ((await _send('PATCH', '/chats/$session', change))['data'] as Map).cast();
 
+  Future<Map<String, dynamic>> meSettings() async =>
+      ((await _get('/me/settings', {'app_id': appId}))['data'] as Map).cast();
+
+  Future<Map<String, dynamic>> patchMeSettings(
+    Map<String, Object?> patch,
+  ) async =>
+      ((await _send('PATCH', '/me/settings', patch, {'app_id': appId}))['data']
+              as Map)
+          .cast();
+
+  Future<Map<String, dynamic>> patchChatSettings(
+    String session,
+    Map<String, Object?> patch,
+  ) async =>
+      ((await _send('PATCH', '/chats/$session/settings', patch))['data'] as Map)
+          .cast();
+
   Future<void> deleteChat(String session) =>
       _send('DELETE', '/chats/$session', null);
 
@@ -344,6 +361,9 @@ class CortexApi {
     }
   }
 
+  /// Longest wait for one upload, including extraction and transcription.
+  static const uploadTimeout = Duration(minutes: 10);
+
   /// POST /files (multipart, 8.2).
   Future<UploadResult> upload(
     String name,
@@ -365,12 +385,12 @@ class CortexApi {
       );
     if (temporary) request.fields['temporary'] = 'true';
     if (requireReadable) request.fields['require_readable'] = 'true';
-    final data =
-        ((await _checkedBody(
-              await http.Response.fromStream(await _client.send(request)),
-            ))['data']
-            as Map?) ??
-        const {};
+    // Transcription of a long video can take minutes; a stalled save must end.
+    final response = await _client
+        .send(request)
+        .then(http.Response.fromStream)
+        .timeout(uploadTimeout);
+    final data = ((await _checkedBody(response))['data'] as Map?) ?? const {};
     return UploadResult(
       fileId: data['file_id'] as String?,
       noticeNumber: (data['notice_number'] as num?)?.toInt(),
@@ -499,6 +519,14 @@ class CortexApi {
         null,
         after > 0 ? {'after': '$after'} : null,
       );
+
+  /// User-wide lifecycle events (`/me/events`), e.g. cross-device chat_deleted.
+  Stream<ChatEvent> userEvents({int after = 0}) => _events(
+    'GET',
+    '/me/events',
+    null,
+    {'app_id': appId, if (after > 0) 'after': '$after'},
+  );
 
   Stream<ChatEvent> _events(
     String method,
