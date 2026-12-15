@@ -1,0 +1,47 @@
+name: Cortex immutable Mac development entitlement correction
+on:
+  push:
+    branches: [verify/apple-mac-qa-reseal-291]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: cortex-mac-qa-reseal-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  reseal:
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49594255696
+          name: cortex-mac-development-a32537e
+          path: ${{ runner.temp }}/input
+      - name: Correct only development signature and audit instruction bytes
+        run: |
+          echo "CORTEX_RESEAL_OUT=$RUNNER_TEMP/cortex-mac-resealed" >> "$GITHUB_ENV"
+          python3 scripts/reseal_mac_qa.py --input "$RUNNER_TEMP/input/cortex-macos-universal-QA.zip" --output "$RUNNER_TEMP/cortex-mac-resealed" --entitlements macos/Runner/Release.entitlements
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cortex-mac-universal-QA-classic-keychain
+          path: |
+            ${{ env.CORTEX_RESEAL_OUT }}/cortex-macos-universal-QA-classic-keychain.zip
+            ${{ env.CORTEX_RESEAL_OUT }}/checked-reseal-receipt.json
+          retention-days: 7
+      - name: Actual normal GUI launch with audited development entitlements
+        run: |
+          open -na "$CORTEX_RESEALED_APP"
+          sleep 15
+          pgrep -f "$CORTEX_RESEALED_APP/Contents/MacOS/Cortex"
+          screencapture -x "$CORTEX_RESEAL_OUT/mac-production-first-frame.png"
+          swift scripts/apple_frame_check.swift "$CORTEX_RESEAL_OUT/mac-production-first-frame.png"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cortex-mac-reseal-first-frame
+          path: ${{ env.CORTEX_RESEAL_OUT }}/mac-production-first-frame.png
+          retention-days: 7
