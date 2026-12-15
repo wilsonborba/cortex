@@ -824,5 +824,21 @@
   "chatDefaultsCliUpdateHint": "Cortex CLI จะติดตั้งรุ่นใหม่เมื่อเริ่มทำงาน",
   "cliAutoUpdate": "อัปเดต CLI อัตโนมัติ",
   "chatDefaultsLoadFailed": "โหลดค่าเริ่มต้นของแชทไม่ได้",
-  "chatDefaultsSaveFailed": "ยังไม่ได้บันทึกการเปลี่ยนแปลง ลองอีกครั้ง"
+  "chatDefaultsSaveFailed": "ยังไม่ได้บันทึกการเปลี่ยนแปลง ลองอีกครั้ง",
+  "nativeStorageUnavailable": "พื้นที่จัดเก็บการเข้าสู่ระบบที่ปลอดภัยไม่พร้อมใช้งาน โปรดลองอีกครั้ง",
+  "nativeRestoreUnavailable": "กู้คืนการเข้าสู่ระบบที่บันทึกไว้ไม่ได้ ลองอีกครั้งหรือละทิ้งข้อมูลการเข้าสู่ระบบที่บันทึกไว้",
+  "nativeRestoreRetry": "ลองตั้งค่าการเข้าสู่ระบบอีกครั้ง",
+  "nativeRestoreDiscard": "ละทิ้งการเข้าสู่ระบบที่บันทึกไว้",
+  "appleInstallTitle": "Cortex สำหรับ Mac, iPhone และ iPad",
+  "appleInstallDetail": "ติดตั้งแอปเมื่อมีรุ่นที่ตรวจสอบแล้ว iPhone และ iPad ใช้ช่องทาง App Store หรือ TestFlight ที่ได้รับอนุมัติ",
+  "appleSiliconMac": "Mac ที่ใช้ Apple silicon",
+  "appleIntelMac": "Mac ที่ใช้หน่วยประมวลผล Intel",
+  "applePhoneTablet": "iPhone และ iPad",
+  "appleChecking": "กำลังตรวจสอบรุ่นสำหรับ Apple…",
+  "appleNotAvailable": "ยังไม่มีรุ่นที่ตรวจสอบแล้วและพร้อมติดตั้ง",
+  "appleCheckFailed": "ตรวจสอบความพร้อมของรุ่นไม่ได้ โปรดลองอีกครั้ง",
+  "appleDownloadMac": "ดาวน์โหลดสำหรับ Mac",
+  "appleAppStore": "ดูใน App Store",
+  "appleTestflight": "ติดตั้งรุ่นทดสอบด้วย TestFlight",
+  "appleOpenFailed": "เปิดลิงก์ติดตั้งไม่ได้ โปรดลองอีกครั้ง"
 }
