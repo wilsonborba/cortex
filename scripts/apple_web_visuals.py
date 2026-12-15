@@ -49,7 +49,7 @@ def main():
                             context.route('https://api.asodya.com/**',reply)
                             page=context.new_page();page.goto(origin,wait_until='networkidle');page.wait_for_timeout(2000)
                             placeholder=page.locator('flt-semantics-placeholder')
-                            if placeholder.count():placeholder.click(force=True)
+                            if placeholder.count():page.evaluate("document.querySelector('flt-semantics-placeholder')?.click()")
                             page.mouse.move(width//2,600);page.mouse.wheel(0,30000);page.wait_for_timeout(1500)
                             # This label is deliberately outside the product UI.
                             page.evaluate("""() => {const e=document.createElement('div');e.textContent='ISOLATED CHANNEL FIXTURE - NO PRODUCTION RELEASE';Object.assign(e.style,{position:'fixed',top:'0',left:'0',right:'0',zIndex:'2147483647',background:'#ffeb3b',color:'#111',font:'bold 12px sans-serif',padding:'5px',pointerEvents:'none'});document.body.append(e);} """)

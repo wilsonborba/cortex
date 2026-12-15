@@ -66,7 +66,12 @@ class AppleAvailability {
         data['download_path'] != path) {
       return null;
     }
-    return gateway.replace(path: path, query: '', fragment: '');
+    return Uri(
+      scheme: gateway.scheme,
+      host: gateway.host,
+      port: gateway.hasPort ? gateway.port : null,
+      path: path,
+    );
   }
 }
 
@@ -90,10 +95,11 @@ class HttpAppleDownloadApi {
           .send(
             http.Request(
               'GET',
-              base.replace(
+              Uri(
+                scheme: base.scheme,
+                host: base.host,
+                port: base.hasPort ? base.port : null,
                 path: '/apps/cortex/v1/downloads/${platform.path}',
-                query: '',
-                fragment: '',
               ),
             )..headers['Accept'] = 'application/json',
           )
