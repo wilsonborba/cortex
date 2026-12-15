@@ -6,6 +6,7 @@ import http.server
 import json
 from pathlib import Path
 import threading
+from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
 
@@ -14,7 +15,12 @@ def main():
     parser.add_argument('--root',required=True,type=Path)
     parser.add_argument('--output',type=Path,default=Path.home()/'.cache/cortex-apple-web-proof')
     args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=True)
-    handler=functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(args.root))
+    class SpaHandler(http.server.SimpleHTTPRequestHandler):
+        def do_GET(self):
+            if urlsplit(self.path).path.startswith('/v1/'):
+                self.path='/index.html'
+            super().do_GET()
+    handler=functools.partial(SpaHandler,directory=str(args.root))
     server=http.server.ThreadingHTTPServer(('127.0.0.1',0),handler)
     threading.Thread(target=server.serve_forever,daemon=True).start()
     origin=f'http://127.0.0.1:{server.server_port}'
@@ -39,7 +45,7 @@ def main():
                                     if state=='error':route.fulfill(status=503,headers=headers,body=json.dumps({'error':'apple_release_unavailable'}));return
                                     data={'platform':platform,'available':state=='verified-fixture'}
                                     if state=='verified-fixture':
-                                        data.update(version='2.9.0',build_number=22)
+                                        data.update(version='2.9.2',build_number=24)
                                         if platform=='ios':data.update(distribution='testflight',install_url='https://testflight.apple.com/join/1234ABCD')
                                         else:data.update(distribution='developer_id_notarized',size_bytes=100,sha256='a'*64,download_path=f'/apps/cortex/v1/downloads/{platform}/zip',filename='cortex-macos-universal.zip')
                                     route.fulfill(status=200,headers=headers,body=json.dumps({'message':'','data':data}));return
@@ -50,6 +56,19 @@ def main():
                             page=context.new_page();page.goto(origin,wait_until='networkidle');page.wait_for_timeout(2000)
                             placeholder=page.locator('flt-semantics-placeholder')
                             if placeholder.count():page.evaluate("document.querySelector('flt-semantics-placeholder')?.click()")
+                            downloads={'en':'Downloads','pt_BR':'Downloads','th':'ดาวน์โหลด'}[locale]
+                            if width<1000:
+                                menu={'en':'Menu','pt_BR':'Menu','th':'เมนู'}[locale]
+                                page.get_by_role('button',name=menu,exact=True).click()
+                            page.get_by_text(downloads,exact=True).click()
+                            page.wait_for_url('**/v1/home/downloads')
+                            page.wait_for_timeout(1000)
+                            requests.clear()
+                            page.reload(wait_until='networkidle')
+                            page.wait_for_timeout(1200)
+                            page.evaluate("document.querySelector('flt-semantics-placeholder')?.click()")
+                            if state=='disabled':
+                                page.screenshot(path=str(args.output/f'{locale}-{theme}-{width}-downloads-cli.png'))
                             page.mouse.move(width//2,600);page.mouse.wheel(0,30000);page.wait_for_timeout(1000)
                             if width<600:page.mouse.wheel(0,-300);page.wait_for_timeout(500)
                             # This label is deliberately outside the product UI.
@@ -63,12 +82,23 @@ def main():
                             for button in buttons.all():
                                 if button.is_enabled()!=(state=='verified-fixture'): raise AssertionError(f'Incorrect actual button readiness: {name}')
                             apple_requests=[r for r in requests if r['path'].rsplit('/',1)[-1] in ['macos-arm64','macos-x64','ios']]
+                            for title in ['iPhone / iOS','iPad / iPadOS']:
+                                if title not in semantic: raise AssertionError(f'Missing independent system card: {title}')
                             if len(apple_requests)!=3: raise AssertionError(f'Expected three actual availability reads: {name}')
                             if state=='error':
                                 retry={'en':'Retry','pt_BR':'Tentar de novo','th':'ลองอีกครั้ง'}[locale]
-                                page.get_by_role('button',name=retry,exact=True).click()
+                                # Move the Flutter scroll surface, not just the
+                                # off-screen HTML semantics proxy used by locators.
+                                page.mouse.move(width//2,600)
+                                page.mouse.wheel(0,30000)
+                                page.wait_for_timeout(500)
+                                retry_button=page.get_by_role('button',name=retry,exact=True)
+                                bounds=retry_button.bounding_box()
+                                if not bounds or bounds['y']<0 or bounds['y']+bounds['height']>1000:
+                                    raise AssertionError('Retry is not inside the actual viewport: '+str(bounds))
+                                retry_button.click()
                                 page.wait_for_timeout(1000)
-                                if len([r for r in requests if r['path'].rsplit('/',1)[-1] in ['macos-arm64','macos-x64','ios']])!=6: raise AssertionError('Retry did not repeat each availability read')
+                                if len([r for r in requests if r['path'].rsplit('/',1)[-1] in ['macos-arm64','macos-x64','ios']])!=6: raise AssertionError('Retry did not repeat each availability read: '+json.dumps(requests))
 
                             rows.append({'name':name,'locale':locale,'theme':theme,'viewport':width,'state':state,'fixture':True,'real_optimized_bundle':True,'requests':requests,'semantic_labels':semantic[-4000:]})
                             context.close()

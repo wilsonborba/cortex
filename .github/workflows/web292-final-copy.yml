@@ -1,0 +1,31 @@
+name: Cortex final 2.9.2 copy against exact deployment bytes
+on:
+  push:
+    branches: [verify/cortex-web292-final-copy]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49608140887
+          name: cortex-web-production-e554d447599378f922ea7a64c3ea7863098a245f
+          path: ${{ runner.temp }}/web
+      - name: Six real final-copy views without rebuilding
+        run: |
+          python3 -m venv .cache/copy-proof/.venv
+          .cache/copy-proof/.venv/bin/pip install playwright==1.57.0
+          .cache/copy-proof/.venv/bin/python scripts/apple_web_final_copy.py --root "$RUNNER_TEMP/web" --output "$RUNNER_TEMP/cortex-web292-final-copy"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cortex-web292-final-copy-proof
+          path: ${{ runner.temp }}/cortex-web292-final-copy/
+          retention-days: 7

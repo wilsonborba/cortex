@@ -21,9 +21,25 @@ const cliSourceInstallCommand =
     'cargo install --locked --path .';
 
 /// Source-build instructions while owner-published release assets are absent.
-class CliInstallSection extends StatelessWidget {
+enum CliInstallPlatform { linux, macos, android }
+
+const cliBinaryVersion = '0.13.2';
+Uri cliBinaryDownload(CliInstallPlatform platform, {required bool arm64}) {
+  final arch = arm64 ? 'arm64' : 'x64';
+  return Uri.parse(
+    'https://api.asodya.com/apps/cortex/v1/downloads/cli/${platform.name}-$arch/tar.gz',
+  );
+}
+
+class CliInstallSection extends StatefulWidget {
   const CliInstallSection({super.key});
 
+  @override
+  State<CliInstallSection> createState() => _CliInstallSectionState();
+}
+
+class _CliInstallSectionState extends State<CliInstallSection> {
+  CliInstallPlatform selected = CliInstallPlatform.linux;
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -38,6 +54,52 @@ class CliInstallSection extends StatelessWidget {
           Text(l.cliTitle, style: TextStyles.title3.copyWith(color: p.text)),
           const SizedBox(height: Space.s8),
           Text(l.cliIntro, style: TextStyles.body2.copyWith(color: p.text2)),
+          const SizedBox(height: Space.s16),
+          Wrap(
+            spacing: Space.s8,
+            runSpacing: Space.s8,
+            children: [
+              for (final platform in CliInstallPlatform.values)
+                ChoiceChip(
+                  key: Key('cli-platform-${platform.name}'),
+                  label: Text(switch (platform) {
+                    CliInstallPlatform.linux => 'Linux',
+                    CliInstallPlatform.macos => 'macOS',
+                    CliInstallPlatform.android => 'Android / Termux',
+                  }),
+                  selected: selected == platform,
+                  onSelected: (_) => setState(() => selected = platform),
+                ),
+            ],
+          ),
+          const SizedBox(height: Space.s16),
+          Text(
+            '${l.cliBinaryDownloads} · v$cliBinaryVersion',
+            style: TextStyles.subtitle1,
+          ),
+          const SizedBox(height: Space.s8),
+          Wrap(
+            spacing: Space.s8,
+            runSpacing: Space.s8,
+            children: [
+              AppButton(
+                key: const Key('cli-binary-arm64'),
+                label: 'ARM64 (.tar.gz)',
+                onPressed: () => launchUrl(
+                  cliBinaryDownload(selected, arm64: true),
+                  mode: LaunchMode.externalApplication,
+                ),
+              ),
+              AppButton(
+                key: const Key('cli-binary-x64'),
+                label: 'x86_64 (.tar.gz)',
+                onPressed: () => launchUrl(
+                  cliBinaryDownload(selected, arm64: false),
+                  mode: LaunchMode.externalApplication,
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: Space.s24),
           Text(l.cliInstallTitle, style: TextStyles.subtitle1),
           const SizedBox(height: Space.s8),
