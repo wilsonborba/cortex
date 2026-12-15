@@ -2704,7 +2704,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get appleInstallDetail =>
-      'Instale o aplicativo nativo quando houver uma versão verificada. iPhone e iPad usam um canal aprovado da App Store ou TestFlight.';
+      'Escolha um download de desenvolvimento ou um canal oficial verificado. iPhone e iPad compartilham um pacote universal.';
 
   @override
   String get appleSiliconMac => 'Mac com Apple silicon';

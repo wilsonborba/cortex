@@ -4782,7 +4782,7 @@ abstract class AppLocalizations {
   /// No description provided for @appleInstallDetail.
   ///
   /// In en, this message translates to:
-  /// **'Install the native app when a verified release is available. iPhone and iPad use an approved App Store or TestFlight channel.'**
+  /// **'Choose a development download or an official verified channel. iPhone and iPad share a universal app package.'**
   String get appleInstallDetail;
 
   /// No description provided for @appleSiliconMac.
