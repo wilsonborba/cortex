@@ -255,7 +255,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get androidReleaseStatus =>
-      'แอป Android ที่ลงนามแล้วจะยังดาวน์โหลดไม่ได้ในขณะนี้';
+      'ลิงก์ดาวน์โหลด APK สำหรับ Android ไม่พร้อมใช้งาน โปรดลองอีกครั้งภายหลัง';
 
   @override
   String get androidDownload => 'ดาวน์โหลดสำหรับ Android';
@@ -268,7 +268,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get androidHelpDetail =>
-      'เมื่อเผยแพร่แอปที่ลงนามแล้ว ให้ดาวน์โหลดจากหน้า Asodya นี้เท่านั้น เปิดไฟล์ที่ดาวน์โหลดและทำตามข้อความแนะนำของ Android เปิด Google Play Protect ไว้ หาก Android ขออนุญาตติดตั้งจากเบราว์เซอร์หรือแอปไฟล์ ให้อนุญาตเฉพาะแอปที่เชื่อถือได้ซึ่งใช้ดาวน์โหลด Cortex';
+      'ดาวน์โหลด APK ที่ลงนามแล้วจากหน้านี้ เปิดไฟล์ที่ดาวน์โหลดแล้วทำตามคำแนะนำของ Android เปิด Google Play Protect ไว้ หาก Android ขออนุญาตติดตั้งผ่านเบราว์เซอร์หรือแอปไฟล์ ให้อนุญาตเฉพาะแอปที่เชื่อถือได้ซึ่งคุณใช้ดาวน์โหลด Cortex';
 
   @override
   String get androidOfficialHelp => 'ความปลอดภัยและวิธีติดตั้งจาก Android';
