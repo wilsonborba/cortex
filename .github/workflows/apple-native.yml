@@ -25,14 +25,16 @@ jobs:
           echo "$GITHUB_WORKSPACE/.cache/flutter/bin" >> "$GITHUB_PATH"
       - name: Toolchain and locked plugins
         run: |
-          mkdir -p .cache/apple-artifacts
+          export CORTEX_APPLE_ARTIFACTS="$RUNNER_TEMP/cortex-apple-artifacts"
+          echo "CORTEX_APPLE_ARTIFACTS=$CORTEX_APPLE_ARTIFACTS" >> "$GITHUB_ENV"
+          mkdir -p "$CORTEX_APPLE_ARTIFACTS"
           python3 - <<'PYMETA' >> "$GITHUB_ENV"
           import json,os,urllib.request
           url=f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
           print('CORTEX_DEPLOYED_AT='+json.load(urllib.request.urlopen(url))['created_at'])
           PYMETA
-          xcodebuild -version | tee .cache/apple-artifacts/xcode.txt
-          uname -m | tee .cache/apple-artifacts/architecture.txt
+          xcodebuild -version | tee "$CORTEX_APPLE_ARTIFACTS/xcode.txt"
+          uname -m | tee "$CORTEX_APPLE_ARTIFACTS/architecture.txt"
           flutter --version
           flutter pub get --enforce-lockfile
       - name: Generate native version document
@@ -45,20 +47,24 @@ jobs:
       - name: macOS release candidate (not distribution-signed)
         run: |
           flutter build macos --release --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
-          file build/macos/Build/Products/Release/Cortex.app/Contents/MacOS/Cortex | tee .cache/apple-artifacts/macos-mach-o.txt
-          python3 scripts/package_apple_app.py --app build/macos/Build/Products/Release/Cortex.app --arch "$(test "${{ runner.arch }}" = ARM64 && echo arm64 || echo x86_64)" --qa --output .cache/apple-artifacts
+          file build/macos/Build/Products/Release/Cortex.app/Contents/MacOS/Cortex | tee "$CORTEX_APPLE_ARTIFACTS/macos-mach-o.txt"
+          python3 scripts/package_apple_app.py --app build/macos/Build/Products/Release/Cortex.app --arch "$(test "${{ runner.arch }}" = ARM64 && echo arm64 || echo x86_64)" --qa --output "$CORTEX_APPLE_ARTIFACTS"
       - name: Actual Mac first frame and fixture workflow
         run: |
-          open -na build/macos/Build/Products/Release/Cortex.app
+          APP="$(python3 -c "from pathlib import Path; print(Path('build/macos/Build/Products/Release/Cortex.app').resolve(strict=True))")"
+          test -x "$APP/Contents/MacOS/Cortex"
+          open -na "$APP"
+          sleep 2
+          pgrep -f "$APP/Contents/MacOS/Cortex"
           sleep 12
-          screencapture -x .cache/apple-artifacts/mac-first-frame.png
-          swift scripts/apple_frame_check.swift .cache/apple-artifacts/mac-first-frame.png
+          screencapture -x "$CORTEX_APPLE_ARTIFACTS/mac-first-frame.png"
+          swift scripts/apple_frame_check.swift "$CORTEX_APPLE_ARTIFACTS/mac-first-frame.png"
           flutter drive --driver=test_driver/apple_workflow_driver.dart --target=integration_test/apple_workflow_test.dart -d macos
       - name: iPhone and iPad device compilation (unsigned)
         if: matrix.runner == 'macos-15'
         run: |
           flutter build ios --release --no-codesign --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
-          ditto -c -k --keepParent build/ios/iphoneos/Runner.app .cache/apple-artifacts/cortex-ios-UNSIGNED-NOT-INSTALLABLE.zip
+          ditto -c -k --keepParent build/ios/iphoneos/Runner.app "$CORTEX_APPLE_ARTIFACTS/cortex-ios-UNSIGNED-NOT-INSTALLABLE.zip"
       - name: iPhone and iPad simulator first frames
         if: matrix.runner == 'macos-15'
         run: |
@@ -67,11 +73,11 @@ jobs:
       - name: Candidate checksums
         if: always()
         run: |
-          cd .cache/apple-artifacts
+          cd "$CORTEX_APPLE_ARTIFACTS"
           find . -type f ! -name SHA256SUMS -exec shasum -a 256 {} \; > SHA256SUMS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: cortex-apple-QA-${{ matrix.runner }}-${{ github.sha }}
-          path: .cache/apple-artifacts/
+          path: ${{ env.CORTEX_APPLE_ARTIFACTS }}/
           retention-days: 7

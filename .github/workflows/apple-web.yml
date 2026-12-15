@@ -31,14 +31,15 @@ jobs:
           python3 scripts/release_metadata.py --web-root build/web
       - name: Anonymous isolated channel-state browser proof
         run: |
+          echo "CORTEX_APPLE_WEB_PROOF=$RUNNER_TEMP/cortex-apple-web-proof" >> "$GITHUB_ENV"
           python3 -m venv .cache/apple-web-qa/.venv
           .cache/apple-web-qa/.venv/bin/pip install playwright==1.57.0
-          .cache/apple-web-qa/.venv/bin/python scripts/apple_web_visuals.py --root build/web
+          .cache/apple-web-qa/.venv/bin/python scripts/apple_web_visuals.py --root build/web --output "$RUNNER_TEMP/cortex-apple-web-proof"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: cortex-optimized-web-${{ github.sha }}
           path: |
             build/web/
-            .cache/apple-web-proof/
+            ${{ env.CORTEX_APPLE_WEB_PROOF }}/
           retention-days: 7

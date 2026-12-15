@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Actual simulator launches; artifacts are QA evidence, never signed releases."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import time
@@ -11,7 +12,7 @@ def run(*args):
 
 
 def main():
-    out = Path('.cache/apple-artifacts')
+    out = Path(os.environ.get('CORTEX_APPLE_ARTIFACTS',str(Path.home()/'.cache/cortex-apple-artifacts')))
     devices = json.loads(run('xcrun', 'simctl', 'list', 'devices', 'available', '--json'))
     receipt = []
     for family in ['iPhone', 'iPad']:

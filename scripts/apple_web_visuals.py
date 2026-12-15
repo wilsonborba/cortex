@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root',required=True,type=Path)
-    parser.add_argument('--output',type=Path,default=Path('.cache/apple-web-proof'))
+    parser.add_argument('--output',type=Path,default=Path.home()/'.cache/cortex-apple-web-proof')
     args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=True)
     handler=functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(args.root))
     server=http.server.ThreadingHTTPServer(('127.0.0.1',0),handler)
@@ -52,7 +52,7 @@ def main():
                             if placeholder.count():placeholder.click(force=True)
                             page.mouse.move(width//2,600);page.mouse.wheel(0,30000);page.wait_for_timeout(1500)
                             # This label is deliberately outside the product UI.
-                            page.evaluate("""() => {const e=document.createElement('div');e.textContent='ISOLATED CHANNEL FIXTURE — '+location.host+' — NO PRODUCTION RELEASE';Object.assign(e.style,{position:'fixed',top:'0',left:'0',right:'0',zIndex:'2147483647',background:'#ffeb3b',color:'#111',font:'bold 12px sans-serif',padding:'5px',pointerEvents:'none'});document.body.append(e);} """)
+                            page.evaluate("""() => {const e=document.createElement('div');e.textContent='ISOLATED CHANNEL FIXTURE - NO PRODUCTION RELEASE';Object.assign(e.style,{position:'fixed',top:'0',left:'0',right:'0',zIndex:'2147483647',background:'#ffeb3b',color:'#111',font:'bold 12px sans-serif',padding:'5px',pointerEvents:'none'});document.body.append(e);} """)
                             name=f'{locale}-{theme}-{width}-{state}'
                             page.screenshot(path=str(args.output/(name+'.png')))
                             semantic=page.locator('body').inner_text()+' '+str(page.locator('[aria-label]').evaluate_all("elements=>elements.map(e=>e.getAttribute('aria-label'))"))
