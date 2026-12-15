@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../dal/remote/android_download_api.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -309,44 +310,14 @@ class _AndroidInstallSectionState extends State<AndroidInstallSection>
   }
 }
 
-/// The landing hero actions (cortex 1.2): the copyable CLI install command
-/// and the Android download, above the fold.
-class HeroInstallActions extends StatefulWidget {
-  const HeroInstallActions({
-    super.key,
-    this.availabilityLoader,
-    this.launchDownload,
-  });
-
-  final Future<AndroidDownloadAvailability> Function()? availabilityLoader;
-  final Future<bool> Function(Uri uri)? launchDownload;
-
-  @override
-  State<HeroInstallActions> createState() => _HeroInstallActionsState();
-}
-
-class _HeroInstallActionsState extends State<HeroInstallActions>
-    with _AndroidAvailability {
-  @override
-  Future<AndroidDownloadAvailability> Function()? get availabilityLoader =>
-      widget.availabilityLoader;
-  @override
-  Future<bool> Function(Uri uri)? get launchDownload => widget.launchDownload;
-
-  @override
-  void didUpdateWidget(covariant HeroInstallActions oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _reloadIfChanged(oldWidget.availabilityLoader);
-  }
+/// Generic app entry and the copyable CLI installer, above the fold.
+class HeroInstallActions extends StatelessWidget {
+  const HeroInstallActions({super.key, this.onDownloadApp});
+  final VoidCallback? onDownloadApp;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final p = Palette.from(context);
-    final downloadUri = _availability.available
-        ? _availability.downloadUri
-        : null;
-    final version = _availability.version;
     return Column(
       key: const Key('hero-install'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -361,29 +332,14 @@ class _HeroInstallActionsState extends State<HeroInstallActions>
           copyKey: 'hero-copy-command',
         ),
         const SizedBox(height: Space.s12),
-        Wrap(
-          spacing: Space.s12,
-          runSpacing: Space.s8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            AppButton(
-              key: const Key('hero-android-download'),
-              label: l.androidDownload,
-              icon: AppIcons.file,
-              onPressed: downloadUri == null
-                  ? null
-                  : () => _startDownload(downloadUri),
-            ),
-            Text(
-              downloadUri == null
-                  ? l.androidReleaseStatus
-                  : version == null || version.isEmpty
-                  ? ''
-                  : 'v$version',
-              key: const Key('hero-android-status'),
-              style: TextStyles.caption1.copyWith(color: p.muted),
-            ),
-          ],
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: AppButton(
+            key: const Key('hero-app-download'),
+            label: l.downloadApp,
+            icon: AppIcons.file,
+            onPressed: onDownloadApp ?? () => context.go('/v1/home/downloads'),
+          ),
         ),
       ],
     );
