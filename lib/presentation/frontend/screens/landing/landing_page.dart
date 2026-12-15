@@ -78,18 +78,20 @@ const research = [
   ),
 ];
 
-enum LandingSection { product, howItWorks, memory, engineering, faq }
+enum LandingSection { product, downloads, howItWorks, memory, engineering, faq }
 
 extension _LandingSectionX on LandingSection {
   /// Existing public paths, one subject per page (owner correction #43).
   String get path => switch (this) {
     LandingSection.product => '/v1/home',
+    LandingSection.downloads => '/v1/home/downloads',
     LandingSection.howItWorks => '/v1/home/how-it-works',
     LandingSection.memory => '/v1/home/memory',
     LandingSection.engineering => '/v1/home/engineering',
     LandingSection.faq => '/v1/home/faq',
   };
   static LandingSection? fromSlug(String? slug) => switch (slug) {
+    'downloads' => LandingSection.downloads,
     'how-it-works' => LandingSection.howItWorks,
     'memory' => LandingSection.memory,
     'engineering' => LandingSection.engineering,
@@ -98,6 +100,7 @@ extension _LandingSectionX on LandingSection {
   };
   String label(AppLocalizations l) => switch (this) {
     LandingSection.product => l.product,
+    LandingSection.downloads => l.downloads,
     LandingSection.howItWorks => l.howItWorks,
     LandingSection.memory => l.memory,
     LandingSection.engineering => l.engineering,
@@ -162,6 +165,16 @@ class LandingPage extends StatelessWidget {
         ],
       ),
     );
+    Widget installOptions() => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const CliInstallSection(),
+        const SizedBox(height: Space.section),
+        AndroidInstallSection(availabilityLoader: androidDownloadLoader),
+        const SizedBox(height: Space.section),
+        const AppleInstallSection(),
+      ],
+    );
     return Scaffold(
       body: Column(
         children: [
@@ -197,20 +210,15 @@ class LandingPage extends StatelessWidget {
                           section(null, l.whatTitle, _What(size: size)),
                           Padding(
                             padding: const EdgeInsets.only(top: Space.section),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                const CliInstallSection(),
-                                const SizedBox(height: Space.section),
-                                AndroidInstallSection(
-                                  availabilityLoader: androidDownloadLoader,
-                                ),
-                                const SizedBox(height: Space.section),
-                                const AppleInstallSection(),
-                              ],
-                            ),
+                            child: installOptions(),
                           ),
                         ],
+                        if (current == LandingSection.downloads)
+                          section(
+                            LandingSection.downloads,
+                            l.downloads,
+                            installOptions(),
+                          ),
                         if (current == LandingSection.howItWorks)
                           section(
                             LandingSection.howItWorks,

@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.9.2 - 2026-12-16
+
+- Add public Downloads navigation and individual iPhone/iOS and iPad/iPadOS cards, with manual IPA installation instructions and separately verified App Store/TestFlight availability.
+- Expose the tested Mac development ZIP with its notarization status and contextual Linux/macOS/Android-Termux CLI archives through fixed API download routes, preserving the existing one-command installer and Android APK.
+
 ## v2.9.1 - 2026-12-15
 
 - Remove restricted Keychain sharing entitlements from standalone Mac builds and disable implicit Release debugging entitlement injection, preserving sandbox, network, file and audio permissions.
