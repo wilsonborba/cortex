@@ -559,7 +559,7 @@ abstract class AppLocalizations {
   /// No description provided for @androidReleaseStatus.
   ///
   /// In en, this message translates to:
-  /// **'The signed Android app is not available for download yet.'**
+  /// **'The Android APK download link is unavailable. Try again later.'**
   String get androidReleaseStatus;
 
   /// No description provided for @androidDownload.
@@ -583,7 +583,7 @@ abstract class AppLocalizations {
   /// No description provided for @androidHelpDetail.
   ///
   /// In en, this message translates to:
-  /// **'When the signed app is released, download it only from this Asodya page. Open the downloaded file and follow Android\'s prompts. Keep Google Play Protect on. If Android asks to allow installs from your browser or files app, allow only the trusted app you used to download Cortex.'**
+  /// **'Download the signed APK from this page. Open the downloaded file and follow Android’s prompts. Keep Google Play Protect on. If Android asks to allow installs from your browser or files app, allow only the trusted app you used to download Cortex.'**
   String get androidHelpDetail;
 
   /// No description provided for @androidOfficialHelp.

@@ -258,7 +258,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get androidReleaseStatus =>
-      'O aplicativo Android assinado ainda não está disponível para download.';
+      'O link para baixar o APK do Android está indisponível. Tente novamente mais tarde.';
 
   @override
   String get androidDownload => 'Baixar para Android';
@@ -271,7 +271,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get androidHelpDetail =>
-      'Quando o aplicativo assinado for lançado, baixe-o somente desta página da Asodya. Abra o arquivo baixado e siga as instruções do Android. Mantenha o Google Play Protect ativado. Se o Android pedir permissão para instalar pelo navegador ou gerenciador de arquivos, permita somente o aplicativo confiável usado para baixar o Cortex.';
+      'Baixe o APK assinado nesta página. Abra o arquivo baixado e siga as instruções do Android. Mantenha o Google Play Protect ativado. Se o Android pedir permissão para instalar pelo navegador ou gerenciador de arquivos, permita apenas o aplicativo confiável usado para baixar o Cortex.';
 
   @override
   String get androidOfficialHelp =>
