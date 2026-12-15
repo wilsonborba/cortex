@@ -108,6 +108,7 @@ class _AppleInstallSectionState extends State<AppleInstallSection> {
                     width: width,
                     child: Semantics(
                       container: true,
+                      explicitChildNodes: true,
                       label: entry.$2,
                       child: AppCard(
                         key: Key('apple-option-${entry.$1}'),

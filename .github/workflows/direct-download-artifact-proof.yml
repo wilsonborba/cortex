@@ -1,8 +1,15 @@
 name: Cortex direct downloads exact artifact proof
 on:
-  push:
-    branches: [verify/102-direct-download-proof]
   workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Successful optimized web build run
+        required: true
+        type: string
+      source_sha:
+        description: Exact source SHA in the build artifact name
+        required: true
+        type: string
 permissions:
   contents: read
   actions: read
@@ -15,8 +22,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 49620221868
-          name: cortex-web-production-cf373f929c56385eb9c83fc96ce658f0d5a22062
+          run-id: ${{ inputs.build_run_id }}
+          name: cortex-web-production-${{ inputs.source_sha }}
           path: ${{ runner.temp }}/web
       - name: Exact existing optimized bytes and actual app controls
         run: |
