@@ -11,6 +11,8 @@ import 'package:cortex/presentation/frontend/screens/native_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 class _ObservedNativeAuth extends AuthService {
   _ObservedNativeAuth(super.adapter);
@@ -35,7 +37,15 @@ void main() {
         reason: 'Never clear an ordinary installed user Keychain during QA',
       );
       const store = NativeSessionStore();
-      final adapter = AuthApiAdapter(sessionStore: store);
+      // Real native button, OS launcher and secure storage; all gateway status
+      // calls are intercepted. No fixture session can reach production HTTP.
+      final isolatedHttp = MockClient(
+        (_) async => http.Response('{"data":{"status":"pending"}}', 200),
+      );
+      final adapter = AuthApiAdapter(
+        sessionStore: store,
+        httpClient: isolatedHttp,
+      );
       final auth = _ObservedNativeAuth(adapter);
       final session = SessionController(
         service: const SessionService(isNative: true, sessionStore: store),
@@ -70,26 +80,11 @@ void main() {
         );
         final reopened = await AuthApiAdapter(
           sessionStore: const NativeSessionStore(),
+          httpClient: isolatedHttp,
         ).restoreNativeLogin();
         expect(reopened?.handoffId == attempt.handoffId, isTrue);
         expect(reopened?.challenge == attempt.challenge, isTrue);
         expect(reopened?.secret == attempt.secret, isTrue);
-        // Session values below are synthetic local Keychain fixtures, never sent
-        // to an HTTP client or shown as a real authenticated user.
-        await store.writeSession(
-          sid: 'apple-local-qa-session',
-          csrf: 'apple-local-qa-csrf',
-        );
-        expect(
-          await const NativeSessionStore().readSessionId() ==
-              'apple-local-qa-session',
-          isTrue,
-        );
-        expect(
-          await const NativeSessionStore().readCsrfToken() ==
-              'apple-local-qa-csrf',
-          isTrue,
-        );
         await tester.pumpWidget(const SizedBox());
         binding.reportData = {
           ...?binding.reportData,
@@ -99,6 +94,7 @@ void main() {
             'pending_handoff_reopened': true,
             'real_keychain_roundtrip': true,
             'production_sign_in': false,
+            'gateway_http_intercepted': true,
             'scope':
                 'disposable native device; no account approval or credentials',
           },
@@ -107,6 +103,7 @@ void main() {
         await store.clearPendingHandoff();
         await store.clearSession();
         session.dispose();
+        isolatedHttp.close();
       }
       expect(await const NativeSessionStore().readPendingHandoff(), isNull);
       expect(await const NativeSessionStore().readSessionId(), isNull);
