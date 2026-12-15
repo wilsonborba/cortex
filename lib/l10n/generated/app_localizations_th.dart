@@ -2641,4 +2641,42 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get nativeRestoreDiscard => 'ละทิ้งการเข้าสู่ระบบที่บันทึกไว้';
+
+  @override
+  String get appleInstallTitle => 'Cortex สำหรับ Mac, iPhone และ iPad';
+
+  @override
+  String get appleInstallDetail =>
+      'ติดตั้งแอปเมื่อมีรุ่นที่ตรวจสอบแล้ว iPhone และ iPad ใช้ช่องทาง App Store หรือ TestFlight ที่ได้รับอนุมัติ';
+
+  @override
+  String get appleSiliconMac => 'Mac ที่ใช้ Apple silicon';
+
+  @override
+  String get appleIntelMac => 'Mac ที่ใช้หน่วยประมวลผล Intel';
+
+  @override
+  String get applePhoneTablet => 'iPhone และ iPad';
+
+  @override
+  String get appleChecking => 'กำลังตรวจสอบรุ่นสำหรับ Apple…';
+
+  @override
+  String get appleNotAvailable => 'ยังไม่มีรุ่นที่ตรวจสอบแล้วและพร้อมติดตั้ง';
+
+  @override
+  String get appleCheckFailed =>
+      'ตรวจสอบความพร้อมของรุ่นไม่ได้ โปรดลองอีกครั้ง';
+
+  @override
+  String get appleDownloadMac => 'ดาวน์โหลดสำหรับ Mac';
+
+  @override
+  String get appleAppStore => 'ดูใน App Store';
+
+  @override
+  String get appleTestflight => 'ติดตั้งรุ่นทดสอบด้วย TestFlight';
+
+  @override
+  String get appleOpenFailed => 'เปิดลิงก์ติดตั้งไม่ได้ โปรดลองอีกครั้ง';
 }

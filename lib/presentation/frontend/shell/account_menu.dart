@@ -270,7 +270,8 @@ class _AccountMenuState extends State<AccountMenu> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: Space.sidebarWidth),
               child: SelectableText(
-                l.version(AppSettings.buildVersion),
+                AppSettings.buildVersion,
+                maxLines: 1,
                 key: const Key('account-version'),
                 style: TextStyles.caption1.copyWith(color: p.muted),
               ),

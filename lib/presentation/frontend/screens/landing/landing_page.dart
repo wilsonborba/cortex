@@ -1,3 +1,4 @@
+import 'apple_install_section.dart';
 import '../../theme/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -204,6 +205,8 @@ class LandingPage extends StatelessWidget {
                                 AndroidInstallSection(
                                   availabilityLoader: androidDownloadLoader,
                                 ),
+                                const SizedBox(height: Space.section),
+                                const AppleInstallSection(),
                               ],
                             ),
                           ),

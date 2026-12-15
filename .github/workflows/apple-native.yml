@@ -26,17 +26,27 @@ jobs:
       - name: Toolchain and locked plugins
         run: |
           mkdir -p .cache/apple-artifacts
+          python3 - <<'PYMETA' >> "$GITHUB_ENV"
+          import json,os,urllib.request
+          url=f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+          print('CORTEX_DEPLOYED_AT='+json.load(urllib.request.urlopen(url))['created_at'])
+          PYMETA
           xcodebuild -version | tee .cache/apple-artifacts/xcode.txt
           uname -m | tee .cache/apple-artifacts/architecture.txt
           flutter --version
           flutter pub get --enforce-lockfile
-      - name: Native handoff regression
-        run: flutter test test/native
+      - name: Generate native version document
+        run: python3 scripts/release_metadata.py --native
+      - name: Analyze and native/readiness regression
+        run: |
+          flutter analyze
+          python3 -m unittest discover -s test/scripts -p '*_test.py'
+          flutter test --concurrency=1 test/native test/landing/apple_install_test.dart
       - name: macOS release candidate (not distribution-signed)
         run: |
           flutter build macos --release --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
           file build/macos/Build/Products/Release/Cortex.app/Contents/MacOS/Cortex | tee .cache/apple-artifacts/macos-mach-o.txt
-          ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/Cortex.app .cache/apple-artifacts/cortex-macos-QA-${{ matrix.runner }}.zip
+          python3 scripts/package_apple_app.py --app build/macos/Build/Products/Release/Cortex.app --arch "$(test "${{ runner.arch }}" = ARM64 && echo arm64 || echo x86_64)" --qa --output .cache/apple-artifacts
       - name: Actual Mac first frame and fixture workflow
         run: |
           open -na build/macos/Build/Products/Release/Cortex.app

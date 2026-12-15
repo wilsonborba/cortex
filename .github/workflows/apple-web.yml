@@ -1,0 +1,44 @@
+name: Cortex optimized web Apple controls
+on:
+  push:
+    branches: [feature/apple-native-delivery]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cortex-apple-web-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install exact SDK
+        run: |
+          git clone --depth 1 --branch 3.41.4 https://github.com/flutter/flutter.git .cache/flutter
+          echo "$GITHUB_WORKSPACE/.cache/flutter/bin" >> "$GITHUB_PATH"
+          python3 - <<'PYMETA' >> "$GITHUB_ENV"
+          import json,os,urllib.request
+          url=f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+          print('CORTEX_DEPLOYED_AT='+json.load(urllib.request.urlopen(url))['created_at'])
+          PYMETA
+      - name: Build exact optimized web candidate
+        run: |
+          flutter pub get --enforce-lockfile
+          python3 scripts/release_metadata.py --native
+          flutter build web --release --no-tree-shake-icons --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
+          python3 scripts/release_metadata.py --web-root build/web
+      - name: Anonymous isolated channel-state browser proof
+        run: |
+          python3 -m venv .cache/apple-web-qa/.venv
+          .cache/apple-web-qa/.venv/bin/pip install playwright==1.57.0
+          .cache/apple-web-qa/.venv/bin/python scripts/apple_web_visuals.py --root build/web
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cortex-optimized-web-${{ github.sha }}
+          path: |
+            build/web/
+            .cache/apple-web-proof/
+          retention-days: 7
