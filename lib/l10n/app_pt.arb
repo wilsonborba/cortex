@@ -830,7 +830,7 @@
   "nativeRestoreRetry": "Tentar configurar o acesso novamente",
   "nativeRestoreDiscard": "Descartar acesso salvo",
   "appleInstallTitle": "Cortex para Mac, iPhone e iPad",
-  "appleInstallDetail": "Instale o aplicativo nativo quando houver uma versão verificada. iPhone e iPad usam um canal aprovado da App Store ou TestFlight.",
+  "appleInstallDetail": "Escolha um download de desenvolvimento ou um canal oficial verificado. iPhone e iPad compartilham um pacote universal.",
   "appleSiliconMac": "Mac com Apple silicon",
   "appleIntelMac": "Mac com processador Intel",
   "applePhoneTablet": "iPhone e iPad",

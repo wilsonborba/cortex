@@ -830,7 +830,7 @@
   "nativeRestoreRetry": "ลองตั้งค่าการเข้าสู่ระบบอีกครั้ง",
   "nativeRestoreDiscard": "ละทิ้งการเข้าสู่ระบบที่บันทึกไว้",
   "appleInstallTitle": "Cortex สำหรับ Mac, iPhone และ iPad",
-  "appleInstallDetail": "ติดตั้งแอปเมื่อมีรุ่นที่ตรวจสอบแล้ว iPhone และ iPad ใช้ช่องทาง App Store หรือ TestFlight ที่ได้รับอนุมัติ",
+  "appleInstallDetail": "เลือกดาวน์โหลดรุ่นพัฒนาหรือช่องทางทางการที่ตรวจสอบแล้ว iPhone และ iPad ใช้แพ็กเกจแอปเดียวกัน",
   "appleSiliconMac": "Mac ที่ใช้ Apple silicon",
   "appleIntelMac": "Mac ที่ใช้หน่วยประมวลผล Intel",
   "applePhoneTablet": "iPhone และ iPad",
