@@ -27,6 +27,14 @@ class _AppleInstallSectionState extends State<AppleInstallSection> {
     }
   }
 
+  Future<void> _download(String platform) => _manualOpen(
+    Uri.parse(
+      platform == 'macos'
+          ? 'https://api.asodya.com/apps/cortex/v1/downloads/macos/development.zip'
+          : 'https://api.asodya.com/apps/cortex/v1/downloads/ios/manual.ipa',
+    ),
+  );
+
   void _installGuide() {
     final l = AppLocalizations.of(context);
     showDialog<void>(
@@ -119,22 +127,24 @@ class _AppleInstallSectionState extends State<AppleInstallSection> {
                           children: [
                             Text(entry.$2, style: TextStyles.subtitle2),
                             const SizedBox(height: Space.s16),
-                            AppButton(
-                              key: Key('apple-download-${entry.$1}'),
-                              label: entry.$3,
-                              onPressed: () => _manualOpen(
-                                Uri.parse(
-                                  entry.$1 == 'macos'
-                                      ? 'https://api.asodya.com/apps/cortex/v1/downloads/macos/development.zip'
-                                      : 'https://api.asodya.com/apps/cortex/v1/downloads/ios/manual.ipa',
-                                ),
+                            Semantics(
+                              container: true,
+                              onTap: () => _download(entry.$1),
+                              child: AppButton(
+                                key: Key('apple-download-${entry.$1}'),
+                                label: entry.$3,
+                                onPressed: () => _download(entry.$1),
                               ),
                             ),
                             if (entry.$1 != 'macos')
-                              TextButton(
-                                key: Key('apple-guide-${entry.$1}'),
-                                onPressed: _installGuide,
-                                child: Text(l.appleHowToInstall),
+                              Semantics(
+                                container: true,
+                                onTap: _installGuide,
+                                child: TextButton(
+                                  key: Key('apple-guide-${entry.$1}'),
+                                  onPressed: _installGuide,
+                                  child: Text(l.appleHowToInstall),
+                                ),
                               ),
                           ],
                         ),

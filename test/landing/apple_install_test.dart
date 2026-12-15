@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show SemanticsAction;
 import 'dart:convert';
 import 'package:cortex/dal/remote/apple_download_api.dart';
 import 'package:cortex/l10n/generated/app_localizations.dart';
@@ -158,6 +159,34 @@ void main() {
             await tester.pumpAndSettle();
             final context = tester.element(find.byType(AppleInstallSection));
             final l = AppLocalizations.of(context);
+            final semantics = tester.ensureSemantics();
+            expect(
+              tester
+                  .getSemantics(find.byKey(const Key('apple-download-macos')))
+                  .label,
+              l.appleDownloadMac,
+            );
+            expect(
+              tester
+                  .getSemantics(find.byKey(const Key('apple-download-ios')))
+                  .label,
+              l.appleDownloadIphone,
+            );
+            expect(
+              tester
+                  .getSemantics(find.byKey(const Key('apple-download-ipados')))
+                  .label,
+              l.appleDownloadIpad,
+            );
+            for (final id in ['macos', 'ios', 'ipados']) {
+              expect(
+                tester
+                    .getSemantics(find.byKey(Key('apple-download-$id')))
+                    .getSemanticsData()
+                    .hasAction(SemanticsAction.tap),
+                isTrue,
+              );
+            }
             expect(find.byType(AppButton), findsNWidgets(3));
             expect(find.text(l.appleDownloadMac), findsOneWidget);
             expect(find.text(l.appleDownloadIphone), findsOneWidget);
@@ -186,6 +215,17 @@ void main() {
               'https://api.asodya.com/apps/cortex/v1/downloads/ios/manual.ipa',
               'https://api.asodya.com/apps/cortex/v1/downloads/ios/manual.ipa',
             ]);
+            final macNode = tester.getSemantics(
+              find.byKey(const Key('apple-download-macos')),
+            );
+            tester.binding.renderViews.first.owner!.semanticsOwner!
+                .performAction(macNode.id, SemanticsAction.tap);
+            await tester.pumpAndSettle();
+            expect(opened.length, 4);
+            expect(
+              opened.last.toString(),
+              'https://api.asodya.com/apps/cortex/v1/downloads/macos/development.zip',
+            );
             expect(find.byKey(const Key('apple-option-macos')), findsOneWidget);
             expect(
               find.byKey(const Key('apple-option-macos-arm64')),
@@ -201,6 +241,7 @@ void main() {
             await tester.pumpAndSettle();
             expect(find.byType(AlertDialog), findsOneWidget);
             expect(find.text(l.appleManualGuideSteps), findsOneWidget);
+            semantics.dispose();
             expect(tester.takeException(), isNull);
           },
         );
