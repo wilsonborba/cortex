@@ -63,14 +63,10 @@ def main():
                         if not expected.issubset(set(opened)):raise AssertionError('An actual download control did not open its expected API URL: '+json.dumps(opened))
                         binary=opened
                     (args.output/f'{locale}-{width}-binary-actions.json').write_text(json.dumps({'opened_urls':opened,'responses':responses},indent=2)+'\n')
-                    candidates=page.get_by_role('button',name=strings['androidInstallHelp'],exact=True)
-                    heading=page.get_by_text(strings['androidInstallTitle'],exact=True).bounding_box()
-                    if not heading:raise AssertionError('Android section heading missing')
-                    scoped=[(candidate.bounding_box(),index) for index,candidate in enumerate(candidates.all())]
-                    scoped=[(box['y']-heading['y'],index) for box,index in scoped if box and box['y']>=heading['y']]
-                    distance,index=min(scoped)
-                    if distance>600:raise AssertionError('Help control is outside Android section')
-                    help_button=candidates.nth(index);visible(page,help_button,width);help_button.click();page.wait_for_timeout(400)
+                    # The title is painted; the download button's parent is the
+                    # actual Android card semantics, including its help control.
+                    android_card=page.get_by_role('button',name=strings['androidDownload'],exact=True).locator('..')
+                    help_button=android_card.get_by_role('button',name=strings['androidInstallHelp'],exact=True);visible(page,help_button,width);help_button.click();page.wait_for_timeout(400)
                     page.screenshot(path=str(args.output/f'{locale}-{width}-android-help.png'))
                     body=page.locator('body').inner_text()+' '+str(page.locator('[aria-label]').evaluate_all("e=>e.map(n=>n.getAttribute('aria-label'))"))
                     if ' '.join(strings['androidHelpDetail'].split()) not in ' '.join(body.split()):raise AssertionError('Released Android help text missing from actual public UI')
