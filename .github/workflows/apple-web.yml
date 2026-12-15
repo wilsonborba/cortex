@@ -1,7 +1,7 @@
 name: Cortex optimized web Apple controls
 on:
   push:
-    branches: [feature/apple-native-delivery]
+    branches: [feature/apple-native-delivery, feature/102-apple-download-options-292]
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,6 +33,12 @@ jobs:
           python3 scripts/release_metadata.py --native
           flutter build web --release --no-tree-shake-icons --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
           python3 scripts/release_metadata.py --web-root build/web
+      - name: Preserve exact optimized website before visual QA
+        uses: actions/upload-artifact@v4
+        with:
+          name: cortex-web-production-${{ github.sha }}
+          path: build/web/
+          retention-days: 7
       - name: Anonymous isolated channel-state browser proof
         run: |
           echo "CORTEX_APPLE_WEB_PROOF=$RUNNER_TEMP/cortex-apple-web-proof" >> "$GITHUB_ENV"
