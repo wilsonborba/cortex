@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../../core/settings.dart';
@@ -79,11 +80,22 @@ class HttpAppleDownloadApi {
   const HttpAppleDownloadApi({
     this.client,
     this.baseUrl = AppSettings.apiForAppsBaseUrl,
+    this.timeout = const Duration(seconds: 8),
   });
   final http.Client? client;
   final String baseUrl;
+  final Duration timeout;
   Future<AppleAvailability> fetch(ApplePlatform platform) async {
     final connection = client ?? http.Client();
+    final clock = Stopwatch()..start();
+    Duration remaining() {
+      final left = timeout - clock.elapsed;
+      if (left <= Duration.zero) {
+        throw TimeoutException('Apple metadata deadline exceeded');
+      }
+      return left;
+    }
+
     try {
       final base = Uri.parse(baseUrl);
       if (base.userInfo.isNotEmpty ||
@@ -103,7 +115,7 @@ class HttpAppleDownloadApi {
               ),
             )..headers['Accept'] = 'application/json',
           )
-          .timeout(const Duration(seconds: 8));
+          .timeout(remaining());
       if (response.statusCode != 200) {
         return AppleAvailability(
           platform: platform,
@@ -111,13 +123,17 @@ class HttpAppleDownloadApi {
         );
       }
       final bytes = <int>[];
-      await for (final chunk in response.stream.timeout(
-        const Duration(seconds: 8),
-      )) {
-        if (bytes.length + chunk.length > 64 * 1024) {
-          return AppleAvailability(platform: platform, error: true);
+      final chunks = StreamIterator(response.stream);
+      try {
+        while (await chunks.moveNext().timeout(remaining())) {
+          final chunk = chunks.current;
+          if (bytes.length + chunk.length > 64 * 1024) {
+            return AppleAvailability(platform: platform, error: true);
+          }
+          bytes.addAll(chunk);
         }
-        bytes.addAll(chunk);
+      } finally {
+        await chunks.cancel();
       }
       final decoded = jsonDecode(utf8.decode(bytes));
       final data = decoded is Map ? decoded['data'] : null;
