@@ -803,6 +803,57 @@ void main() {
     },
   );
 
+  for (final width in [390.0, 1440.0]) {
+    testWidgets(
+      'Downloads navigation exposes individual Apple systems at $width',
+      (tester) async {
+        final (router, _) = await pump(
+          tester,
+          '/v1/home',
+          size: Size(width, 1000),
+        );
+        if (width < 1000) {
+          await tester.tap(find.byKey(const Key('section-menu')));
+          await frames(tester);
+          await tester.tap(find.byKey(const Key('menu-downloads')));
+        } else {
+          await tester.tap(find.byKey(const Key('link-downloads')));
+        }
+        await frames(tester);
+        expect(path(router), '/v1/home/downloads');
+        expect(find.text('iPhone / iOS'), findsOneWidget);
+        expect(find.text('iPad / iPadOS'), findsOneWidget);
+        expect(find.byKey(const Key('cli-install-section')), findsOneWidget);
+        expect(find.byKey(const Key('apple-download-ios')), findsOneWidget);
+        expect(find.byKey(const Key('apple-download-ipados')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        router.go('/v1/home');
+        await frames(tester);
+        router.go('/v1/home/downloads');
+        await frames(tester);
+        expect(path(router), '/v1/home/downloads');
+        expect(find.text('iPad / iPadOS'), findsOneWidget);
+      },
+    );
+  }
+
+  test('all six CLI archives stay on the app-scoped gateway transport', () {
+    for (final platform in CliInstallPlatform.values) {
+      for (final arm64 in [true, false]) {
+        final uri = cliBinaryDownload(platform, arm64: arm64);
+        expect(uri.origin, 'https://api.asodya.com');
+        expect(
+          uri.path,
+          '/apps/cortex/v1/downloads/cli/${platform.name}-${arm64 ? 'arm64' : 'x64'}/tar.gz',
+        );
+      }
+    }
+    expect(
+      cliReleaseInstallCommand,
+      'curl -fsSL https://cortex.asodya.com/install.sh | bash',
+    );
+  });
+
   test('CREDITS.md exists and lists the image sources', () {
     final credits = File(
       'lib/presentation/frontend/assets/CREDITS.md',
