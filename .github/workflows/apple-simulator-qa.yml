@@ -1,0 +1,60 @@
+name: Cortex pinned production simulator archive
+on:
+  push:
+    branches: [verify/apple-simulator-291]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: cortex-pinned-simulator-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: verification
+      - uses: actions/checkout@v4
+        with:
+          ref: a32537e906104af29885139ebf8ee9b98f5bf7a0
+          path: app
+      - name: Exact SDK and selected native release instant
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        run: |
+          git clone --depth 1 --branch 3.41.4 https://github.com/flutter/flutter.git .cache/flutter
+          echo "$GITHUB_WORKSPACE/.cache/flutter/bin" >> "$GITHUB_PATH"
+          echo "CORTEX_SIM_ARTIFACTS=$RUNNER_TEMP/cortex-production-simulator" >> "$GITHUB_ENV"
+          python3 - <<'PYMETA' >> "$GITHUB_ENV"
+          import json,os,urllib.request
+          request=urllib.request.Request('https://api.github.com/repos/wilsonborba/cortex/actions/runs/49588415126',headers={'Authorization':'Bearer '+os.environ['GH_READ_TOKEN'],'Accept':'application/vnd.github+json'})
+          print('CORTEX_DEPLOYED_AT='+json.load(urllib.request.urlopen(request,timeout=30))['created_at'])
+          PYMETA
+      - name: Compile unchanged production entrypoint for Xcode simulators
+        working-directory: app
+        run: |
+          flutter pub get --enforce-lockfile
+          python3 scripts/release_metadata.py --native
+          flutter build ios --simulator --debug --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
+          python3 "$GITHUB_WORKSPACE/verification/scripts/apple_simulator_archive.py" --source . --output "$CORTEX_SIM_ARTIFACTS"
+      - name: Preserve usable simulator archive before startup checks
+        uses: actions/upload-artifact@v4
+        with:
+          name: cortex-production-simulator-a32537e
+          path: |
+            ${{ env.CORTEX_SIM_ARTIFACTS }}/cortex-ios-SIMULATOR-NOT-DEVICE.zip
+            ${{ env.CORTEX_SIM_ARTIFACTS }}/simulator-archive-receipt.json
+          retention-days: 7
+      - name: Actual production first frame on iPhone and iPad
+        run: |
+          # Reuse the immutable archive; no second build or test entrypoint.
+          python3 verification/scripts/apple_simulator_archive.py --source app --output "$CORTEX_SIM_ARTIFACTS/startup" --launch
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cortex-production-simulator-evidence-a32537e
+          path: ${{ env.CORTEX_SIM_ARTIFACTS }}/startup/
+          retention-days: 7
