@@ -69,14 +69,10 @@ def main():
                             page.evaluate("document.querySelector('flt-semantics-placeholder')?.click()")
                             language='pt' if locale=='pt_BR' else locale
                             copy=json.loads((Path(__file__).resolve().parents[1]/'lib/l10n'/f'app_{language}.arb').read_text())
-                            candidates=page.get_by_role('button',name=copy['androidInstallHelp'],exact=True)
-                            heading=page.get_by_text(copy['androidInstallTitle'],exact=True).bounding_box()
-                            if not heading:raise AssertionError('Android section heading missing')
-                            scoped=[(candidate.bounding_box(),index) for index,candidate in enumerate(candidates.all())]
-                            scoped=[(box['y']-heading['y'],index) for box,index in scoped if box and box['y']>=heading['y']]
-                            distance,index=min(scoped)
-                            if distance>600:raise AssertionError('Help control is outside Android section')
-                            help_button=candidates.nth(index)
+                            # The title is painted; the download button's parent is the
+                            # actual Android card semantics, including its help control.
+                            android_card=page.get_by_role('button',name=copy['androidDownload'],exact=True).locator('..')
+                            help_button=android_card.get_by_role('button',name=copy['androidInstallHelp'],exact=True)
                             for attempt in range(20):
                                 box=help_button.bounding_box()
                                 if box and 90<=box['y'] and box['y']+box['height']<=920:break
