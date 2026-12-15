@@ -4,6 +4,7 @@ import 'package:cortex/dal/remote/apple_download_api.dart';
 import 'package:cortex/l10n/generated/app_localizations.dart';
 import 'package:cortex/presentation/frontend/screens/landing/apple_install_section.dart';
 import 'package:cortex/presentation/frontend/widgets/common/buttons.dart';
+import 'package:cortex/presentation/frontend/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -135,6 +136,7 @@ void main() {
         addTearDown(tester.view.reset);
         await tester.pumpWidget(
           MaterialApp(
+            theme: cortexTheme(Brightness.light),
             locale: scenario.$2,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -159,6 +161,14 @@ void main() {
             isNull,
           );
         }
+        expect(find.text('iPhone / iOS'), findsOneWidget);
+        expect(find.text('iPad / iPadOS'), findsOneWidget);
+        expect(
+          tester
+              .widget<AppButton>(find.byKey(const Key('apple-download-ipados')))
+              .onPressed,
+          isNull,
+        );
         expect(tester.takeException(), isNull);
       },
     );
@@ -169,6 +179,7 @@ void main() {
     final opened = <Uri>[];
     await tester.pumpWidget(
       MaterialApp(
+        theme: cortexTheme(Brightness.light),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
@@ -202,5 +213,69 @@ void main() {
       opened.single.toString(),
       'https://testflight.apple.com/join/1234ABCD',
     );
+    final tablet = find.byKey(const Key('apple-download-ipados'));
+    await tester.ensureVisible(tablet);
+    await tester.tap(tablet);
+    await tester.pumpAndSettle();
+    expect(opened.length, 2);
+    expect(opened[0], opened[1]);
   });
+  testWidgets(
+    'manual IPA and development ZIP use API independently of official availability',
+    (tester) async {
+      final opened = <Uri>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: cortexTheme(Brightness.light),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: AppleInstallSection(
+                loader: (platform) async =>
+                    AppleAvailability(platform: platform),
+                launch: (uri) async {
+                  opened.add(uri);
+                  return true;
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final id in ['ios', 'ipados', 'macos-arm64', 'macos-x64']) {
+        final button = find.byKey(Key('apple-manual-$id'));
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(
+          opened.last.toString(),
+          id == 'ios' || id == 'ipados'
+              ? 'https://api.asodya.com/apps/cortex/v1/downloads/ios/manual.ipa'
+              : 'https://api.asodya.com/apps/cortex/v1/downloads/macos/development.zip',
+        );
+        expect(
+          tester
+              .widget<AppButton>(find.byKey(Key('apple-download-$id')))
+              .onPressed,
+          isNull,
+        );
+      }
+      final guide = find.byKey(const Key('apple-guide-ios'));
+      await tester.ensureVisible(guide);
+      await tester.tap(guide);
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.textContaining('7 days'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.textContaining('Apple ID'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

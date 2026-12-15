@@ -213,11 +213,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get whatTitle => 'What it does';
 
   @override
-  String get cliTitle => 'Cortex CLI';
+  String get cliTitle => 'Cortex CLI — command-line tool';
 
   @override
   String get cliIntro =>
-      'Use Cortex from Linux or macOS. Supported targets are x86_64 and ARM64.';
+      'Command-line tool for Linux, macOS and native Android Termux. Choose your operating system and CPU architecture.';
 
   @override
   String get cliSourceTitle => 'Build from source';
@@ -243,14 +243,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cliInstallDetail =>
-      'For Linux and macOS on x86_64 or ARM64. This command installs the latest stable release.';
+      'For Linux, macOS or native Termux on x86_64 or ARM64. This command installs the latest stable CLI release.';
 
   @override
   String get cliReleaseStatus =>
       'The CLI is available. The installer selects the latest stable release for your platform.';
 
   @override
-  String get androidInstallTitle => 'Cortex for Android';
+  String get androidInstallTitle => 'Cortex Android app (APK)';
 
   @override
   String get androidInstallDetail =>
@@ -283,7 +283,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cliReadme => 'CLI README';
 
   @override
-  String get cliReleases => 'Releases';
+  String get cliReleases => 'Upstream CLI release page';
 
   @override
   String get whatMemory => 'Chat with memory';
@@ -2701,4 +2701,60 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get appleOpenFailed =>
       'Could not open the installation link. Try again.';
+
+  @override
+  String get downloads => 'Downloads';
+
+  @override
+  String get appleIphone => 'iPhone / iOS';
+
+  @override
+  String get appleIpad => 'iPad / iPadOS';
+
+  @override
+  String get cliBinaryDownloads => 'Download CLI archive';
+
+  @override
+  String get appleMacGraphical => 'Cortex graphical app';
+
+  @override
+  String get appleManualIpa => 'Download IPA (manual installation)';
+
+  @override
+  String get appleHowToInstall => 'How to install';
+
+  @override
+  String get appleManualIosStatus =>
+      'Manual IPA for iPhone and iPad. Sign with your own Apple ID using AltServer on a computer.';
+
+  @override
+  String get appleMacDevelopmentDownload => 'Download development ZIP';
+
+  @override
+  String get appleMacDevelopmentStatus =>
+      'Owner-tested development app. Not notarized; normal macOS security checks apply.';
+
+  @override
+  String get appleOfficialChannel => 'Official verified channel';
+
+  @override
+  String get appleOfficialUnavailable =>
+      'An official verified channel is not available yet.';
+
+  @override
+  String get appleManualGuideTitle => 'Install the IPA on iPhone or iPad';
+
+  @override
+  String get appleManualGuideSteps =>
+      '1. Download the IPA and install AltServer on your Mac or Windows computer.\n\n2. Connect your unlocked iPhone or iPad by USB and approve the normal device trust prompts.\n\n3. In AltServer, hold Option (Mac) or Shift (Windows), choose “Sideload .ipa…”, select the IPA and sign with your own Apple ID. Enter Apple credentials only in AltServer.';
+
+  @override
+  String get appleManualGuideExpiry =>
+      'Free Apple profiles expire after 7 days. Reinstall or refresh with AltServer before expiry. Follow Apple and AltStore’s normal authorization instructions. This file is separate from App Store and TestFlight.';
+
+  @override
+  String get appleAltserverMac => 'AltServer instructions for macOS';
+
+  @override
+  String get appleAltserverWindows => 'AltServer instructions for Windows';
 }
