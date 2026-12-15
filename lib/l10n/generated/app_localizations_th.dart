@@ -2647,7 +2647,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get appleInstallDetail =>
-      'ติดตั้งแอปเมื่อมีรุ่นที่ตรวจสอบแล้ว iPhone และ iPad ใช้ช่องทาง App Store หรือ TestFlight ที่ได้รับอนุมัติ';
+      'เลือกดาวน์โหลดรุ่นพัฒนาหรือช่องทางทางการที่ตรวจสอบแล้ว iPhone และ iPad ใช้แพ็กเกจแอปเดียวกัน';
 
   @override
   String get appleSiliconMac => 'Mac ที่ใช้ Apple silicon';
