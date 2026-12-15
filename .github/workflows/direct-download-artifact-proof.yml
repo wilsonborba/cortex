@@ -1,0 +1,38 @@
+name: Cortex direct downloads exact artifact proof
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Successful optimized web build run
+        required: true
+        type: string
+      source_sha:
+        description: Exact source SHA in the build artifact name
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build_run_id }}
+          name: cortex-web-production-${{ inputs.source_sha }}
+          path: ${{ runner.temp }}/web
+      - name: Exact existing optimized bytes and actual app controls
+        run: |
+          python3 -m venv .cache/direct-proof/.venv
+          .cache/direct-proof/.venv/bin/pip install playwright==1.57.0
+          .cache/direct-proof/.venv/bin/python scripts/cortex_public_download_audit.py --root "$RUNNER_TEMP/web" --output "$RUNNER_TEMP/cortex-direct-proof"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cortex-direct-download-proof
+          path: ${{ runner.temp }}/cortex-direct-proof/
+          retention-days: 7
