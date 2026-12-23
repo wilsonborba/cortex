@@ -176,6 +176,10 @@ class VoiceInputController extends ChangeNotifier {
 
   Future<void> cancel() async {
     _generation++;
+    final platform = recorder;
+    if (platform is PendingVoiceRecorder) {
+      (platform as PendingVoiceRecorder).cancelPendingCapture();
+    }
     final id = _id;
     _id = null;
     final inFlight = _abort;
