@@ -1,9 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
-import '../../../dal/local/android_voice_recorder.dart';
+import '../../../dal/local/voice_recorder.dart';
 import '../../../domain/models/voice.dart';
 import '../../../domain/services/voice_input_controller.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -36,7 +37,7 @@ class _VoiceInputState extends State<VoiceInput> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    recorder = widget.recorder ?? AndroidVoiceRecorder();
+    recorder = widget.recorder ?? createVoiceRecorder();
     voice = VoiceInputController(
       recorder: recorder,
       transcribe: (clip, cancel) => widget.transcribe(clip, cancel),
@@ -75,7 +76,10 @@ class _VoiceInputState extends State<VoiceInput> with WidgetsBindingObserver {
     // Permission dialogs can make the Activity inactive. Native start also
     // requires a resumed Activity, so do not race the permission response.
     if (state != AppLifecycleState.resumed &&
-        voice.phase == VoicePhase.recording) {
+        (voice.phase == VoicePhase.recording ||
+            (kIsWeb &&
+                (state == AppLifecycleState.hidden ||
+                    state == AppLifecycleState.detached)))) {
       unawaited(voice.cancel());
     }
   }

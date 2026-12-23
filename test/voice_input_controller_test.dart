@@ -39,7 +39,36 @@ class Recorder implements VoiceRecorder {
   }
 }
 
+class BrowserLikeRecorder extends Recorder implements PendingVoiceRecorder {
+  var pendingCancellations = 0;
+
+  @override
+  void cancelPendingCapture() => pendingCancellations++;
+}
+
 void main() {
+  test(
+    'cancelling a browser permission prompt invalidates the pending capture',
+    () async {
+      final recorder = BrowserLikeRecorder()
+        ..permission = Completer<VoicePermission>();
+      final voice = VoiceInputController(
+        recorder: recorder,
+        transcribe: (_, _) async => 'unexpected',
+        onText: (_) => fail('Unexpected text'),
+      );
+      final start = voice.start();
+      await voice.cancel();
+      expect(recorder.pendingCancellations, 1);
+      recorder.permission!.complete(const VoicePermission(granted: true));
+      await start;
+      expect(recorder.count, 0);
+      expect(voice.phase, VoicePhase.idle);
+      voice.dispose();
+      await recorder.events.close();
+    },
+  );
+
   test(
     'read-only native audio succeeds and clears only the owned clip buffer',
     () async {
