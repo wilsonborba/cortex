@@ -44,3 +44,8 @@ abstract interface class VoiceRecorder {
   Future<VoiceClip> stop(String id);
   Future<void> cancel(String id);
 }
+
+/// A recorder whose permission prompt can resolve after the composer closes.
+abstract interface class PendingVoiceRecorder {
+  void cancelPendingCapture();
+}
