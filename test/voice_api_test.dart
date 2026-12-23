@@ -18,6 +18,42 @@ VoiceClip _clip([List<int> bytes = const [1, 2, 3]]) => VoiceClip(
 
 void main() {
   test(
+    'browser-native audio types are preserved in the authenticated multipart route',
+    () async {
+      final cancel = Completer<void>();
+      for (final (type, extension) in [
+        ('audio/webm', 'webm'),
+        ('audio/ogg', 'ogg'),
+        ('audio/mp4', 'm4a'),
+      ]) {
+        final client = MockClient((request) async {
+          expect(request.url.path, '/apps/cortex/v1/voice/transcriptions');
+          final body = latin1.decode(request.bodyBytes);
+          expect(body, contains('filename="dictation.$extension"'));
+          expect(body, contains('content-type: $type'));
+          return http.Response('{"data":{"text":"browser speech"}}', 200);
+        });
+        final api = CortexApi(
+          baseUrl: 'https://api.example.test/apps/cortex/v1',
+          client: client,
+        );
+        final clip = VoiceClip(
+          bytes: Uint8List.fromList([1, 2, 3]),
+          name: 'dictation.$extension',
+          contentType: type,
+          duration: const Duration(seconds: 1),
+        );
+        expect(
+          await api.transcribeVoice(clip, cancel.future),
+          'browser speech',
+        );
+        client.close();
+      }
+      cancel.complete();
+    },
+  );
+
+  test(
     'dictation uses canonical authenticated route and multipart envelope',
     () async {
       final cancel = Completer<void>();
