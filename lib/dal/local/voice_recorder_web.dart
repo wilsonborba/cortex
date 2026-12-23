@@ -16,6 +16,13 @@ const _formats = {
   'audio/mp4': ('audio/mp4', 'm4a'),
 };
 
+extension type _MediaPermission(JSObject _) implements JSObject {
+  external JSPromise<web.MediaStream?> then(
+    JSFunction success,
+    JSFunction failure,
+  );
+}
+
 class BrowserVoiceRecorder implements VoiceRecorder, PendingVoiceRecorder {
   final _samples = StreamController<VoiceSample>.broadcast();
   final _elapsed = Stopwatch();
@@ -45,19 +52,28 @@ class BrowserVoiceRecorder implements VoiceRecorder, PendingVoiceRecorder {
   Future<VoicePermission> requestPermission() async {
     cancelPendingCapture();
     final generation = _generation;
-    try {
-      final stream = await web.window.navigator.mediaDevices
-          .getUserMedia(web.MediaStreamConstraints(audio: true.toJS))
-          .toDart;
-      if (generation != _generation || web.document.hidden) {
-        _release(stream);
-        return const VoicePermission(granted: false);
-      }
-      _permissionStream = stream;
-      return const VoicePermission(granted: true);
-    } catch (_) {
+    final promise = web.window.navigator.mediaDevices.getUserMedia(
+      web.MediaStreamConstraints(audio: true.toJS),
+    );
+    final stream = await _MediaPermission(promise)
+        .then(
+          ((web.MediaStream stream) => stream).toJS,
+          ((web.DOMException error) {
+            if (error.name == 'NotAllowedError' ||
+                error.name == 'SecurityError') {
+              return null;
+            }
+            throw StateError('Microphone capture unavailable');
+          }).toJS,
+        )
+        .toDart;
+    if (stream == null) return const VoicePermission(granted: false);
+    if (generation != _generation || web.document.hidden) {
+      _release(stream);
       return const VoicePermission(granted: false);
     }
+    _permissionStream = stream;
+    return const VoicePermission(granted: true);
   }
 
   @override

@@ -128,7 +128,9 @@ class _VoiceInputState extends State<VoiceInput> with WidgetsBindingObserver {
         ],
         if (working)
           Tooltip(
-            message: l.voiceTranscribing,
+            message: voice.phase == VoicePhase.permission
+                ? l.voicePermission
+                : l.voiceTranscribing,
             child: const SizedBox.square(
               dimension: 18,
               child: CircularProgressIndicator(strokeWidth: 2),
