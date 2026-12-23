@@ -1,3 +1,19 @@
+## v2.10.0 - 2026-12-23
+
+
+### Chores
+
+- Synchronize development with v2.9.3
+
+- Synchronize feature line with v2.9.3
+
+- Promote web dictation to development
+
+
+### Features
+
+- Add microphone dictation to chat and remote composers
+
 ## 2.9.3
 
 - Simplify Apple downloads to one universal macOS app and separate direct iPhone and iPad actions, using the existing gateway downloads.
