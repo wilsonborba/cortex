@@ -2742,4 +2742,51 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get downloadApp => 'ดาวน์โหลดแอป';
+
+  @override
+  String get desktopUpdateCheck => 'ตรวจหาการอัปเดต';
+
+  @override
+  String get desktopUpdateChecking => 'กำลังตรวจหาการอัปเดต…';
+
+  @override
+  String get desktopUpdateCurrent => 'Cortex เป็นเวอร์ชันล่าสุดแล้ว';
+
+  @override
+  String get desktopUpdateUnknown => 'ไม่พบข้อมูลเวอร์ชันของ Cortex ที่ติดตั้ง';
+
+  @override
+  String get desktopUpdateUnavailable => 'ไม่มีรุ่นเดสก์ท็อปสำหรับอุปกรณ์นี้';
+
+  @override
+  String get desktopUpdateCheckFailed => 'ตรวจหาการอัปเดตไม่ได้ ลองอีกครั้ง';
+
+  @override
+  String desktopUpdateAvailable(String version) {
+    return 'Cortex $version พร้อมให้อัปเดต';
+  }
+
+  @override
+  String get desktopUpdateWorking => 'กำลังดาวน์โหลดการอัปเดตเดสก์ท็อป…';
+
+  @override
+  String get desktopUpdateRestartHelp =>
+      'บันทึกร่างที่ยังไม่ได้ส่งก่อนติดตั้ง Cortex จะเริ่มใหม่';
+
+  @override
+  String get desktopUpdateMacHelp =>
+      'ดาวน์โหลดแพ็กเกจพัฒนาสำหรับ Mac ปิด Cortex ก่อนแทนที่แอปใน Applications';
+
+  @override
+  String get desktopUpdateLinuxHelp =>
+      'ดาวน์โหลดแพ็กเกจเดสก์ท็อป ใช้ตัวติดตั้ง Cortex Desktop เพื่อเปิดใช้การอัปเดตในแอป';
+
+  @override
+  String get desktopUpdateApplyFailed => 'อัปเดตไม่ได้ ลองอีกครั้ง';
+
+  @override
+  String get desktopUpdateInstall => 'ติดตั้งและเริ่มใหม่';
+
+  @override
+  String get desktopUpdateDownload => 'ดาวน์โหลดการอัปเดต';
 }

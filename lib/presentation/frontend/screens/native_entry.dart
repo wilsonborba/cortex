@@ -1,3 +1,5 @@
+import '../../../dal/local/desktop_installation.dart';
+import '../widgets/common/desktop_update_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -300,6 +302,13 @@ class _NativeEntryPageState extends State<NativeEntryPage>
                     child: Text(l.nativeSignIn),
                   ),
                 ],
+                if (desktopPlatform != null)
+                  TextButton(
+                    key: const Key('desktop-check-updates'),
+                    onPressed: () =>
+                        showDesktopUpdateDialog(context, desktopPlatform!),
+                    child: Text(l.desktopUpdateCheck),
+                  ),
                 if (_restoreFailed) ...[
                   TextButton(
                     key: const Key('native-restore-retry'),
