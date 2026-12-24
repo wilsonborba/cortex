@@ -2765,4 +2765,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get downloadApp => 'Download app';
+
+  @override
+  String get desktopUpdateCheck => 'Check for updates';
+
+  @override
+  String get desktopUpdateChecking => 'Checking for updates…';
+
+  @override
+  String get desktopUpdateCurrent => 'Cortex is up to date.';
+
+  @override
+  String get desktopUpdateUnknown =>
+      'The installed Cortex version could not be identified.';
+
+  @override
+  String get desktopUpdateUnavailable =>
+      'No desktop release is available for this device.';
+
+  @override
+  String get desktopUpdateCheckFailed =>
+      'Could not check for an update. Try again.';
+
+  @override
+  String desktopUpdateAvailable(String version) {
+    return 'Cortex $version is available.';
+  }
+
+  @override
+  String get desktopUpdateWorking => 'Getting the desktop update…';
+
+  @override
+  String get desktopUpdateRestartHelp =>
+      'Save any unsent drafts before installing. Cortex will restart.';
+
+  @override
+  String get desktopUpdateMacHelp =>
+      'Download the Mac development package. Quit Cortex before replacing the app in Applications.';
+
+  @override
+  String get desktopUpdateLinuxHelp =>
+      'Download the desktop package. Install with the Cortex Desktop installer to enable in-app updates.';
+
+  @override
+  String get desktopUpdateApplyFailed =>
+      'Could not apply the update. Try again.';
+
+  @override
+  String get desktopUpdateInstall => 'Install and restart';
+
+  @override
+  String get desktopUpdateDownload => 'Download update';
 }

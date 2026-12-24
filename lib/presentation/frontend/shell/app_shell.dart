@@ -235,6 +235,7 @@ class _AppShellState extends State<AppShell> {
     VoidCallback? onSettings,
     VoidCallback? onUsage,
   }) => AccountMenu(
+    desktopUpdates: true,
     preferences: preferences,
     onSettings: onSettings,
     onUsage: onUsage,
