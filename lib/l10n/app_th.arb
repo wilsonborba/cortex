@@ -860,5 +860,19 @@
   "appleAltserverWindows": "วิธีใช้ AltServer บน Windows",
   "appleDownloadIpad": "ดาวน์โหลดสำหรับ iPad",
   "appleDownloadIphone": "ดาวน์โหลดสำหรับ iPhone",
-  "downloadApp": "ดาวน์โหลดแอป"
+  "downloadApp": "ดาวน์โหลดแอป",
+  "desktopUpdateCheck": "ตรวจหาการอัปเดต",
+  "desktopUpdateChecking": "กำลังตรวจหาการอัปเดต…",
+  "desktopUpdateCurrent": "Cortex เป็นเวอร์ชันล่าสุดแล้ว",
+  "desktopUpdateUnknown": "ไม่พบข้อมูลเวอร์ชันของ Cortex ที่ติดตั้ง",
+  "desktopUpdateUnavailable": "ไม่มีรุ่นเดสก์ท็อปสำหรับอุปกรณ์นี้",
+  "desktopUpdateCheckFailed": "ตรวจหาการอัปเดตไม่ได้ ลองอีกครั้ง",
+  "desktopUpdateAvailable": "Cortex {version} พร้อมให้อัปเดต",
+  "desktopUpdateWorking": "กำลังดาวน์โหลดการอัปเดตเดสก์ท็อป…",
+  "desktopUpdateRestartHelp": "บันทึกร่างที่ยังไม่ได้ส่งก่อนติดตั้ง Cortex จะเริ่มใหม่",
+  "desktopUpdateMacHelp": "ดาวน์โหลดแพ็กเกจพัฒนาสำหรับ Mac ปิด Cortex ก่อนแทนที่แอปใน Applications",
+  "desktopUpdateLinuxHelp": "ดาวน์โหลดแพ็กเกจเดสก์ท็อป ใช้ตัวติดตั้ง Cortex Desktop เพื่อเปิดใช้การอัปเดตในแอป",
+  "desktopUpdateApplyFailed": "อัปเดตไม่ได้ ลองอีกครั้ง",
+  "desktopUpdateInstall": "ติดตั้งและเริ่มใหม่",
+  "desktopUpdateDownload": "ดาวน์โหลดการอัปเดต"
 }
