@@ -1,3 +1,5 @@
+import '../../../dal/local/desktop_installation.dart';
+import '../widgets/common/desktop_update_dialog.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -116,6 +118,7 @@ class AccountMenu extends StatefulWidget {
     this.iconOnly = false,
     this.onSettings,
     this.onUsage,
+    this.desktopUpdates = false,
   });
   final Preferences preferences;
   final VoidCallback onLogOut;
@@ -123,6 +126,7 @@ class AccountMenu extends StatefulWidget {
   final bool iconOnly;
   final VoidCallback? onSettings;
   final VoidCallback? onUsage;
+  final bool desktopUpdates;
   @override
   State<AccountMenu> createState() => _AccountMenuState();
 }
@@ -254,6 +258,14 @@ class _AccountMenuState extends State<AccountMenu> {
           _switchRow(l.themeSwitch, ThemeSwitch(preferences: prefs)),
           _switchRow(l.language, LanguageSwitch(preferences: prefs)),
           const MenuGroupDivider(),
+          if (widget.desktopUpdates && desktopPlatform != null)
+            MenuItemButton(
+              key: const Key('desktop-check-updates'),
+              leadingIcon: const Icon(AppIcons.retry),
+              onPressed: () =>
+                  showDesktopUpdateDialog(context, desktopPlatform!),
+              child: Text(l.desktopUpdateCheck),
+            ),
           MenuItemButton(
             leadingIcon: const Icon(AppIcons.logOut),
             onPressed: widget.onLogOut,
