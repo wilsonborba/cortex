@@ -860,5 +860,19 @@
   "appleAltserverWindows": "Instruções do AltServer para Windows",
   "appleDownloadIpad": "Baixar para iPad",
   "appleDownloadIphone": "Baixar para iPhone",
-  "downloadApp": "Baixar app"
+  "downloadApp": "Baixar app",
+  "desktopUpdateCheck": "Verificar atualizações",
+  "desktopUpdateChecking": "Verificando atualizações…",
+  "desktopUpdateCurrent": "O Cortex está atualizado.",
+  "desktopUpdateUnknown": "Não foi possível identificar a versão instalada do Cortex.",
+  "desktopUpdateUnavailable": "Não há uma versão de desktop disponível para este dispositivo.",
+  "desktopUpdateCheckFailed": "Não foi possível verificar as atualizações. Tente novamente.",
+  "desktopUpdateAvailable": "O Cortex {version} está disponível.",
+  "desktopUpdateWorking": "Obtendo a atualização para desktop…",
+  "desktopUpdateRestartHelp": "Salve os rascunhos antes de instalar. O Cortex será reiniciado.",
+  "desktopUpdateMacHelp": "Baixe o pacote de desenvolvimento para Mac. Encerre o Cortex antes de substituir o app em Aplicativos.",
+  "desktopUpdateLinuxHelp": "Baixe o pacote para desktop. Use o instalador do Cortex Desktop para ativar atualizações no aplicativo.",
+  "desktopUpdateApplyFailed": "Não foi possível aplicar a atualização. Tente novamente.",
+  "desktopUpdateInstall": "Instalar e reiniciar",
+  "desktopUpdateDownload": "Baixar atualização"
 }

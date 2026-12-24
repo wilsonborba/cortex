@@ -2801,4 +2801,55 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get downloadApp => 'Baixar app';
+
+  @override
+  String get desktopUpdateCheck => 'Verificar atualizações';
+
+  @override
+  String get desktopUpdateChecking => 'Verificando atualizações…';
+
+  @override
+  String get desktopUpdateCurrent => 'O Cortex está atualizado.';
+
+  @override
+  String get desktopUpdateUnknown =>
+      'Não foi possível identificar a versão instalada do Cortex.';
+
+  @override
+  String get desktopUpdateUnavailable =>
+      'Não há uma versão de desktop disponível para este dispositivo.';
+
+  @override
+  String get desktopUpdateCheckFailed =>
+      'Não foi possível verificar as atualizações. Tente novamente.';
+
+  @override
+  String desktopUpdateAvailable(String version) {
+    return 'O Cortex $version está disponível.';
+  }
+
+  @override
+  String get desktopUpdateWorking => 'Obtendo a atualização para desktop…';
+
+  @override
+  String get desktopUpdateRestartHelp =>
+      'Salve os rascunhos antes de instalar. O Cortex será reiniciado.';
+
+  @override
+  String get desktopUpdateMacHelp =>
+      'Baixe o pacote de desenvolvimento para Mac. Encerre o Cortex antes de substituir o app em Aplicativos.';
+
+  @override
+  String get desktopUpdateLinuxHelp =>
+      'Baixe o pacote para desktop. Use o instalador do Cortex Desktop para ativar atualizações no aplicativo.';
+
+  @override
+  String get desktopUpdateApplyFailed =>
+      'Não foi possível aplicar a atualização. Tente novamente.';
+
+  @override
+  String get desktopUpdateInstall => 'Instalar e reiniciar';
+
+  @override
+  String get desktopUpdateDownload => 'Baixar atualização';
 }
