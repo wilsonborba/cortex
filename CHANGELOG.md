@@ -1,3 +1,7 @@
+## 2.10.1
+
+- Add desktop update checks for Linux and macOS.
+
 ## v2.10.0 - 2026-12-23
 
 
