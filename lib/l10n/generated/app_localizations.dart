@@ -4964,6 +4964,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download app'**
   String get downloadApp;
+
+  /// No description provided for @desktopUpdateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get desktopUpdateCheck;
+
+  /// No description provided for @desktopUpdateChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates…'**
+  String get desktopUpdateChecking;
+
+  /// No description provided for @desktopUpdateCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Cortex is up to date.'**
+  String get desktopUpdateCurrent;
+
+  /// No description provided for @desktopUpdateUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The installed Cortex version could not be identified.'**
+  String get desktopUpdateUnknown;
+
+  /// No description provided for @desktopUpdateUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No desktop release is available for this device.'**
+  String get desktopUpdateUnavailable;
+
+  /// No description provided for @desktopUpdateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check for an update. Try again.'**
+  String get desktopUpdateCheckFailed;
+
+  /// No description provided for @desktopUpdateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Cortex {version} is available.'**
+  String desktopUpdateAvailable(String version);
+
+  /// No description provided for @desktopUpdateWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting the desktop update…'**
+  String get desktopUpdateWorking;
+
+  /// No description provided for @desktopUpdateRestartHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Save any unsent drafts before installing. Cortex will restart.'**
+  String get desktopUpdateRestartHelp;
+
+  /// No description provided for @desktopUpdateMacHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the Mac development package. Quit Cortex before replacing the app in Applications.'**
+  String get desktopUpdateMacHelp;
+
+  /// No description provided for @desktopUpdateLinuxHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the desktop package. Install with the Cortex Desktop installer to enable in-app updates.'**
+  String get desktopUpdateLinuxHelp;
+
+  /// No description provided for @desktopUpdateApplyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not apply the update. Try again.'**
+  String get desktopUpdateApplyFailed;
+
+  /// No description provided for @desktopUpdateInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install and restart'**
+  String get desktopUpdateInstall;
+
+  /// No description provided for @desktopUpdateDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download update'**
+  String get desktopUpdateDownload;
 }
 
 class _AppLocalizationsDelegate
