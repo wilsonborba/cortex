@@ -50,17 +50,6 @@ Future<void> loadFonts() async {
       ),
     );
   await material.load();
-  for (final style in ['Regular', 'Filled']) {
-    final fluent =
-        FontLoader(
-          'packages/fluentui_system_icons/FluentSystemIcons-$style',
-        )..addFont(
-          rootBundle.load(
-            'packages/fluentui_system_icons/fonts/FluentSystemIcons-$style.ttf',
-          ),
-        );
-    await fluent.load();
-  }
   // Resolve grammar and bundled sources before widget-test fake time starts.
   await prepareCodeSyntax();
   for (final name in ['gather', 'rrf', 'scoped_names']) {

@@ -213,7 +213,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get whatTitle => 'What it does';
 
   @override
-  String get cliTitle => 'Cortex CLI — command-line tool';
+  String get cliTitle => 'Cortex CLI: command-line tool';
 
   @override
   String get cliIntro =>
@@ -2816,4 +2816,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get desktopUpdateDownload => 'Download update';
+
+  @override
+  String get overview => 'Overview';
+
+  @override
+  String get about => 'About';
+
+  @override
+  String get contact => 'Contact';
+
+  @override
+  String get support => 'Support';
+
+  @override
+  String get profile => 'Profile';
+
+  @override
+  String get legalConsent => 'Consent';
+
+  @override
+  String get legalPrivacyShort => 'Privacy';
+
+  @override
+  String get legalTermsShort => 'Terms';
+
+  @override
+  String get featuresTab => 'Features';
+
+  @override
+  String get workflowTab => 'Workflow';
+
+  @override
+  String get onboardingSkip => 'Skip';
+
+  @override
+  String get onboardingNext => 'Next';
+
+  @override
+  String get onboardingBack => 'Back';
+
+  @override
+  String onboardingStepLabel(int current, int total) {
+    return 'Step $current of $total';
+  }
+
+  @override
+  String get onboardingFeaturesTitle => 'Memory, web research and thinking';
+
+  @override
+  String get onboardingFeaturesBody =>
+      'Search your scoped memories, verify answers with live web sources and inspect next-token predictions.';
+
+  @override
+  String get onboardingLegalTitle => 'Review and accept before signing in';
+
+  @override
+  String get onboardingLegalBody =>
+      'Accept the Terms of Service and Privacy Policy to continue with your Asodya account.';
+
+  @override
+  String get onboardingAcceptTerms => 'I accept the Terms of Service';
+
+  @override
+  String get onboardingAcceptPrivacy => 'I accept the Privacy Policy';
 }

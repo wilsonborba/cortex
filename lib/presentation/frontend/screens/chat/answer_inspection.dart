@@ -674,13 +674,13 @@ class InspectionSummaryBar extends StatelessWidget {
           message: l.inspectionInfo,
           child: Padding(
             padding: const EdgeInsets.all(Space.s6),
-            child: Icon(AppIcons.info, size: IconSizes.small, color: p.muted),
+            child: AppIcon(AppIcons.info, size: IconSizes.small, color: p.muted),
           ),
         ),
         IconButton(
           key: const Key('inspection-exit'),
           tooltip: l.inspectionExit,
-          icon: const Icon(AppIcons.close, size: IconSizes.small),
+          icon: const AppIcon(AppIcons.close, size: IconSizes.small),
           onPressed: onExit,
         ),
       ],

@@ -1,3 +1,4 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import '../../handlers/answer_inspection.dart';
 import '../../theme/app_icons.dart';
 import '../../handlers/api_action.dart';
@@ -344,7 +345,7 @@ class _ChatScreenState extends State<ChatScreen> {
           child: Row(
             children: [
               if (chat.temporary) ...[
-                const Icon(AppIcons.temporaryChat, size: IconSizes.action),
+                const AppIcon(AppIcons.temporaryChat, size: IconSizes.action),
                 const SizedBox(width: Space.s8),
               ],
               Expanded(
@@ -389,7 +390,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   onPressed: () => GoRouter.maybeOf(
                     context,
                   )?.go('/v1/settings/memory/${Uri.encodeComponent(nodeId)}'),
-                  icon: const Icon(AppIcons.memory, size: IconSizes.action),
+                  icon: const AppIcon(AppIcons.memory, size: IconSizes.action),
                 ),
               if (!chat.isNew && !chat.temporary) ...[
                 IconButton(
@@ -397,7 +398,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   tooltip: chat.chat?['is_pinned'] == true ? l.unpin : l.pin,
                   isSelected: chat.chat?['is_pinned'] == true,
                   onPressed: () => runApiAction(context, chat.togglePin),
-                  icon: Icon(
+                  icon: AppIcon(
                     chat.chat?['is_pinned'] == true
                         ? AppIcons.pinSelected
                         : AppIcons.pin,
@@ -408,7 +409,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   child: AppMenu<String>(
                     key: const Key('chat-actions'),
                     tooltip: l.menu,
-                    icon: Icon(AppIcons.more, color: p.muted),
+                    icon: AppIcon(AppIcons.more, color: p.muted),
                     onSelected: (action) {
                       switch (action) {
                         case 'rename':
@@ -581,7 +582,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                     side: BorderSide(color: p.stroke),
                                     shape: const CircleBorder(),
                                   ),
-                                  icon: const Icon(
+                                  icon: const AppIcon(
                                     AppIcons.jumpToLatest,
                                     size: IconSizes.action,
                                   ),
@@ -637,6 +638,7 @@ class _Empty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final wide = MediaQuery.sizeOf(context).width >= AsodyaSpacing.tabletMinWidth;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(Space.s24),
@@ -646,6 +648,14 @@ class _Empty extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (wide) ...[
+                  const AsodyaFloatingAvatar(
+                    castMember: AsodyaCastMember.blackGuy,
+                    pose: AsodyaCastPose.welcome,
+                    height: 168,
+                  ),
+                  const SizedBox(height: Space.s16),
+                ],
                 Text(
                   l.chatGreeting,
                   style: TextStyles.title3,

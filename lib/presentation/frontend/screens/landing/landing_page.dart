@@ -1,29 +1,35 @@
-import 'apple_install_section.dart';
-import '../../theme/app_icons.dart';
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../../../core/settings.dart';
 import '../../../../dal/remote/android_download_api.dart';
+import '../../../../dal/remote/auth_api_adapter.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../preferences.dart';
+import '../../shell/account_menu.dart';
+import '../../theme/app_icons.dart';
+import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/common/buttons.dart';
 import '../../widgets/common/states.dart';
 import '../../widgets/common/surfaces.dart';
-import '../../shell/account_menu.dart';
+import 'apple_install_section.dart';
+import 'cli_install_section.dart';
 import 'code_snippet.dart';
 import 'demo.dart';
 import 'diagrams.dart';
-import 'inspection_demo.dart';
 import 'engineering_page.dart';
-import 'cli_install_section.dart';
+import 'inspection_demo.dart';
 
 const hippocampusRepo = 'https://github.com/wilsonborba/hippocampus';
-const asodyaSite = 'https://asodya.com';
+const asodyaSite = AppSettings.asodyaBaseUrl;
 
-/// Research basis of 24.B.2.h, from the area 5, 6, 9 and 11 records.
+/// Research basis for retrieval, context, and reasoning design.
 const research = [
   (
     'Lost in the Middle',
@@ -78,19 +84,29 @@ const research = [
   ),
 ];
 
-enum LandingSection { product, downloads, howItWorks, memory, engineering, faq }
+enum LandingSection {
+  product,
+  overview,
+  downloads,
+  howItWorks,
+  memory,
+  engineering,
+  faq,
+}
 
 extension _LandingSectionX on LandingSection {
-  /// Existing public paths, one subject per page (owner correction #43).
   String get path => switch (this) {
     LandingSection.product => '/v1/home',
+    LandingSection.overview => '/v1/home/overview',
     LandingSection.downloads => '/v1/home/downloads',
     LandingSection.howItWorks => '/v1/home/how-it-works',
     LandingSection.memory => '/v1/home/memory',
     LandingSection.engineering => '/v1/home/engineering',
     LandingSection.faq => '/v1/home/faq',
   };
+
   static LandingSection? fromSlug(String? slug) => switch (slug) {
+    'overview' => LandingSection.overview,
     'downloads' => LandingSection.downloads,
     'how-it-works' => LandingSection.howItWorks,
     'memory' => LandingSection.memory,
@@ -98,8 +114,19 @@ extension _LandingSectionX on LandingSection {
     'faq' => LandingSection.faq,
     _ => null,
   };
+
+  bool get isOverviewFamily => switch (this) {
+    LandingSection.overview ||
+    LandingSection.howItWorks ||
+    LandingSection.memory ||
+    LandingSection.engineering ||
+    LandingSection.faq => true,
+    _ => false,
+  };
+
   String label(AppLocalizations l) => switch (this) {
     LandingSection.product => l.product,
+    LandingSection.overview => l.overview,
     LandingSection.downloads => l.downloads,
     LandingSection.howItWorks => l.howItWorks,
     LandingSection.memory => l.memory,
@@ -108,11 +135,8 @@ extension _LandingSectionX on LandingSection {
   };
 }
 
-/// Public subject pages with shared navigation and localized content.
-///
-/// With a session ([signedIn], #75) the header shows the account avatar
-/// instead of "Log in", and "Start a chat" opens the app ([onOpenApp]) with no
-/// new login.
+/// Public Cortex pages using Asodya v3 visual tokens, canonical top bar,
+/// Cyber 3D floating cast visuals, and canonical footer.
 class LandingPage extends StatelessWidget {
   const LandingPage({
     super.key,
@@ -122,26 +146,17 @@ class LandingPage extends StatelessWidget {
     this.onOpenApp,
     this.onLogOut,
     this.emailLoader,
+    this.accountLoader,
     this.androidDownloadLoader,
   });
 
-  /// Starts the SSO login (no session).
   final VoidCallback onSignIn;
   final String? section;
-
-  /// The browser has a session.
   final bool signedIn;
-
-  /// Opens the chats (session).
   final VoidCallback? onOpenApp;
-
-  /// Ends the session (session).
   final VoidCallback? onLogOut;
-
-  /// Email for the account menu (session).
   final Future<String?> Function()? emailLoader;
-
-  /// Optional override for APK availability check via API for Apps.
+  final Future<UserAccountInfo?> Function()? accountLoader;
   final Future<AndroidDownloadAvailability> Function()? androidDownloadLoader;
 
   @override
@@ -149,43 +164,51 @@ class LandingPage extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final size = SizeClass.of(MediaQuery.sizeOf(context).width);
     final current =
-        _LandingSectionX.fromSlug(this.section) ?? LandingSection.product;
+        _LandingSectionX.fromSlug(section) ?? LandingSection.product;
     void go(LandingSection subject) => context.go(subject.path);
-    // "Start a chat": the app with a session, else the login.
     final start = signedIn ? (onOpenApp ?? onSignIn) : onSignIn;
-    Widget section(LandingSection? key, String title, Widget body) => Padding(
-      key: key == null ? null : ValueKey(key),
-      padding: const EdgeInsets.only(top: Space.section),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(header: true, child: Text(title, style: TextStyles.title3)),
-          const SizedBox(height: Space.s24),
-          body,
-        ],
-      ),
-    );
+
+    Widget sectionBlock(LandingSection? key, String title, Widget body) =>
+        Padding(
+          key: key == null ? null : ValueKey(key),
+          padding: const EdgeInsets.only(top: Space.s40),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(title, style: TextStyles.title3),
+              ),
+              const SizedBox(height: Space.s24),
+              body,
+            ],
+          ),
+        );
+
     Widget installOptions() => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const CliInstallSection(),
-        const SizedBox(height: Space.section),
+        const SizedBox(height: Space.s32),
         AndroidInstallSection(availabilityLoader: androidDownloadLoader),
-        const SizedBox(height: Space.section),
+        const SizedBox(height: Space.s32),
         const AppleInstallSection(),
       ],
     );
+
     return Scaffold(
       body: Column(
         children: [
           LandingHeader(
             size: size,
+            current: current,
             onSignIn: onSignIn,
             onSection: go,
             account: signedIn
                 ? LandingAccountMenu(
                     onLogOut: onLogOut ?? () {},
                     emailLoader: emailLoader,
+                    accountLoader: accountLoader,
                   )
                 : null,
           ),
@@ -201,35 +224,42 @@ class LandingPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (current.isOverviewFamily)
+                          _OverviewSubTabs(current: current, onSelect: go),
                         if (current == LandingSection.product) ...[
                           _Hero(size: size, onSignIn: start),
-                          section(null, l.whatTitle, _What(size: size)),
+                          sectionBlock(null, l.whatTitle, _What(size: size)),
                           Padding(
                             padding: const EdgeInsets.only(top: Space.section),
                             child: installOptions(),
                           ),
                         ],
+                        if (current == LandingSection.overview) ...[
+                          sectionBlock(
+                            LandingSection.overview,
+                            l.whatTitle,
+                            _What(size: size),
+                          ),
+                          sectionBlock(
+                            null,
+                            l.pipelineTitle,
+                            const PipelineDiagram(),
+                          ),
+                        ],
                         if (current == LandingSection.downloads)
-                          section(
+                          sectionBlock(
                             LandingSection.downloads,
                             l.downloads,
                             installOptions(),
                           ),
-                        if (current == LandingSection.howItWorks)
-                          section(
+                        if (current == LandingSection.howItWorks) ...[
+                          sectionBlock(
                             LandingSection.howItWorks,
                             l.pipelineTitle,
                             const PipelineDiagram(),
                           ),
-                        if (current == LandingSection.memory)
-                          section(
-                            LandingSection.memory,
-                            l.memoryTitle,
-                            _Memory(size: size),
-                          ),
-                        if (current == LandingSection.howItWorks) ...[
-                          section(null, l.webTitle, const _Web()),
-                          section(
+                          sectionBlock(null, l.webTitle, const _Web()),
+                          sectionBlock(
                             null,
                             l.liveTitle,
                             _Bullets([
@@ -240,14 +270,24 @@ class LandingPage extends StatelessWidget {
                             ]),
                           ),
                         ],
+                        if (current == LandingSection.memory)
+                          sectionBlock(
+                            LandingSection.memory,
+                            l.memoryTitle,
+                            _Memory(size: size),
+                          ),
                         if (current == LandingSection.engineering) ...[
-                          section(
+                          sectionBlock(
                             LandingSection.engineering,
                             l.engTitle,
                             const EngineeringContent(),
                           ),
-                          section(null, l.researchTitle, const _Research()),
-                          section(
+                          sectionBlock(
+                            null,
+                            l.researchTitle,
+                            const _Research(),
+                          ),
+                          sectionBlock(
                             null,
                             l.securityTitle,
                             _Bullets([
@@ -258,7 +298,11 @@ class LandingPage extends StatelessWidget {
                           ),
                         ],
                         if (current == LandingSection.faq)
-                          section(LandingSection.faq, l.faq, const _Faq()),
+                          sectionBlock(
+                            LandingSection.faq,
+                            l.faq,
+                            const _Faq(),
+                          ),
                         if (current == LandingSection.product)
                           Padding(
                             padding: const EdgeInsets.only(top: Space.section),
@@ -278,52 +322,224 @@ class LandingPage extends StatelessWidget {
   }
 }
 
+/// Left-anchored sub-tabs inside `/overview` and dedicated Overview sub-pages (`AS3.NAV.VOCAB`, `N06`).
+class _OverviewSubTabs extends StatelessWidget {
+  const _OverviewSubTabs({required this.current, required this.onSelect});
+  final LandingSection current;
+  final ValueChanged<LandingSection> onSelect;
+
+  static const _tabs = [
+    LandingSection.overview,
+    LandingSection.howItWorks,
+    LandingSection.memory,
+    LandingSection.engineering,
+    LandingSection.faq,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final p = Palette.from(context);
+    return Container(
+      key: const Key('overview-subtabs'),
+      margin: const EdgeInsets.only(top: Space.s20),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: p.divider)),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final tab in _tabs)
+              _SubTabButton(
+                tabKey: Key('subtab-${tab.name}'),
+                label: tab == LandingSection.overview
+                    ? l.featuresTab
+                    : tab.label(l),
+                selected: tab == current,
+                onTap: () => onSelect(tab),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SubTabButton extends StatelessWidget {
+  const _SubTabButton({
+    required this.tabKey,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+  final Key tabKey;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.from(context);
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        key: tabKey,
+        onTap: onTap,
+        hoverColor: p.subtleHover,
+        child: SizedBox(
+          height: Space.s40,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.s12),
+            child: IntrinsicWidth(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        label,
+                        style: selected
+                            ? TextStyles.body1Strong.copyWith(color: p.text)
+                            : TextStyles.body1.copyWith(color: p.text2),
+                      ),
+                    ),
+                  ),
+                  Container(
+                    height: Strokes.thicker,
+                    color: selected ? p.brandForeground1 : Colors.transparent,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Canonical Asodya v3 public top bar (`AS3.NAV.VOCAB`, `R02`, `B06`).
+///
+/// Left lockup: locked Cortex logo + clean `Cortex` title (clickable -> `/`).
+/// Left-anchored primary tabs: `Overview`, `Downloads`, `About`, `Contact`.
+/// Right controls: primary `Log in` CTA or shared user `Avatar` + compact menu.
 class LandingHeader extends StatelessWidget {
   const LandingHeader({
     super.key,
     required this.size,
     required this.onSignIn,
     required this.onSection,
+    this.current = LandingSection.product,
     this.account,
   });
+
   final SizeClass size;
+  final LandingSection current;
   final VoidCallback onSignIn;
   final ValueChanged<LandingSection> onSection;
-
-  /// The account menu that replaces "Log in" when there is a session.
   final Widget? account;
+
+  Future<void> _openExternal(String url) async {
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final p = Palette.from(context);
     final prefs = PreferencesScope.maybeOf(context);
-    // Five links fit only on the expanded width; medium and compact use a menu.
-    final compact = size != SizeClass.expanded;
+    final desktop = size == SizeClass.expanded;
+
+    Widget navTab({
+      required Key key,
+      required String label,
+      required bool active,
+      required VoidCallback onPressed,
+    }) {
+      return Semantics(
+        selected: active,
+        button: true,
+        child: TextButton(
+          key: key,
+          onPressed: onPressed,
+          style: TextButton.styleFrom(
+            foregroundColor: active ? p.text : p.text2,
+            backgroundColor: active ? p.selected : Colors.transparent,
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.s12,
+              vertical: Space.s8,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: active
+                  ? AsodyaRadius.forAccentEdge(
+                      AsodyaAccentEdge.bottom,
+                      baseRadius: Radii.control,
+                    )
+                  : BorderRadius.circular(Radii.control),
+            ),
+          ),
+          child: Text(
+            label,
+            style: active
+                ? TextStyles.body1Strong.copyWith(color: p.text)
+                : TextStyles.body1.copyWith(color: p.text2),
+          ),
+        ),
+      );
+    }
+
+    final brandLockup = InkWell(
+      key: const Key('brand-home-link'),
+      onTap: () => onSection(LandingSection.product),
+      borderRadius: BorderRadius.circular(Radii.control),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.s4,
+          vertical: Space.s4,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Semantics(
+              label: l.logoDescription,
+              image: true,
+              child: const AsodyaLogo(
+                AsodyaAppId.cortex,
+                size: Space.s28,
+                excludeFromSemantics: true,
+              ),
+            ),
+            const SizedBox(width: Space.s8),
+            Flexible(
+              child: Text(
+                'Cortex',
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyles.subtitle1.copyWith(color: p.text),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
     return Container(
       key: const Key('landing-header'),
-      height: 64,
+      height: AsodyaSpacing.topBarHeight,
       padding: EdgeInsets.symmetric(
-        horizontal: size == SizeClass.compact ? Space.s16 : Space.s24,
+        horizontal: size == SizeClass.compact ? Space.s12 : Space.s24,
       ),
       decoration: BoxDecoration(
-        color: p.background,
+        color: p.surface,
         border: Border(bottom: BorderSide(color: p.divider)),
       ),
       child: Row(
         children: [
-          Semantics(
-            label: l.logoDescription,
-            image: true,
-            child: Image.asset(
-              'lib/presentation/frontend/assets/img/logo.png',
-              width: 28,
-              height: 28,
-              excludeFromSemantics: true,
-            ),
-          ),
-          if (!compact) ...[
-            const SizedBox(width: Space.s8),
-            Text('Cortex', style: TextStyles.subtitle1),
+          if (desktop) ...[
+            brandLockup,
             const SizedBox(width: Space.s24),
             Expanded(
               child: SingleChildScrollView(
@@ -331,81 +547,124 @@ class LandingHeader extends StatelessWidget {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    for (final section in LandingSection.values)
-                      TextButton(
-                        key: Key('link-${section.name}'),
-                        onPressed: () => onSection(section),
-                        child: Text(section.label(l), style: TextStyles.body1),
+                    navTab(
+                      key: const Key('link-overview'),
+                      label: l.overview,
+                      active: current.isOverviewFamily,
+                      onPressed: () => onSection(LandingSection.overview),
+                    ),
+                    const SizedBox(width: Space.s4),
+                    navTab(
+                      key: const Key('link-downloads'),
+                      label: l.downloads,
+                      active: current == LandingSection.downloads,
+                      onPressed: () => onSection(LandingSection.downloads),
+                    ),
+                    const SizedBox(width: Space.s4),
+                    navTab(
+                      key: const Key('link-about'),
+                      label: l.about,
+                      active: false,
+                      onPressed: () =>
+                          unawaited(_openExternal(AppSettings.asodyaAboutUrl)),
+                    ),
+                    const SizedBox(width: Space.s4),
+                    navTab(
+                      key: const Key('link-contact'),
+                      label: l.contact,
+                      active: false,
+                      onPressed: () => unawaited(
+                        _openExternal(AppSettings.asodyaSupportUrl),
                       ),
+                    ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(width: Space.s16),
+            const SizedBox(width: Space.s12),
           ] else ...[
-            const SizedBox(width: Space.s8),
-            _LandingMenu(
-              prefs: size == SizeClass.compact ? prefs : null,
-              onSection: onSection,
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: brandLockup,
+              ),
             ),
             const SizedBox(width: Space.s8),
-            if (size != SizeClass.compact) const Spacer(),
           ],
-          // Language and theme: the same switches as the signed-in app.
-          if (size != SizeClass.compact && prefs != null) ...[
-            LanguageSwitch(preferences: prefs),
-            const SizedBox(width: Space.s8),
-            ThemeSwitch(preferences: prefs),
-            const SizedBox(width: Space.s16),
-          ],
-          if (account != null) ...[
-            if (size == SizeClass.compact) const Spacer(),
-            account!,
-          ] else if (size == SizeClass.compact)
-            Expanded(
-              child: AppButton(label: l.logIn, onPressed: onSignIn),
-            )
+          if (account != null)
+            account!
           else
-            AppButton(label: l.logIn, onPressed: onSignIn),
+            AppButton.primary(
+              label: l.logIn,
+              size: size == SizeClass.compact
+                  ? ButtonSize.small
+                  : ButtonSize.medium,
+              onPressed: onSignIn,
+            ),
+          SizedBox(width: size == SizeClass.compact ? Space.s4 : Space.s8),
+          _LandingMenu(
+            prefs: prefs,
+            includeNavigation: !desktop,
+            onSection: onSection,
+            onOpenExternal: _openExternal,
+          ),
         ],
       ),
     );
   }
 }
 
-/// Account menu of the landing header with a session (#75): the 32 px
-/// avatar opens a menu with the email and "Log out".
+/// Account menu in the public header when a session is active.
 class LandingAccountMenu extends StatefulWidget {
   const LandingAccountMenu({
     super.key,
     required this.onLogOut,
     this.emailLoader,
+    this.accountLoader,
   });
   final VoidCallback onLogOut;
   final Future<String?> Function()? emailLoader;
+  final Future<UserAccountInfo?> Function()? accountLoader;
   @override
   State<LandingAccountMenu> createState() => _LandingAccountMenuState();
 }
 
 class _LandingAccountMenuState extends State<LandingAccountMenu> {
   String? email;
+  String? userUuidId;
 
   @override
   void initState() {
     super.initState();
-    widget.emailLoader?.call().then((value) {
-      if (mounted && value != null) setState(() => email = value);
-    });
+    if (widget.accountLoader != null) {
+      widget.accountLoader!().then((account) {
+        if (mounted && account != null) {
+          setState(() {
+            email = account.email;
+            userUuidId = account.userUuidId;
+          });
+        }
+      });
+    } else {
+      widget.emailLoader?.call().then((value) {
+        if (mounted && value != null) setState(() => email = value);
+      });
+    }
+  }
+
+  Future<void> _openExternal(String url) async {
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final p = Palette.from(context);
+    final prefs = PreferencesScope.maybeOf(context);
     return MenuAnchor(
       clipBehavior: Clip.none,
       style: (Theme.of(context).menuTheme.style ?? const MenuStyle()).copyWith(
-        minimumSize: const WidgetStatePropertyAll(Size(200, 0)),
+        minimumSize: const WidgetStatePropertyAll(Size(220, 0)),
       ),
       menuChildren: [
         Padding(
@@ -422,8 +681,65 @@ class _LandingAccountMenuState extends State<LandingAccountMenu> {
         ),
         const MenuGroupDivider(),
         MenuItemButton(
+          key: const Key('landing-profile'),
+          leadingIcon: const AppIcon(AppIcons.profile),
+          onPressed: () =>
+              unawaited(_openExternal(AppSettings.asodyaProfileUrl)),
+          child: Text(l.profile),
+        ),
+        MenuItemButton(
+          key: const Key('landing-support'),
+          leadingIcon: const AppIcon(AppIcons.support),
+          onPressed: () =>
+              unawaited(_openExternal(AppSettings.cortexSupportUrl)),
+          child: Text(l.support),
+        ),
+        if (prefs != null) ...[
+          const MenuGroupDivider(),
+          ListenableBuilder(
+            listenable: prefs,
+            builder: (context, _) => Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.s8,
+                vertical: Space.s4,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l.language,
+                          style: TextStyles.caption1.copyWith(color: p.muted),
+                        ),
+                      ),
+                      const SizedBox(width: Space.s12),
+                      LanguageSwitch(preferences: prefs),
+                    ],
+                  ),
+                  const SizedBox(height: Space.s6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l.themeSwitch,
+                          style: TextStyles.caption1.copyWith(color: p.muted),
+                        ),
+                      ),
+                      const SizedBox(width: Space.s12),
+                      ThemeSwitch(preferences: prefs),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+        const MenuGroupDivider(),
+        MenuItemButton(
           key: const Key('landing-log-out'),
-          leadingIcon: const Icon(AppIcons.logOut),
+          leadingIcon: const AppIcon(AppIcons.logOut),
           onPressed: widget.onLogOut,
           child: Text(l.logOut),
         ),
@@ -433,23 +749,32 @@ class _LandingAccountMenuState extends State<LandingAccountMenu> {
         tooltip: l.account,
         onPressed: () =>
             controller.isOpen ? controller.close() : controller.open(),
-        icon: AccountAvatar(email: email),
+        icon: AccountAvatar(email: email, userUuidId: userUuidId),
       ),
     );
   }
 }
 
-/// Menu of the landing header at medium and compact width: the pages and,
-/// at compact width, the language and theme switches.
+/// Compact menu holding theme/language preferences and mobile navigation links.
 class _LandingMenu extends StatelessWidget {
-  const _LandingMenu({required this.prefs, required this.onSection});
+  const _LandingMenu({
+    required this.prefs,
+    required this.includeNavigation,
+    required this.onSection,
+    required this.onOpenExternal,
+  });
+
   final Preferences? prefs;
+  final bool includeNavigation;
   final ValueChanged<LandingSection> onSection;
+  final Future<void> Function(String url) onOpenExternal;
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final p = Palette.from(context);
-    final prefs = this.prefs;
+    final activePrefs = prefs;
+
     Widget row(String label, Widget control) => Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: Space.s8,
@@ -468,27 +793,56 @@ class _LandingMenu extends StatelessWidget {
         ],
       ),
     );
+
     return MenuAnchor(
       clipBehavior: Clip.none,
       menuChildren: [
-        for (final s in LandingSection.values)
+        if (includeNavigation) ...[
           MenuEnter(
             child: MenuItemButton(
-              key: Key('menu-${s.name}'),
-              onPressed: () => onSection(s),
-              child: Text(s.label(l)),
+              key: const Key('menu-overview'),
+              leadingIcon: const AppIcon(AppIcons.overview),
+              onPressed: () => onSection(LandingSection.overview),
+              child: Text(l.overview),
             ),
           ),
-        if (prefs != null) ...[
-          const MenuEnter(child: MenuGroupDivider()),
+          MenuEnter(
+            child: MenuItemButton(
+              key: const Key('menu-downloads'),
+              leadingIcon: const AppIcon(AppIcons.download),
+              onPressed: () => onSection(LandingSection.downloads),
+              child: Text(l.downloads),
+            ),
+          ),
+          MenuEnter(
+            child: MenuItemButton(
+              key: const Key('menu-about'),
+              leadingIcon: const AppIcon(AppIcons.info),
+              onPressed: () =>
+                  unawaited(onOpenExternal(AppSettings.asodyaAboutUrl)),
+              child: Text(l.about),
+            ),
+          ),
+          MenuEnter(
+            child: MenuItemButton(
+              key: const Key('menu-contact'),
+              leadingIcon: const AppIcon(AppIcons.support),
+              onPressed: () =>
+                  unawaited(onOpenExternal(AppSettings.asodyaSupportUrl)),
+              child: Text(l.contact),
+            ),
+          ),
+        ],
+        if (activePrefs != null) ...[
+          if (includeNavigation) const MenuEnter(child: MenuGroupDivider()),
           MenuEnter(
             child: ListenableBuilder(
-              listenable: prefs,
+              listenable: activePrefs,
               builder: (context, _) => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  row(l.language, LanguageSwitch(preferences: prefs)),
-                  row(l.themeSwitch, ThemeSwitch(preferences: prefs)),
+                  row(l.language, LanguageSwitch(preferences: activePrefs)),
+                  row(l.themeSwitch, ThemeSwitch(preferences: activePrefs)),
                 ],
               ),
             ),
@@ -498,7 +852,7 @@ class _LandingMenu extends StatelessWidget {
       builder: (context, controller, _) => IconButton(
         key: const Key('section-menu'),
         tooltip: l.menu,
-        icon: const Icon(AppIcons.menu),
+        icon: const AppIcon(AppIcons.menu),
         onPressed: () =>
             controller.isOpen ? controller.close() : controller.open(),
       ),
@@ -506,59 +860,7 @@ class _LandingMenu extends StatelessWidget {
   }
 }
 
-/// The landing images, bundled in `lib/presentation/frontend/assets/images/`.
-/// Each photo shows whole, beside its text, with no crop, overlay or opacity (#72).
-abstract final class LandingImages {
-  static const _dir = 'lib/presentation/frontend/assets/images';
-  static const hero = '$_dir/hero_branding_badge_unsplash.webp';
-  static const memory = '$_dir/glassmorphic_card_surface_pexels.webp';
-  static const web = '$_dir/mesh_ambient_wallpaper_pexels.webp';
-  static const files = '$_dir/aurora_backdrop_gradient_unsplash.webp';
-  static const workflows = '$_dir/abstract_creativity_vector_undraw.svg';
-  static const ideation = '$_dir/lightbulb_ideation_graphic_undraw.svg';
-  static const multimodal = '$_dir/vision_concept_art_undraw.svg';
-  static const performance = '$_dir/workflow_speed_glyph_freepik.svg';
-
-  /// Width / height of each photo, so the layout does not jump on load.
-  static const ratios = {
-    hero: 1200 / 630,
-    memory: 408 / 480,
-    web: 408 / 480,
-    files: 816 / 959,
-  };
-
-  static const all = [
-    hero,
-    memory,
-    web,
-    files,
-    workflows,
-    ideation,
-    multimodal,
-    performance,
-  ];
-}
-
-/// One original photo: whole, radius 8, no overlay.
-class LandingPhoto extends StatelessWidget {
-  const LandingPhoto(this.asset, {super.key});
-  final String asset;
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(Radii.dialog),
-    child: AspectRatio(
-      aspectRatio: LandingImages.ratios[asset]!,
-      child: Image.asset(
-        asset,
-        fit: BoxFit.contain,
-        excludeFromSemantics: true,
-      ),
-    ),
-  );
-}
-
-/// Text and visual side by side (medium and expanded) or stacked, text
-/// first (compact). [flip] puts the visual on the left.
+/// Text and visual side by side on tablet/desktop or stacked on compact mobile.
 class _SideBySide extends StatelessWidget {
   const _SideBySide({
     required this.size,
@@ -581,11 +883,11 @@ class _SideBySide extends StatelessWidget {
         ],
       );
     }
-    final gap = size == SizeClass.expanded ? Space.s56 : Space.s32;
+    final gap = size == SizeClass.expanded ? Space.s48 : Space.s32;
     final children = [
-      Expanded(child: text),
+      Expanded(flex: 3, child: text),
       SizedBox(width: gap),
-      Expanded(child: visual),
+      Expanded(flex: 2, child: visual),
     ];
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -594,7 +896,7 @@ class _SideBySide extends StatelessWidget {
   }
 }
 
-/// Final call to action: a plain card with the last line and the button.
+/// Final CTA card with asymmetric `0px` top accent stripe (`AS3.RULE.02`).
 class _FinalAction extends StatelessWidget {
   const _FinalAction({required this.size, required this.onSignIn});
   final SizeClass size;
@@ -610,7 +912,8 @@ class _FinalAction extends StatelessWidget {
     final button = AppButton.primary(label: l.startChat, onPressed: onSignIn);
     return AppCard(
       key: const Key('landing-final-action'),
-      radius: Radii.dialog,
+      accentEdge: AsodyaAccentEdge.top,
+      accentColor: p.brandPurple,
       padding: const EdgeInsets.all(Space.s32),
       child: size == SizeClass.compact
           ? Column(
@@ -632,10 +935,13 @@ class _FinalAction extends StatelessWidget {
   }
 }
 
+/// Landing hero pairing Cortex copy and CLI quick-install with a transparent
+/// floating Cyber 3D character (`C3D4_fluent`) and live Next-Token Selection demo.
 class _Hero extends StatelessWidget {
   const _Hero({required this.size, required this.onSignIn});
   final SizeClass size;
   final VoidCallback onSignIn;
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -643,8 +949,12 @@ class _Hero extends StatelessWidget {
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l.heroLabel, style: TextStyles.caption1.copyWith(color: p.muted)),
-        const SizedBox(height: Space.s12),
+        AsodyaBadge(
+          label: l.heroLabel,
+          tone: AsodyaBadgeTone.info,
+          accentEdge: AsodyaAccentEdge.left,
+        ),
+        const SizedBox(height: Space.s16),
         Semantics(
           header: true,
           child: Text(
@@ -675,13 +985,20 @@ class _Hero extends StatelessWidget {
         ),
       ],
     );
-    const photo = LandingPhoto(LandingImages.hero, key: Key('hero-image'));
+
+    const heroVisual = Center(
+      key: Key('hero-image'),
+      child: AsodyaFloatingAvatar(
+        castMember: AsodyaCastMember.woman,
+        pose: AsodyaCastPose.welcome,
+        height: 272,
+      ),
+    );
+
     const demo = LandingInspectionDemo();
-    // cortex#81: the text and the image side by side, then the real
-    // inspection example at full content width, like the approved
-    // prototype. Compact order: text, example, image.
+
     return Padding(
-      padding: const EdgeInsets.only(top: Space.s48),
+      padding: const EdgeInsets.only(top: Space.s40),
       child: size == SizeClass.compact
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -690,13 +1007,13 @@ class _Hero extends StatelessWidget {
                 const SizedBox(height: Space.s32),
                 demo,
                 const SizedBox(height: Space.s32),
-                photo,
+                heroVisual,
               ],
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _SideBySide(size: size, text: text, visual: photo),
+                _SideBySide(size: size, text: text, visual: heroVisual),
                 const SizedBox(height: Space.s56),
                 demo,
               ],
@@ -705,145 +1022,194 @@ class _Hero extends StatelessWidget {
   }
 }
 
-/// What it does (#72): one row per feature, its text and its visual side by
-/// side. The sides alternate on wide screens.
+/// Sculptural Cyberpunk 3D icon badge paired to the active theme brightness.
+class _CyberIconVisual extends StatelessWidget {
+  const _CyberIconVisual({required this.iconId, this.size = 64});
+  final AsodyaCyber3dIconId iconId;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final ref = AsodyaCyber3dCatalog.resolveIconById(
+      iconId,
+      brightness: Theme.of(context).brightness,
+    );
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Image.asset(
+        ref.assetPath,
+        package: ref.packageName,
+        fit: BoxFit.contain,
+        excludeFromSemantics: true,
+      ),
+    );
+  }
+}
+
+/// Core capability showcase using non-stretching asymmetric `0px` accent stripe
+/// cards (`AS3.RULE.01`, `AS3.RULE.02`), sculptural Cyber 3D icons, and live `ChatDemo`.
 class _What extends StatelessWidget {
   const _What({required this.size});
   final SizeClass size;
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final p = Palette.from(context);
-    Widget text(String word, String title, String body, Widget ui) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          height: Space.s32,
-          child: SvgPicture.asset(
-            word,
-            fit: BoxFit.contain,
-            alignment: Alignment.centerLeft,
-            excludeFromSemantics: true,
-          ),
-        ),
-        const SizedBox(height: Space.s16),
-        Text(title, style: TextStyles.title3.copyWith(color: p.text)),
-        const SizedBox(height: Space.s8),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: Text(body, style: TextStyles.body2.copyWith(color: p.text2)),
-        ),
-        const SizedBox(height: Space.s16),
-        ui,
-      ],
-    );
-    // Portrait photos keep a modest width beside the text.
-    Widget photo(String asset) => Align(
-      alignment: Alignment.center,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 280),
-        child: LandingPhoto(asset),
+
+    Widget featureCard({
+      required Color accent,
+      required AsodyaCyber3dIconId iconId,
+      required String title,
+      required String body,
+      required Widget preview,
+    }) => AppCard(
+      accentEdge: AsodyaAccentEdge.left,
+      accentColor: accent,
+      padding: const EdgeInsets.all(Space.s20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _CyberIconVisual(iconId: iconId, size: 56),
+          const SizedBox(height: Space.s16),
+          Text(title, style: TextStyles.subtitle1.copyWith(color: p.text)),
+          const SizedBox(height: Space.s8),
+          Text(body, style: TextStyles.body1.copyWith(color: p.text2)),
+          const SizedBox(height: Space.s16),
+          preview,
+        ],
       ),
     );
-    final rows = [
-      _SideBySide(
-        size: size,
-        text: text(
-          LandingImages.workflows,
-          l.whatMemory,
-          l.whatMemoryText,
-          Wrap(
-            spacing: Space.s8,
-            runSpacing: Space.s8,
-            children: [
-              const Chip(
-                visualDensity: Controls.tagDensity,
-                label: Text('tag: cortex'),
-              ),
-              Chip(
-                visualDensity: Controls.tagDensity,
-                label: Text(l.usedMemories(2)),
-              ),
-            ],
-          ),
+
+    final cards = [
+      featureCard(
+        accent: p.brandPurple,
+        iconId: AsodyaCyber3dIconId.folder,
+        title: l.whatMemory,
+        body: l.whatMemoryText,
+        preview: Wrap(
+          spacing: Space.s8,
+          runSpacing: Space.s8,
+          children: [
+            const Chip(
+              visualDensity: Controls.tagDensity,
+              label: Text('tag: cortex'),
+            ),
+            Chip(
+              visualDensity: Controls.tagDensity,
+              label: Text(l.usedMemories(2)),
+            ),
+          ],
         ),
-        visual: photo(LandingImages.memory),
       ),
-      _SideBySide(
-        size: size,
-        flip: true,
-        text: text(
-          LandingImages.performance,
-          l.whatWeb,
-          l.whatWebText,
-          Wrap(
-            spacing: Space.s8,
-            runSpacing: Space.s8,
-            children: [
-              AppChip(label: l.webFast, selected: true, onSelected: (_) {}),
-              AppChip(label: l.webMedium, onSelected: (_) {}),
-              AppChip(label: l.webDeep, onSelected: (_) {}),
-            ],
-          ),
+      featureCard(
+        accent: p.brandCyan,
+        iconId: AsodyaCyber3dIconId.chart,
+        title: l.whatWeb,
+        body: l.whatWebText,
+        preview: Wrap(
+          spacing: Space.s8,
+          runSpacing: Space.s8,
+          children: [
+            AppChip(label: l.webFast, selected: true, onSelected: (_) {}),
+            AppChip(label: l.webMedium, onSelected: (_) {}),
+            AppChip(label: l.webDeep, onSelected: (_) {}),
+          ],
         ),
-        visual: photo(LandingImages.web),
       ),
-      _SideBySide(
-        size: size,
-        text: text(
-          LandingImages.multimodal,
-          l.whatFiles,
-          l.whatFilesText,
-          const Wrap(
-            spacing: Space.s8,
-            runSpacing: Space.s8,
-            children: [
-              Chip(
-                visualDensity: Controls.tagDensity,
-                avatar: Icon(AppIcons.file),
-                label: Text('report.pdf'),
-              ),
-              Chip(
-                visualDensity: Controls.tagDensity,
-                avatar: Icon(AppIcons.activity),
-                label: Text('note.ogg'),
-              ),
-            ],
-          ),
-        ),
-        visual: photo(LandingImages.files),
-      ),
-      // The live demo shows the thinking steps; it is the visual here.
-      _SideBySide(
-        size: size,
-        flip: true,
-        text: text(
-          LandingImages.ideation,
-          l.whatThinking,
-          l.whatThinkingText,
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final r in [l.rolePlan, l.roleWork, l.roleCheck])
-                NoticeLine(message: '${l.stepThinking}: $r'),
-            ],
-          ),
-        ),
-        visual: const AppCard(
-          key: Key('landing-demo'),
-          radius: Radii.dialog,
-          padding: EdgeInsets.all(Space.s16),
-          child: ChatDemo(),
+      featureCard(
+        accent: p.brandGreen,
+        iconId: AsodyaCyber3dIconId.note,
+        title: l.whatFiles,
+        body: l.whatFilesText,
+        preview: const Wrap(
+          spacing: Space.s8,
+          runSpacing: Space.s8,
+          children: [
+            Chip(
+              visualDensity: Controls.tagDensity,
+              avatar: AppIcon(AppIcons.file, size: IconSizes.small),
+              label: Text('report.pdf'),
+            ),
+            Chip(
+              visualDensity: Controls.tagDensity,
+              avatar: AppIcon(AppIcons.activity, size: IconSizes.small),
+              label: Text('note.ogg'),
+            ),
+          ],
         ),
       ),
     ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (i, r) in rows.indexed) ...[
-          if (i > 0) const SizedBox(height: Space.section),
-          r,
-        ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final maxW = constraints.maxWidth;
+            final cols = size == SizeClass.expanded
+                ? 3
+                : size == SizeClass.medium
+                ? 2
+                : 1;
+            final cardWidth = cols == 1
+                ? math.min(maxW, AsodyaSpacing.cardDefaultMaxWidth)
+                : math.min(
+                    (maxW - Space.s16 * (cols - 1)) / cols,
+                    AsodyaSpacing.cardDefaultMaxWidth,
+                  );
+            return Wrap(
+              spacing: Space.s16,
+              runSpacing: Space.s16,
+              children: [
+                for (final card in cards)
+                  SizedBox(width: cardWidth, child: card),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: Space.s40),
+        _SideBySide(
+          size: size,
+          flip: true,
+          text: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _CyberIconVisual(iconId: AsodyaCyber3dIconId.shield, size: 56),
+              const SizedBox(height: Space.s16),
+              Text(
+                l.whatThinking,
+                style: TextStyles.title3.copyWith(color: p.text),
+              ),
+              const SizedBox(height: Space.s8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Text(
+                  l.whatThinkingText,
+                  style: TextStyles.body2.copyWith(color: p.text2),
+                ),
+              ),
+              const SizedBox(height: Space.s16),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final r in [l.rolePlan, l.roleWork, l.roleCheck]) ...[
+                    NoticeLine(message: '${l.stepThinking}: $r'),
+                    const SizedBox(height: Space.s6),
+                  ],
+                ],
+              ),
+            ],
+          ),
+          visual: AppCard(
+            key: const Key('landing-demo'),
+            accentEdge: AsodyaAccentEdge.top,
+            accentColor: p.brandCyan,
+            padding: const EdgeInsets.all(Space.s16),
+            child: const ChatDemo(),
+          ),
+        ),
       ],
     );
   }
@@ -910,7 +1276,6 @@ class _Web extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final p = Palette.from(context);
-    // Values of cortex_api config.rs (areas 4 and 5).
     final rows = [
       [l.webFast, '1', l.webFastPages, '0', l.seconds(15)],
       [l.webMedium, '3', l.webMediumPages, '1', l.seconds(30)],
@@ -1067,7 +1432,6 @@ class _Bullets extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    // The 4 px dot is centered on the first text line.
                     padding: EdgeInsets.only(
                       top:
                           (TextStyles.body2.fontSize! *
@@ -1078,7 +1442,7 @@ class _Bullets extends StatelessWidget {
                     child: Container(
                       width: Space.s4,
                       height: Space.s4,
-                      color: p.text,
+                      color: p.brandForeground1,
                     ),
                   ),
                   const SizedBox(width: Space.s12),
@@ -1092,34 +1456,65 @@ class _Bullets extends StatelessWidget {
   }
 }
 
+/// Canonical Asodya v3 public footer (`Privacy`, `Terms`, `Consent`, `Support`, `About`,
+/// plus Rule 29 single-line [AsodyaVersionLabel]).
 class _Footer extends StatelessWidget {
   const _Footer();
+
+  Future<void> _open(String url) async {
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final p = Palette.from(context);
     return Container(
+      key: const Key('landing-footer'),
       margin: const EdgeInsets.only(top: Space.section),
       padding: const EdgeInsets.symmetric(vertical: Space.s24),
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: p.divider)),
       ),
       child: Wrap(
-        spacing: Space.s24,
+        spacing: Space.s20,
         runSpacing: Space.s8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           TextButton(
-            onPressed: () => launchUrl(Uri.parse(asodyaSite)),
-            child: const Text('Asodya'),
+            key: const Key('footer-privacy'),
+            onPressed: () => unawaited(_open(AppSettings.asodyaPrivacyUrl)),
+            child: Text(l.legalPrivacyShort),
           ),
           TextButton(
-            onPressed: () => launchUrl(Uri.parse(hippocampusRepo)),
+            key: const Key('footer-terms'),
+            onPressed: () => unawaited(_open(AppSettings.asodyaTermsUrl)),
+            child: Text(l.legalTermsShort),
+          ),
+          TextButton(
+            key: const Key('footer-consent'),
+            onPressed: () => unawaited(_open(AppSettings.asodyaConsentUrl)),
+            child: Text(l.legalConsent),
+          ),
+          TextButton(
+            key: const Key('footer-support'),
+            onPressed: () => unawaited(_open(AppSettings.cortexSupportUrl)),
+            child: Text(l.support),
+          ),
+          TextButton(
+            key: const Key('footer-about'),
+            onPressed: () => unawaited(_open(AppSettings.asodyaAboutUrl)),
+            child: Text(l.about),
+          ),
+          TextButton(
+            key: const Key('footer-hippocampus'),
+            onPressed: () => unawaited(_open(hippocampusRepo)),
             child: const Text('Hippocampus'),
           ),
-          Text(
-            AppSettings.buildVersion,
-            maxLines: 1,
-            style: TextStyles.caption1.copyWith(color: p.muted),
+          AsodyaVersionLabel(
+            key: const Key('footer-version'),
+            version: AppSettings.appVersion,
+            deployedAt: AppSettings.deployedAt,
           ),
         ],
       ),

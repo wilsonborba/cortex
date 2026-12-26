@@ -1,6 +1,14 @@
-import 'package:flutter/services.dart';
+import 'dart:async';
+
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../core/settings.dart';
+import '../../../dal/local/legal_consent_store.dart';
+import '../../../dal/remote/auth_api_adapter.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../preferences.dart';
 import '../theme/app_icons.dart';
@@ -15,15 +23,11 @@ import 'legal_acceptance_panel.dart';
 class _Destination {
   const _Destination(this.path, this.icon, this.selectedIcon, this.label);
   final String path;
-
-  /// Regular glyph at rest, filled glyph when selected (Fluent rule).
-  final IconData icon, selectedIcon;
-  IconData iconFor(bool selected) => selected ? selectedIcon : icon;
+  final AsodyaIconData icon, selectedIcon;
+  AsodyaIconData iconFor(bool selected) => selected ? selectedIcon : icon;
   final String Function(AppLocalizations) label;
 }
 
-/// Chats is a rail item only: the sidebar shows the chat history instead.
-/// Memory and Personas are tabs of Settings (#62 update).
 final _chats = _Destination(
   '/v1/chats',
   AppIcons.chats,
@@ -37,9 +41,7 @@ final _remote = _Destination(
   (l) => l.remoteSessionsTitle,
 );
 
-const _logo = 'lib/presentation/frontend/assets/img/logo.png';
-
-/// The 4 x 20 px selected indicator bar with a circular radius (#62).
+/// Sharp `0px` active indicator bar (`AS3.RULE.02`, `N06`).
 class _Indicator extends StatelessWidget {
   const _Indicator({required this.selected});
   final bool selected;
@@ -48,39 +50,45 @@ class _Indicator extends StatelessWidget {
     final p = Palette.from(context);
     return Container(
       width: Strokes.navIndicator,
-      height: Space.s20,
-      decoration: BoxDecoration(
-        color: selected ? p.brandForeground1 : Colors.transparent,
-        borderRadius: BorderRadius.circular(Radii.circular),
-      ),
+      height: Space.s24,
+      color: selected ? p.brandForeground1 : Colors.transparent,
     );
   }
 }
 
-/// Fluent nav item (#62): height 40, padding 10 10 10 8, radius 4, icon 20,
-/// gap 8, `body1` `text2`. Hover `subtleHover`. Selected: `selected` fill,
-/// `body1Strong` `text`, filled icon and the indicator bar.
+/// Workspace sidebar navigation item with sharp `0px` left active indicator.
 class _NavItem extends StatelessWidget {
   const _NavItem({
-    required this.destination,
+    required this.itemKey,
+    required this.icon,
+    required this.label,
     required this.selected,
     required this.onTap,
   });
-  final _Destination destination;
+  final Key itemKey;
+  final AsodyaIconData icon;
+  final String label;
   final bool selected;
   final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
     final p = Palette.from(context);
+    final radius = selected
+        ? AsodyaRadius.forAccentEdge(
+            AsodyaAccentEdge.left,
+            baseRadius: Radii.control,
+          )
+        : BorderRadius.circular(Radii.control);
     return Semantics(
       selected: selected,
+      button: true,
       child: Material(
         color: selected ? p.selected : Colors.transparent,
-        borderRadius: BorderRadius.circular(Radii.control),
+        borderRadius: radius,
         child: InkWell(
-          key: Key('nav-${destination.path}'),
-          borderRadius: BorderRadius.circular(Radii.control),
+          key: itemKey,
+          borderRadius: radius,
           hoverColor: p.subtleHover,
           onTap: onTap,
           child: SizedBox(
@@ -90,22 +98,22 @@ class _NavItem extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    Space.s10,
-                    Space.s10,
+                    Space.s12,
+                    Space.s8,
                     Space.s10,
                     Space.s8,
                   ),
                   child: Row(
                     children: [
-                      Icon(
-                        destination.iconFor(selected),
+                      AppIcon(
+                        icon,
                         size: IconSizes.navigation,
-                        color: selected ? p.text : p.text2,
+                        color: selected ? p.brandForeground1 : p.text2,
                       ),
                       const SizedBox(width: Space.s8),
                       Expanded(
                         child: Text(
-                          destination.label(l),
+                          label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: selected
@@ -126,8 +134,7 @@ class _NavItem extends StatelessWidget {
   }
 }
 
-/// Rail item (#62): a 40 x 40 icon only button with a tooltip; selected uses
-/// the filled icon and the indicator bar.
+/// Collapsed rail icon item with tooltip and sharp `0px` active indicator.
 class _RailItem extends StatelessWidget {
   const _RailItem({
     required this.tooltip,
@@ -137,13 +144,19 @@ class _RailItem extends StatelessWidget {
     this.itemKey,
   });
   final String tooltip;
-  final IconData icon;
+  final AsodyaIconData icon;
   final VoidCallback onPressed;
   final bool selected;
   final Key? itemKey;
   @override
   Widget build(BuildContext context) {
     final p = Palette.from(context);
+    final radius = selected
+        ? AsodyaRadius.forAccentEdge(
+            AsodyaAccentEdge.left,
+            baseRadius: Radii.control,
+          )
+        : BorderRadius.circular(Radii.control);
     return SizedBox(
       width: Space.railWidth,
       height: Space.s40,
@@ -158,19 +171,17 @@ class _RailItem extends StatelessWidget {
               fixedSize: const Size.square(Space.s40),
               minimumSize: const Size.square(Space.s40),
               backgroundColor: selected ? p.selected : null,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(Radii.control),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: radius),
             ),
-            icon: Icon(
+            icon: AppIcon(
               icon,
               size: IconSizes.navigation,
-              color: selected ? p.text : p.text2,
+              color: selected ? p.brandForeground1 : p.text2,
             ),
             onPressed: onPressed,
           ),
           Positioned(
-            left: Space.s4,
+            left: 0,
             child: _Indicator(selected: selected),
           ),
         ],
@@ -188,19 +199,25 @@ class AppShell extends StatefulWidget {
     required this.onLogOut,
     this.chatList,
     this.emailLoader,
+    this.accountLoader,
     this.legalEnabled = false,
     this.legalOnMissingSession,
     this.legalPanel,
+    this.legalConsentStore,
   });
+
   final String location;
   final Widget child;
   final DetailsController details;
   final VoidCallback onLogOut;
   final Widget? chatList;
   final Future<String?> Function()? emailLoader;
+  final Future<UserAccountInfo?> Function()? accountLoader;
   final bool legalEnabled;
   final Future<void> Function()? legalOnMissingSession;
   final Widget? legalPanel;
+  final LegalConsentStore? legalConsentStore;
+
   @override
   State<AppShell> createState() => _AppShellState();
 }
@@ -208,25 +225,44 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   final fallback = Preferences();
   String? email;
+  String? userUuidId;
   int emailGeneration = 0;
+
   @override
   void initState() {
     super.initState();
     final generation = emailGeneration;
-    widget.emailLoader
-        ?.call()
-        .then((value) {
-          if (mounted && generation == emailGeneration) {
-            setState(() => email = value);
-          }
-        })
-        .catchError((Object _) {});
+    if (widget.accountLoader != null) {
+      widget.accountLoader!()
+          .then((account) {
+            if (mounted && generation == emailGeneration && account != null) {
+              setState(() {
+                email = account.email;
+                userUuidId = account.userUuidId;
+              });
+            }
+          })
+          .catchError((Object _) {});
+    } else {
+      widget.emailLoader
+          ?.call()
+          .then((value) {
+            if (mounted && generation == emailGeneration) {
+              setState(() => email = value);
+            }
+          })
+          .catchError((Object _) {});
+    }
   }
 
   @override
   void dispose() {
     fallback.dispose();
     super.dispose();
+  }
+
+  Future<void> _openExternal(String url) async {
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
   }
 
   Widget _account(
@@ -240,9 +276,13 @@ class _AppShellState extends State<AppShell> {
     onSettings: onSettings,
     onUsage: onUsage,
     email: email,
+    userUuidId: userUuidId,
     iconOnly: iconOnly,
     onLogOut: () {
-      setState(() => email = null);
+      setState(() {
+        email = null;
+        userUuidId = null;
+      });
       widget.onLogOut();
     },
   );
@@ -250,9 +290,6 @@ class _AppShellState extends State<AppShell> {
   bool _at(String path) =>
       widget.location == path || widget.location.startsWith('$path/');
 
-  /// Sidebar (#62): width 260, `surface`, 1 px `divider` on the right, no
-  /// shadow and no radius. Logo and hamburger, New chat (the one primary
-  /// button), Temporary chat, Usage, the chat history and the account menu.
   Widget _sidebar(
     BuildContext context,
     Preferences prefs, {
@@ -278,10 +315,9 @@ class _AppShellState extends State<AppShell> {
         children: [
           Row(
             children: [
-              Image.asset(
-                _logo,
-                width: Space.s28,
-                height: Space.s28,
+              const AsodyaLogo(
+                AsodyaAppId.cortex,
+                size: Space.s28,
                 excludeFromSemantics: true,
               ),
               const SizedBox(width: Space.s8),
@@ -298,7 +334,7 @@ class _AppShellState extends State<AppShell> {
                   fixedSize: const Size.square(Space.s32),
                   minimumSize: const Size.square(Space.s32),
                 ),
-                icon: Icon(
+                icon: AppIcon(
                   drawer ? AppIcons.close : AppIcons.menu,
                   size: IconSizes.navigation,
                 ),
@@ -329,16 +365,44 @@ class _AppShellState extends State<AppShell> {
           ),
           const SizedBox(height: Space.s16),
           _NavItem(
-            destination: _remote,
+            itemKey: Key('nav-${_remote.path}'),
+            icon: _remote.iconFor(_at(_remote.path)),
+            label: _remote.label(l),
             selected: _at(_remote.path),
             onTap: () => go(_remote.path),
           ),
           Expanded(
             child:
                 widget.chatList ??
-                EmptyState(title: l.noChatsYet, icon: AppIcons.chats),
+                EmptyState(
+                  title: l.noChatsYet,
+                  icon: AppIcons.chats,
+                  size: AsodyaStateSize.compact,
+                ),
           ),
-          const SizedBox(height: Space.s8),
+          const Divider(),
+          const SizedBox(height: Space.s4),
+          _NavItem(
+            itemKey: const Key('nav-support'),
+            icon: AppIcons.support,
+            label: l.support,
+            selected: false,
+            onTap: () {
+              if (drawer) Navigator.of(context).pop();
+              unawaited(_openExternal(AppSettings.cortexSupportUrl));
+            },
+          ),
+          _NavItem(
+            itemKey: const Key('nav-profile'),
+            icon: AppIcons.profile,
+            label: l.profile,
+            selected: false,
+            onTap: () {
+              if (drawer) Navigator.of(context).pop();
+              unawaited(_openExternal(AppSettings.asodyaProfileUrl));
+            },
+          ),
+          const SizedBox(height: Space.s4),
           _account(
             prefs,
             onSettings: () {
@@ -355,7 +419,6 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  /// Rail (#62): 48 wide, icon only items 40 x 40 with tooltips.
   Widget _rail(BuildContext context, Preferences prefs, bool expandable) {
     final l = AppLocalizations.of(context);
     final p = Palette.from(context);
@@ -400,14 +463,28 @@ class _AppShellState extends State<AppShell> {
             const SizedBox(height: Space.s2),
           ],
           const Spacer(),
+          _RailItem(
+            itemKey: const Key('rail-support'),
+            tooltip: l.support,
+            icon: AppIcons.support,
+            onPressed: () =>
+                unawaited(_openExternal(AppSettings.cortexSupportUrl)),
+          ),
+          const SizedBox(height: Space.s2),
+          _RailItem(
+            itemKey: const Key('rail-profile'),
+            tooltip: l.profile,
+            icon: AppIcons.profile,
+            onPressed: () =>
+                unawaited(_openExternal(AppSettings.asodyaProfileUrl)),
+          ),
+          const SizedBox(height: Space.s4),
           _account(prefs, iconOnly: true),
         ],
       ),
     );
   }
 
-  /// Inline details panel (#62): width 320, `surface`, 1 px `divider` on the
-  /// left, header `subtitle2` with a subtle 32 close button.
   Widget _details(BuildContext context) => ValueListenableBuilder<Widget?>(
     valueListenable: widget.details,
     builder: (context, content, _) {
@@ -424,6 +501,7 @@ class _AppShellState extends State<AppShell> {
       );
     },
   );
+
   @override
   Widget build(BuildContext context) {
     final prefs = PreferencesScope.maybeOf(context) ?? fallback;
@@ -436,6 +514,7 @@ class _AppShellState extends State<AppShell> {
           final compact = size == SizeClass.compact;
           final expanded = size == SizeClass.expanded;
           final l = AppLocalizations.of(context);
+          final p = Palette.from(context);
           return CallbackShortcuts(
             bindings: {
               const SingleActivator(LogicalKeyboardKey.escape):
@@ -444,12 +523,31 @@ class _AppShellState extends State<AppShell> {
             child: Scaffold(
               appBar: compact
                   ? AppBar(
-                      title: const Text('Cortex'),
+                      toolbarHeight: AsodyaSpacing.mobileHeaderHeight,
+                      backgroundColor: p.surface,
+                      surfaceTintColor: Colors.transparent,
+                      elevation: 0,
+                      bottom: PreferredSize(
+                        preferredSize: const Size.fromHeight(1),
+                        child: Divider(height: 1, color: p.divider),
+                      ),
+                      title: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AsodyaLogo(
+                            AsodyaAppId.cortex,
+                            size: Space.s24,
+                            excludeFromSemantics: true,
+                          ),
+                          SizedBox(width: Space.s8),
+                          Text('Cortex'),
+                        ],
+                      ),
                       leading: Builder(
                         builder: (context) => IconButton(
                           key: const Key('drawer-button'),
                           tooltip: l.menu,
-                          icon: const Icon(AppIcons.menu),
+                          icon: const AppIcon(AppIcons.menu),
                           onPressed: () => Scaffold.of(context).openDrawer(),
                         ),
                       ),
@@ -458,7 +556,6 @@ class _AppShellState extends State<AppShell> {
               drawer: compact
                   ? Drawer(
                       width: Space.sidebarWidth,
-                      // List rows are 44 high at compact width (#61).
                       child: ListTileTheme.merge(
                         minTileHeight: Controls.minTouch,
                         child: Builder(
@@ -485,6 +582,7 @@ class _AppShellState extends State<AppShell> {
                               location: widget.location,
                               enabled: widget.legalEnabled,
                               onMissingSession: widget.legalOnMissingSession,
+                              consentStore: widget.legalConsentStore,
                             ),
                         Expanded(
                           child: expanded
@@ -508,8 +606,6 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
-/// Header (`subtitle2` and a subtle 32 close button) and the scrolling
-/// content of the details panel, drawer and sheet (#62).
 class _DetailsBody extends StatelessWidget {
   const _DetailsBody({
     required this.details,
@@ -557,7 +653,7 @@ class _DetailsBody extends StatelessWidget {
                   fixedSize: const Size.square(Space.s32),
                   minimumSize: const Size.square(Space.s32),
                 ),
-                icon: const Icon(AppIcons.close, size: IconSizes.action),
+                icon: const AppIcon(AppIcons.close, size: IconSizes.action),
                 onPressed: onClose ?? details.close,
               ),
             ],
@@ -569,9 +665,6 @@ class _DetailsBody extends StatelessWidget {
   }
 }
 
-/// Details on medium width open in a modal drawer from the right, and on
-/// compact width in a bottom sheet with top corners 12 (#62). Both use
-/// `shadow64`, the `overlay` scrim and a 300 ms decelerateMid enter.
 class _DetailsSheet extends StatefulWidget {
   const _DetailsSheet({required this.details, required this.child});
   final DetailsController details;
@@ -634,6 +727,7 @@ class _DetailsSheetState extends State<_DetailsSheet> {
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(Radii.sheet),
               ),
+              border: Border.all(color: p.stroke),
               boxShadow: Shadows.shadow64(b),
             ),
             child: SafeArea(
@@ -665,7 +759,10 @@ class _DetailsSheetState extends State<_DetailsSheet> {
               child: Container(
                 width: Space.detailsWidth,
                 height: double.infinity,
-                decoration: BoxDecoration(boxShadow: Shadows.shadow64(b)),
+                decoration: BoxDecoration(
+                  border: Border(left: BorderSide(color: p.divider)),
+                  boxShadow: Shadows.shadow64(b),
+                ),
                 child: SafeArea(
                   child: _DetailsBody(
                     details: widget.details,
