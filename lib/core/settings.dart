@@ -1,8 +1,14 @@
-import 'package:asodya_ui/asodya_ui.dart';
-
 class AppSettings {
   AppSettings._();
   static const bool isDevelopment = bool.fromEnvironment('DEVELOPMENT_MODE');
+
+  static const String _middleDot = '\u00B7';
+  static const Duration _ictOffset = Duration(hours: 7);
+
+  static final RegExp _forbiddenVersionPrefix = RegExp(
+    r'^(release|version|deploy|deployed|updated|build)\b',
+    caseSensitive: false,
+  );
 
   /// Single-line version stamp passed by `scripts/build_version.sh` at release time.
   static const String buildVersion = String.fromEnvironment(
@@ -26,14 +32,66 @@ class AppSettings {
     r'^v?([^\s·]+)\s*\u00B7\s*(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}:\d{2})\s+ICT$',
   );
 
-  /// Parsed semantic version string for [AsodyaVersionLabel].
+  /// Pure-Dart Rule 29 version normalization (strips optional leading `v`).
+  static String normalizeVersion(String version) {
+    final trimmed = version.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError.value(version, 'version', 'Version must not be empty.');
+    }
+    if (trimmed.contains('\n') || trimmed.contains('\r')) {
+      throw ArgumentError.value(
+        version,
+        'version',
+        'Version must not contain line breaks.',
+      );
+    }
+    if (_forbiddenVersionPrefix.hasMatch(trimmed)) {
+      throw ArgumentError.value(
+        version,
+        'version',
+        'Version must not include forbidden prefix labels.',
+      );
+    }
+    final normalized = (trimmed.startsWith('v') || trimmed.startsWith('V'))
+        ? trimmed.substring(1).trim()
+        : trimmed;
+    if (normalized.isEmpty) {
+      throw ArgumentError.value(
+        version,
+        'version',
+        'Version must contain a version number after the v prefix.',
+      );
+    }
+    if (_forbiddenVersionPrefix.hasMatch(normalized)) {
+      throw ArgumentError.value(
+        version,
+        'version',
+        'Version must not include forbidden prefix labels.',
+      );
+    }
+    return normalized;
+  }
+
+  /// Pure-Dart ICT (`UTC+07:00`) timestamp formatter: `YYYY-MM-DD HH:mm:ss ICT`.
+  static String formatIctTimestamp(DateTime instant) {
+    final ict = instant.toUtc().add(_ictOffset);
+    final year = ict.year.toString().padLeft(4, '0');
+    final month = ict.month.toString().padLeft(2, '0');
+    final day = ict.day.toString().padLeft(2, '0');
+    final hour = ict.hour.toString().padLeft(2, '0');
+    final minute = ict.minute.toString().padLeft(2, '0');
+    final second = ict.second.toString().padLeft(2, '0');
+    return '$year-$month-$day $hour:$minute:$second ICT';
+  }
+
+  /// Parsed semantic version string for Rule 29 version display.
   static String get appVersion {
     final match = _rule29StampPattern.firstMatch(buildVersion.trim());
     if (match != null) return match.group(1)!;
     return rawAppVersion;
   }
 
-  /// Parsed deployment [DateTime] for [AsodyaVersionLabel].
+  /// Parsed deployment [DateTime] for Rule 29 version display.
   static DateTime get deployedAt {
     final match = _rule29StampPattern.firstMatch(buildVersion.trim());
     if (match != null) {
@@ -46,10 +104,8 @@ class AppSettings {
   }
 
   /// Canonical Rule 29 single-line label: `v{version} · YYYY-MM-DD HH:mm:ss ICT`.
-  static String get formattedVersionLabel => formatAsodyaVersionLabel(
-    version: appVersion,
-    deployedAt: deployedAt,
-  );
+  static String get formattedVersionLabel =>
+      'v${normalizeVersion(appVersion)} $_middleDot ${formatIctTimestamp(deployedAt)}';
 
   static const String cortexApiBaseUrl =
       'https://api.asodya.com/apps/cortex/v1';
