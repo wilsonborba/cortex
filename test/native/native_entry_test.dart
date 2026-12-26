@@ -4,11 +4,14 @@ import 'dart:io';
 import 'package:cortex/app.dart';
 import 'package:cortex/core/settings.dart';
 import 'package:cortex/core/utils/platform.dart';
+import 'package:cortex/dal/local/legal_consent_store.dart';
 import 'package:cortex/dal/local/native_session_store.dart';
+import 'package:cortex/dal/local/ui_preferences.dart';
 import 'package:cortex/dal/remote/auth_api_adapter.dart';
 import 'package:cortex/dal/remote/legal_api_adapter.dart';
 import 'package:cortex/domain/models/session_status.dart';
 import 'package:cortex/domain/services/auth_service.dart';
+import 'package:cortex/domain/services/legal_acceptance_controller.dart';
 import 'package:cortex/domain/services/session_controller.dart';
 import 'package:cortex/domain/services/session_service.dart';
 import 'package:cortex/l10n/generated/app_localizations.dart';
@@ -42,6 +45,14 @@ LegalApiAdapter _legalFixture({bool pending = false}) => LegalApiAdapter(
     ),
   ),
 );
+
+class _MemoryPrefs extends UiPreferenceStore {
+  final values = <String, String>{};
+  @override
+  String? read(String key) => values[key];
+  @override
+  void write(String key, String value) => values[key] = value;
+}
 
 class FakeSecureStorage extends FlutterSecureStorage {
   final Map<String, String> values = {};
@@ -858,10 +869,15 @@ void main() {
 
   group('Cortex #85 NativeEntryPage Widget Interaction', () {
     testWidgets(
-      'Displays welcome and sign-in button when no handoff is active',
+      'fresh install walks 3-step onboarding with mandatory legal consent gate (AS3.NATIVE.01)',
       (tester) async {
         final fakeStorage = FakeSecureStorage();
         final store = NativeSessionStore(storage: fakeStorage);
+        final prefs = _MemoryPrefs();
+        final consentStore = LegalConsentStore(
+          preferences: prefs,
+          nativeStore: store,
+        );
         final adapter = AuthApiAdapter(sessionStore: store);
         final session = SessionService(isNative: true, sessionStore: store);
         final sessionCtrl = SessionController(service: session);
@@ -871,13 +887,130 @@ void main() {
           MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: NativeEntryPage(auth: auth, session: sessionCtrl),
+            home: NativeEntryPage(
+              auth: auth,
+              session: sessionCtrl,
+              consentStore: consentStore,
+            ),
           ),
         );
         await tester.pumpAndSettle();
 
-        expect(find.byType(FilledButton), findsOneWidget);
+        // Step 1 shows welcome + Skip + Next.
+        expect(find.byKey(const Key('native-onboarding')), findsOneWidget);
+        expect(find.byKey(const Key('onboarding-skip')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('onboarding-next')));
+        await tester.pumpAndSettle();
+
+        // Step 2 shows capabilities + Back + Next + Skip.
+        expect(find.byKey(const Key('onboarding-back')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('onboarding-next')));
+        await tester.pumpAndSettle();
+
+        // Step 3 requires both Terms and Privacy checkboxes before Sign In enables.
+        final signInFinder = find.byKey(const Key('native-sign-in-button'));
+        expect(signInFinder, findsOneWidget);
+        expect(tester.widget<FilledButton>(signInFinder).onPressed, isNull);
+        await tester.tap(find.byKey(const Key('onboarding-terms-checkbox')));
+        await tester.pumpAndSettle();
+        expect(tester.widget<FilledButton>(signInFinder).onPressed, isNull);
+        await tester.tap(find.byKey(const Key('onboarding-privacy-checkbox')));
+        await tester.pumpAndSettle();
+        expect(tester.widget<FilledButton>(signInFinder).onPressed, isNotNull);
         expect(find.text('Sign in with your Asodya account'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'pre-login consent skips onboarding on relaunch and auto-syncs after login',
+      (tester) async {
+        final fakeStorage = FakeSecureStorage();
+        final store = NativeSessionStore(storage: fakeStorage);
+        final prefs = _MemoryPrefs();
+        final consentStore = LegalConsentStore(
+          preferences: prefs,
+          nativeStore: store,
+        );
+        await consentStore.savePreLoginAcceptance();
+        expect(prefs.read(LegalConsentStore.acknowledgedKey), 'true');
+        final saved = await consentStore.readRecord();
+        expect(saved?.termsOfService, isTrue);
+        expect(saved?.privacyPolicy, isTrue);
+        expect(saved?.synced, isFalse);
+
+        // Relaunching NativeEntryPage skips straight to Sign In.
+        final adapter = AuthApiAdapter(sessionStore: store);
+        final session = SessionService(isNative: true, sessionStore: store);
+        final sessionCtrl = SessionController(service: session);
+        final auth = AuthService(adapter, session: session);
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: NativeEntryPage(
+              auth: auth,
+              session: sessionCtrl,
+              consentStore: consentStore,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('native-onboarding')), findsNothing);
+        expect(find.text('Sign in with your Asodya account'), findsOneWidget);
+
+        // LegalAcceptanceController syncs unsynced pre-login consent via API.
+        final acceptedTypes = <String>[];
+        final legalApi = LegalApiAdapter(
+          baseUrl: 'https://fixture.test',
+          client: MockClient((request) async {
+            if (request.method == 'POST' &&
+                request.url.path.endsWith('/legal/accept')) {
+              final body = jsonDecode(request.body) as Map<String, dynamic>;
+              acceptedTypes.add(body['document_type'] as String);
+              return http.Response(
+                jsonEncode({
+                  'message': 'Accepted',
+                  'data': {
+                    'document_type': body['document_type'],
+                    'version': '2026-09-14',
+                    'accepted_at': '2026-12-26T10:00:00Z',
+                  },
+                }),
+                200,
+                headers: const {'content-type': 'application/json'},
+              );
+            }
+            final allAccepted = acceptedTypes.length >= 2;
+            return http.Response(
+              jsonEncode({
+                'message': 'Status',
+                'data': {
+                  for (final type in ['terms_of_service', 'privacy_policy'])
+                    type: {
+                      'accepted': allAccepted,
+                      'version': allAccepted ? '2026-09-14' : null,
+                      'accepted_at': allAccepted
+                          ? '2026-12-26T10:00:00Z'
+                          : null,
+                      'current_version': '2026-09-14',
+                    },
+                },
+              }),
+              200,
+              headers: const {'content-type': 'application/json'},
+            );
+          }),
+        );
+        final controller = LegalAcceptanceController(
+          api: legalApi,
+          consentStore: consentStore,
+        );
+        addTearDown(controller.dispose);
+        await controller.refresh();
+        expect(acceptedTypes, ['terms_of_service', 'privacy_policy']);
+        expect(controller.status?.pending, isEmpty);
+        final syncedRecord = await consentStore.readRecord();
+        expect(syncedRecord?.synced, isTrue);
       },
     );
 
@@ -886,6 +1019,11 @@ void main() {
     ) async {
       final fakeStorage = FakeSecureStorage();
       final store = NativeSessionStore(storage: fakeStorage);
+      final prefs = _MemoryPrefs();
+      final consentStore = LegalConsentStore(
+        preferences: prefs,
+        nativeStore: store,
+      );
       final adapter = AuthApiAdapter(
         sessionStore: store,
         nativePlatform: () => 'unsupported',
@@ -898,12 +1036,23 @@ void main() {
         MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: NativeEntryPage(auth: auth, session: sessionCtrl),
+          home: NativeEntryPage(
+            auth: auth,
+            session: sessionCtrl,
+            consentStore: consentStore,
+          ),
         ),
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Sign in with your Asodya account'));
+      // Skip Steps 1-2 to reach the mandatory legal gate on Step 3.
+      await tester.tap(find.byKey(const Key('onboarding-skip')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('onboarding-terms-checkbox')));
+      await tester.tap(find.byKey(const Key('onboarding-privacy-checkbox')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('native-sign-in-button')));
       await tester.pumpAndSettle();
 
       expect(
@@ -958,7 +1107,9 @@ void main() {
         final finishBtn = tester.widget<FilledButton>(
           find.byType(FilledButton),
         );
-        final cancelBtn = tester.widget<TextButton>(find.byType(TextButton));
+        final cancelBtn = tester.widget<TextButton>(
+          find.widgetWithText(TextButton, 'Cancel login'),
+        );
         expect(finishBtn.onPressed, isNotNull);
         expect(cancelBtn.onPressed, isNotNull);
       },
@@ -1259,7 +1410,11 @@ void main() {
           isNotNull,
         );
         expect(
-          tester.widget<TextButton>(find.byType(TextButton)).onPressed,
+          tester
+              .widget<TextButton>(
+                find.widgetWithText(TextButton, 'Cancel login'),
+              )
+              .onPressed,
           isNotNull,
         );
         expect(await store.readPendingHandoff(), isNotNull);

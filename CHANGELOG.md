@@ -1,3 +1,20 @@
+## v2.11.0 - 2026-12-26
+
+
+### Bug Fixes
+
+- Remove core UI import, pin asodya_ui v0.1.0, and clean legacy refs
+
+
+### Chores
+
+- Promote v3 redesign to development
+
+
+### Features
+
+- Redesign Cortex with asodya_ui v3 and canonical portals
+
 ## 2.10.1
 
 - Add desktop update checks for Linux and macOS.

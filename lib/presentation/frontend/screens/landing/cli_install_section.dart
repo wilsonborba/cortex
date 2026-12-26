@@ -1,3 +1,4 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -47,6 +48,8 @@ class _CliInstallSectionState extends State<CliInstallSection> {
     final p = Palette.from(context);
     return AppCard(
       key: const Key('cli-install-section'),
+      accentEdge: AsodyaAccentEdge.top,
+      accentColor: p.brandPurple,
       radius: Radii.dialog,
       padding: const EdgeInsets.all(Space.s24),
       child: Column(
@@ -247,6 +250,8 @@ class _AndroidInstallSectionState extends State<AndroidInstallSection>
         : l.androidReleaseStatus;
     return AppCard(
       key: const Key('android-install-section'),
+      accentEdge: AsodyaAccentEdge.top,
+      accentColor: p.brandGreen,
       radius: Radii.dialog,
       padding: const EdgeInsets.all(Space.s24),
       child: Column(
@@ -398,7 +403,7 @@ class CommandBox extends StatelessWidget {
             key: Key(copyKey),
             tooltip: copyLabel,
             onPressed: () => Clipboard.setData(ClipboardData(text: command)),
-            icon: const Icon(AppIcons.copy),
+            icon: const AppIcon(AppIcons.copy),
           ),
         ],
       ),

@@ -103,7 +103,7 @@ void main() {
               const AppChip(label: 'Disabled filter'),
               InputChip(
                 label: const Text('example.pdf, 12 KB'),
-                avatar: const Icon(AppIcons.file),
+                avatar: const AppIcon(AppIcons.file),
                 onDeleted: () {},
               ),
               const Chip(label: Text('Information')),

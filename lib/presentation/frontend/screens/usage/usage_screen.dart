@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -210,10 +212,7 @@ class UsageTab extends StatelessWidget {
                   ),
                   Container(
                     height: Strokes.thicker,
-                    decoration: BoxDecoration(
-                      color: selected ? p.brandForeground1 : Colors.transparent,
-                      borderRadius: BorderRadius.circular(Radii.circular),
-                    ),
+                    color: selected ? p.brandForeground1 : Colors.transparent,
                   ),
                 ],
               ),
@@ -241,6 +240,8 @@ class UsageCard extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final p = Palette.from(context);
     return AppCard(
+      accentEdge: AsodyaAccentEdge.top,
+      accentColor: p.brandPurple,
       padding: const EdgeInsets.all(Space.s12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -280,7 +281,10 @@ class _CardGrid extends StatelessWidget {
           : size == SizeClass.medium
           ? 2
           : 3;
-      final width = (box.maxWidth - Space.s16 * (columns - 1)) / columns;
+      final width = math.min(
+        (box.maxWidth - Space.s16 * (columns - 1)) / columns,
+        360.0,
+      );
       return Wrap(
         spacing: Space.s16,
         runSpacing: Space.s16,
@@ -631,7 +635,7 @@ class _StatsChartState extends State<StatsChart> {
           alignment: Alignment.centerRight,
           child: TextButton.icon(
             onPressed: () => launchUrl(Uri.parse('https://reports.asodya.com')),
-            icon: const Icon(AppIcons.externalLink),
+            icon: const AppIcon(AppIcons.externalLink),
             label: const Text('reports.asodya.com'),
           ),
         ),

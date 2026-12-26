@@ -59,7 +59,7 @@ void main() {
       await tester.tap(find.byKey(const Key('voice-record')));
       await tester.pumpAndSettle();
       final first = tester
-          .widget<CustomPaint>(find.byType(CustomPaint).last)
+          .widget<CustomPaint>(find.byKey(const Key('voice-waveform')))
           .painter;
       recorder.events.add(
         const VoiceSample(
@@ -73,7 +73,9 @@ void main() {
       await tester.pump();
       expect(find.text('0:02'), findsOneWidget);
       expect(
-        tester.widget<CustomPaint>(find.byType(CustomPaint).last).painter,
+        tester
+            .widget<CustomPaint>(find.byKey(const Key('voice-waveform')))
+            .painter,
         isNot(same(first)),
       );
       expect(texts, isEmpty);

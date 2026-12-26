@@ -351,7 +351,7 @@ void main() {
       expect(frame.page.visual?.version, 1);
       expect(frame.page.visual?.options['sort'], 'none');
       expect(frame.showAxisTitles, isTrue);
-      expect(frame.subtitle, '2–4');
+      expect(frame.subtitle, '2 - 4');
       expect(frame.page.rows.map((row) => row['kind']).toList(), [
         'Deep, thinking off',
         'Fast, thinking off',
@@ -364,12 +364,17 @@ void main() {
         chartContext,
       ).extension<reports.ReportPalette>();
       expect(reportPalette, isNotNull);
-      expect(reportPalette!.series, everyElement(reportPalette.accent));
-      expect(reportPalette.accent, Palette.from(statsContext).brandForeground1);
+      final expectedPalette = Palette.from(statsContext);
+      expect(reportPalette!.accent, expectedPalette.brandPurple);
+      expect(reportPalette.series.take(3).toList(), [
+        expectedPalette.brandPurple,
+        expectedPalette.brandCyan,
+        expectedPalette.brandGreen,
+      ]);
       expect(find.byType(reports.VerticalBarChart), findsOneWidget);
       expect(frame.axisDimensionName, 'kind');
       expect(frame.axisMeasureName, 'value');
-      expect(reportPalette.textPrimary, Palette.from(statsContext).text);
+      expect(reportPalette.textPrimary, expectedPalette.text);
 
       await tester.tap(find.text('Show as table'));
       await tester.pumpAndSettle();
