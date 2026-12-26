@@ -241,7 +241,7 @@ class SchemaFields extends StatelessWidget {
                                 IconButton(
                                   tooltip: l.choosePersonaDate,
                                   onPressed: enabled ? pick : null,
-                                  icon: const Icon(AppIcons.calendar),
+                                  icon: const AppIcon(AppIcons.calendar),
                                 ),
                                 if (value != null)
                                   IconButton(
@@ -249,7 +249,7 @@ class SchemaFields extends StatelessWidget {
                                     onPressed: enabled
                                         ? () => change(null)
                                         : null,
-                                    icon: const Icon(AppIcons.close),
+                                    icon: const AppIcon(AppIcons.close),
                                   ),
                               ],
                             ),
@@ -479,7 +479,7 @@ class _ListFieldState extends State<ListField> {
                     IconButton(
                       tooltip: l.addPersonaItem,
                       onPressed: widget.enabled ? add : null,
-                      icon: const Icon(AppIcons.add),
+                      icon: const AppIcon(AppIcons.add),
                     ),
                   ],
                 )

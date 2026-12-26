@@ -63,7 +63,7 @@ class _PersonasPageState extends State<PersonasPage> {
     alignment: Alignment.center,
     decoration: BoxDecoration(color: p.tagBackground, shape: BoxShape.circle),
     child: persona.type == 'bot'
-        ? Icon(
+        ? AppIcon(
             AppIcons.bot,
             size: size >= Space.s48 ? IconSizes.large : IconSizes.small,
             color: p.text2,
@@ -474,7 +474,7 @@ class _PersonaDetailState extends State<PersonaDetail> {
                   shape: BoxShape.circle,
                 ),
                 child: x.type == 'bot'
-                    ? Icon(
+                    ? AppIcon(
                         AppIcons.large(AppIcons.bot),
                         size: IconSizes.large,
                         color: p.text2,
@@ -579,7 +579,7 @@ class _PersonaDetailState extends State<PersonaDetail> {
                       iconColor: WidgetStatePropertyAll(p.dangerForeground),
                     ),
                 onPressed: busy ? null : _delete,
-                icon: Icon(AppIcons.delete, size: size.icon),
+                icon: AppIcon(AppIcons.delete, size: size.icon),
                 label: Text(l.deletePersona),
               ),
             ],

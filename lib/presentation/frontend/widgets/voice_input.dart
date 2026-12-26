@@ -115,6 +115,7 @@ class _VoiceInputState extends State<VoiceInput> with WidgetsBindingObserver {
             label: l.voiceRecording,
             child: ClipRect(
               child: CustomPaint(
+                key: const Key('voice-waveform'),
                 size: const Size(32, 24),
                 painter: _Waveform(List.of(voice.levels), p.text2),
               ),
@@ -142,7 +143,7 @@ class _VoiceInputState extends State<VoiceInput> with WidgetsBindingObserver {
             child: Semantics(
               liveRegion: true,
               label: error,
-              child: Icon(AppIcons.error, color: p.dangerForeground, size: 20),
+              child: AppIcon(AppIcons.error, color: p.dangerForeground, size: 20),
             ),
           ),
         if (voice.canRetry)
@@ -151,7 +152,7 @@ class _VoiceInputState extends State<VoiceInput> with WidgetsBindingObserver {
             onPressed: voice.retry,
             constraints: const BoxConstraints.tightFor(width: 44, height: 44),
             padding: EdgeInsets.zero,
-            icon: const Icon(AppIcons.retry),
+            icon: const AppIcon(AppIcons.retry),
           ),
         if (!working && !voice.canRetry)
           IconButton(
@@ -162,7 +163,7 @@ class _VoiceInputState extends State<VoiceInput> with WidgetsBindingObserver {
             onPressed: widget.enabled
                 ? (recording ? voice.stop : voice.start)
                 : null,
-            icon: Icon(
+            icon: AppIcon(
               recording ? AppIcons.stop : AppIcons.microphone,
               color: recording ? p.text2 : null,
             ),
@@ -174,7 +175,7 @@ class _VoiceInputState extends State<VoiceInput> with WidgetsBindingObserver {
             padding: EdgeInsets.zero,
             tooltip: l.voiceCancel,
             onPressed: voice.cancel,
-            icon: const Icon(AppIcons.close),
+            icon: const AppIcon(AppIcons.close),
           ),
       ],
     );

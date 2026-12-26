@@ -16,19 +16,19 @@ double contrast(Color a, Color b) {
   return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
 }
 
-double _ratio(Color a, Color b) =>
-    double.parse(contrast(a, b).toStringAsFixed(1));
-
 void main() {
-  test('issue 59 brand contrast pairs (section 2), both themes', () {
+  test('Asodya v3 brand contrast pairs meet WCAG AA on both themes', () {
     const l = Palette.light, d = Palette.dark;
-    expect(_ratio(l.onBrand, l.brandBackground), 5.7);
-    expect(_ratio(l.brandForeground1, l.background), 5.7);
-    expect(_ratio(d.onBrand, d.brandBackground), 16.0);
-    expect(_ratio(d.brandForeground1, d.background), 11.1);
+    expect(contrast(l.onBrand, l.brandBackground), greaterThanOrEqualTo(4.5));
+    expect(contrast(l.brandForeground1, l.background), greaterThanOrEqualTo(4.5));
+    expect(contrast(d.onBrand, d.brandBackground), greaterThanOrEqualTo(4.5));
+    expect(contrast(d.brandForeground1, d.background), greaterThanOrEqualTo(4.5));
+    expect(contrast(d.brandGreen, d.background), greaterThanOrEqualTo(10.0));
+    expect(contrast(d.brandCyan, d.background), greaterThanOrEqualTo(10.0));
   });
+
   for (final (name, p) in [('dark', Palette.dark), ('light', Palette.light)]) {
-    test('$name: every neutral text pair is at least 4.5:1', () {
+    test('$name: every neutral and semantic text pair is at least 4.5:1', () {
       final pairs = {
         'text on background': (p.text, p.background),
         'text on surface': (p.text, p.surface),
@@ -45,8 +45,16 @@ void main() {
         'on-brand on brand pressed': (p.onBrand, p.brandBackgroundPressed),
         'on-danger on danger solid': (p.onDanger, p.dangerSolid),
         'danger on danger background': (p.dangerForeground, p.dangerBackground),
+        'warning on warning background': (
+          p.warningForeground,
+          p.warningBackground,
+        ),
+        'success on success background': (
+          p.successForeground,
+          p.successBackground,
+        ),
+        'info on info background': (p.infoForeground, p.infoBackground),
         'background on text': (p.background, p.text),
-        // Pairs added by #62 to #70.
         'text on tag background': (p.text, p.tagBackground),
         'text2 on tag background': (p.text2, p.tagBackground),
         'text2 on selected': (p.text2, p.selected),
@@ -56,7 +64,7 @@ void main() {
         'text on warning background': (p.text, p.warningBackground),
         'text on danger background': (p.text, p.dangerBackground),
         'text on success background': (p.text, p.successBackground),
-        // Dark value #E37D80 is the owner decision in cortex #71.
+        'text on info background': (p.text, p.infoBackground),
         'danger on raised': (p.dangerForeground, p.raised),
         'danger on surface': (p.dangerForeground, p.surface),
       };
@@ -64,6 +72,7 @@ void main() {
         expect(contrast(fg, bg), greaterThanOrEqualTo(4.5), reason: label);
       }
     });
+
     test('$name: icons and strokes that carry meaning are at least 3:1', () {
       expect(
         contrast(p.dangerForeground, p.background),
@@ -81,7 +90,6 @@ void main() {
       );
       expect(contrast(p.focusOuter, p.background), greaterThanOrEqualTo(3));
       expect(contrast(p.focusOuter, p.focusInner), greaterThanOrEqualTo(3));
-      // Message bar icons, control strokes and the selected indicators.
       expect(
         contrast(p.warningForeground, p.warningBackground),
         greaterThanOrEqualTo(3),
@@ -96,7 +104,8 @@ void main() {
       expect(contrast(p.text2, p.surface), greaterThanOrEqualTo(3));
     });
   }
-  test('engineering diagram canvas (#70): dark palette text on #1C1C1E', () {
+
+  test('engineering diagram canvas: dark obsidian palette text contrast', () {
     const d = Palette.dark;
     for (final fg in [d.text, d.text2, d.muted]) {
       expect(contrast(fg, DiagramPalette.canvas), greaterThanOrEqualTo(4.5));

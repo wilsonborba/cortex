@@ -1,15 +1,11 @@
-# Image credits
+# Asset Credits
 
-No image was downloaded for the landing page (24.N). All visuals are:
-- diagrams drawn in code (CustomPainter);
-- real code snippets from cortex_api and hippocampus (file path shown under each snippet);
-- the Cortex logo (`img/logo.png`, Asodya).
+All visual assets in Cortex follow the Asodya v3 design system:
+- Diagrams are drawn in code (`CustomPainter`).
+- Real code snippets come from `cortex_api` and `hippocampus` (file path shown under each snippet).
+- Locked Cortex logo (`AsodyaAppId.cortex`) and Cyber 3D visual assets come from `asodya_ui`.
 
-Add one line per downloaded image here: source URL, author, licence (CC0, Unsplash License or Pexels License only).
+## Adobe Spectrum 2 Workflow Icons
 
-## Fluent UI System Icons
-
-Cortex uses Fluent UI System Icons (Microsoft) through the Flutter package
-fluentui_system_icons 1.1.273: https://pub.dev/packages/fluentui_system_icons .
-License: MIT. The license notice ships with the package and is shown on the
-Flutter license page.
+Cortex uses Adobe Spectrum 2 workflow icons via `asodya_ui`
+(`@adobe/spectrum-css-workflow-icons 5.0.0`, Apache-2.0).

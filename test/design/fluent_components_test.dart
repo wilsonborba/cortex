@@ -119,18 +119,18 @@ Widget buttons() => Column(
       FilledButton(onPressed: () {}, child: const Text('Filled')),
       OutlinedButton(onPressed: () {}, child: const Text('Outlined')),
       TextButton(onPressed: () {}, child: const Text('Text')),
-      IconButton(onPressed: () {}, icon: const Icon(AppIcons.more)),
+      IconButton(onPressed: () {}, icon: const AppIcon(AppIcons.more)),
       IconButton(
         onPressed: () {},
-        icon: const Icon(AppIcons.more),
+        icon: const AppIcon(AppIcons.more),
         statesController: states({WidgetState.hovered}),
       ),
       IconButton(
         onPressed: () {},
-        icon: const Icon(AppIcons.more),
+        icon: const AppIcon(AppIcons.more),
         statesController: states({WidgetState.focused}),
       ),
-      const IconButton(onPressed: null, icon: Icon(AppIcons.more)),
+      const IconButton(onPressed: null, icon: AppIcon(AppIcons.more)),
     ]),
   ],
 );
@@ -221,12 +221,12 @@ Widget toggles() => Column(
           ButtonSegment(
             value: 0,
             label: Text('Graph'),
-            icon: Icon(AppIcons.memory),
+            icon: AppIcon(AppIcons.memory),
           ),
           ButtonSegment(
             value: 1,
             label: Text('List'),
-            icon: Icon(AppIcons.list),
+            icon: AppIcon(AppIcons.list),
           ),
         ],
         selected: const {0},
@@ -240,14 +240,14 @@ Widget toggles() => Column(
       ),
       const Chip(
         visualDensity: Controls.tagDensity,
-        avatar: Icon(AppIcons.file),
+        avatar: AppIcon(AppIcons.file),
         label: Text('report.pdf'),
       ),
       AppChip(label: 'Fast', selected: true, onSelected: (_) {}),
       AppChip(label: 'Deep', onSelected: (_) {}),
       ActionChip(
         visualDensity: Controls.tagDensity,
-        avatar: const Icon(AppIcons.web),
+        avatar: const AppIcon(AppIcons.web),
         label: const Text('[1] Source'),
         onPressed: () {},
       ),
@@ -336,13 +336,13 @@ Widget surfaces() => Column(
         child: Column(
           children: [
             ListTile(
-              leading: const Icon(AppIcons.chats),
+              leading: const AppIcon(AppIcons.chats),
               title: const Text('Rest row'),
               subtitle: const Text('Secondary'),
               onTap: () {},
             ),
             ListTile(
-              leading: const Icon(AppIcons.chatsSelected),
+              leading: const AppIcon(AppIcons.chatsSelected),
               title: const Text('Selected row'),
               selected: true,
               onTap: () {},

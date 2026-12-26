@@ -1,3 +1,5 @@
+import 'package:asodya_ui/asodya_ui.dart';
+import 'package:cortex/core/settings.dart';
 import 'package:cortex/presentation/frontend/screens/landing/landing_page.dart';
 import 'package:cortex/presentation/frontend/theme/tokens.dart';
 import 'dart:io';
@@ -355,55 +357,106 @@ void main() {
   });
 
   testWidgets(
-    'expanded header: logo, 5 section links, language, theme, Log in',
+    'expanded header: canonical Asodya v3 links, menu preferences, Log in',
     (tester) async {
+      final launchedUrls = <String>[];
+      const launcherChannel = MethodChannel('plugins.flutter.io/url_launcher');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        launcherChannel,
+        (call) async {
+          if (call.method == 'launch') {
+            launchedUrls.add(
+              (call.arguments as Map<Object?, Object?>)['url'] as String,
+            );
+          }
+          return true;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          launcherChannel,
+          null,
+        ),
+      );
       final (_, auth) = await pump(tester, '/v1/home');
       final header = find.byKey(const Key('landing-header'));
-      expect(tester.getSize(header).height, lessThanOrEqualTo(64));
-      for (final name in [
-        'product',
-        'howItWorks',
-        'memory',
-        'engineering',
-        'faq',
-      ]) {
+      expect(tester.getSize(header).height, AsodyaSpacing.topBarHeight);
+      expect(find.byKey(const Key('brand-home-link')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('brand-home-link')),
+          matching: find.text('Cortex'),
+        ),
+        findsOneWidget,
+      );
+      for (final name in ['overview', 'downloads', 'about', 'contact']) {
         expect(find.byKey(Key('link-$name')), findsOneWidget);
       }
-      expect(find.byKey(const Key('language-switch')), findsOneWidget);
-      expect(find.byKey(const Key('theme-switch')), findsOneWidget);
       expect(
         find.descendant(of: header, matching: find.text('Log in')),
         findsOneWidget,
       );
-      // Start a chat is the only primary and opens the SSO.
+      await tester.tap(find.byKey(const Key('link-about')));
+      await tester.tap(find.byKey(const Key('link-contact')));
+      expect(launchedUrls, [
+        AppSettings.asodyaAboutUrl,
+        AppSettings.asodyaSupportUrl,
+      ]);
+      // Preferences live cleanly inside the compact menu button.
+      await tester.tap(find.byKey(const Key('section-menu')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('language-switch')), findsOneWidget);
+      expect(find.byKey(const Key('theme-switch')), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      // Canonical footer exposes Privacy, Terms, Consent, Support, About, and Rule 29 version stamp.
+      for (final key in [
+        'footer-privacy',
+        'footer-terms',
+        'footer-consent',
+        'footer-support',
+        'footer-about',
+        'footer-version',
+      ]) {
+        expect(find.byKey(Key(key)), findsOneWidget);
+      }
+      final version = tester.widget<AsodyaVersionLabel>(
+        find.byKey(const Key('footer-version')),
+      );
+      expect(version.formattedText, AppSettings.formattedVersionLabel);
+      // Start a chat opens the SSO.
       await tester.tap(find.byKey(const Key('start-chat')));
       expect(auth.returns, ['/v1/chats']);
     },
   );
 
   testWidgets(
-    'medium keeps language and theme with a section menu; compact has logo, Log in and a menu',
+    'medium and compact collapse canonical links and preferences into section menu',
     (tester) async {
       await pump(tester, '/v1/home', size: const Size(800, 900));
-      expect(find.byKey(const Key('link-faq')), findsNothing);
+      expect(find.byKey(const Key('link-overview')), findsNothing);
       expect(find.byKey(const Key('section-menu')), findsOneWidget);
-      expect(find.byKey(const Key('theme-switch')), findsOneWidget);
       expect(tester.takeException(), isNull);
       final (router, _) = await pump(
         tester,
         '/v1/home',
         size: const Size(390, 800),
       );
-      expect(find.byKey(const Key('link-faq')), findsNothing);
+      expect(find.byKey(const Key('link-overview')), findsNothing);
       expect(find.text('Log in'), findsWidgets);
-      // Compact: language and theme live in the menu (#72).
       expect(find.byKey(const Key('theme-switch')), findsNothing);
       await tester.tap(find.byKey(const Key('section-menu')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('language-switch')), findsOneWidget);
       expect(find.byKey(const Key('theme-switch')), findsOneWidget);
-      await tester.tap(find.text('FAQ').last);
-      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('menu-overview')));
+      await frames(tester);
+      expect(path(router), '/v1/home/overview');
+      final faqTab = find.byKey(const Key('subtab-faq'));
+      await tester.ensureVisible(faqTab);
+      await frames(tester);
+      await tester.tap(faqTab);
+      await frames(tester);
       expect(path(router), '/v1/home/faq');
     },
   );
@@ -500,38 +553,43 @@ void main() {
     expect(auth.returns, ['/v1/chats', '/v1/chats']);
   });
 
-  testWidgets('each page link changes the path and shows only that subject', (
+  testWidgets('overview subtabs and canonical aliases isolate each subject', (
     tester,
   ) async {
     final (router, _) = await pump(tester, '/v1/home');
-    for (final (link, target, title) in [
+    await tester.tap(find.byKey(const Key('link-overview')));
+    await frames(tester);
+    expect(path(router), '/v1/home/overview');
+    for (final (tab, target, title) in [
       ('howItWorks', '/v1/home/how-it-works', 'How one request works'),
       ('memory', '/v1/home/memory', 'Memory with Hippocampus'),
       ('engineering', '/v1/home/engineering', 'Engineering'),
       ('faq', '/v1/home/faq', 'FAQ'),
-      ('product', '/v1/home', 'AI chat workspace'),
     ]) {
-      await tester.tap(find.byKey(Key('link-$link')));
+      await tester.tap(find.byKey(Key('subtab-$tab')));
       await frames(tester);
       expect(path(router), target);
       for (final other in [
         'How one request works',
         'Memory with Hippocampus',
-        'Engineering',
         'AI chat workspace',
       ]) {
         if (other != title) {
-          // Engineering also labels the shared navigation link.
-          final matches = find.text(other);
-          expect(
-            matches,
-            other == 'Engineering' ? findsOneWidget : findsNothing,
-          );
+          expect(find.text(other), findsNothing, reason: '$tab -> $other');
         }
       }
       final y = tester.getTopLeft(find.text(title).last).dy;
-      expect(y, inInclusiveRange(0, 900), reason: link);
+      expect(y, inInclusiveRange(0, 900), reason: tab);
     }
+    await tester.tap(find.byKey(const Key('brand-home-link')));
+    await frames(tester);
+    expect(path(router), '/v1/home');
+    router.go('/overview');
+    await frames(tester);
+    expect(path(router), '/v1/home/overview');
+    router.go('/downloads');
+    await frames(tester);
+    expect(path(router), '/v1/home/downloads');
   });
 
   testWidgets('a direct FAQ path opens only the FAQ subject', (tester) async {
@@ -748,14 +806,14 @@ void main() {
         expect(tester.takeException(), isNull, reason: '$locale $width');
         expect(
           tester.getSize(find.byKey(const Key('landing-header'))).height,
-          64,
+          AsodyaSpacing.topBarHeight,
         );
         final l = await AppLocalizations.delegate.load(locale);
         expect(find.text(l.logIn), findsOneWidget);
         if (width > 1000) {
-          final last = find.byKey(const Key('link-faq'));
-          await tester.ensureVisible(last);
-          await tester.tap(last);
+          final target = find.byKey(const Key('link-downloads'));
+          await tester.ensureVisible(target);
+          await tester.tap(target);
           await tester.pumpAndSettle();
           expect(selected, isTrue);
         } else {
@@ -854,10 +912,11 @@ void main() {
     );
   });
 
-  test('CREDITS.md exists and lists the image sources', () {
+  test('CREDITS.md exists and documents asodya_ui v3 visual assets', () {
     final credits = File(
       'lib/presentation/frontend/assets/CREDITS.md',
     ).readAsStringSync();
-    expect(credits, contains('No image was downloaded'));
+    expect(credits, contains('Adobe Spectrum 2'));
+    expect(credits, contains('asodya_ui'));
   });
 }

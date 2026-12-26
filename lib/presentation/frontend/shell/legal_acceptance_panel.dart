@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/settings.dart';
+import '../../../dal/local/legal_consent_store.dart';
 import '../../../dal/remote/legal_api_adapter.dart';
 import '../../../domain/models/legal_acceptance.dart';
 import '../../../domain/services/legal_acceptance_controller.dart';
@@ -10,9 +13,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../theme/app_icons.dart';
 import '../theme/tokens.dart';
 import '../widgets/common/buttons.dart';
-
-const _termsUrl = 'https://asodya.com/terms-of-service';
-const _privacyUrl = 'https://asodya.com/privacy-policy';
+import '../widgets/common/surfaces.dart';
 
 class LegalAcceptancePanel extends StatefulWidget {
   const LegalAcceptancePanel({
@@ -21,12 +22,14 @@ class LegalAcceptancePanel extends StatefulWidget {
     required this.enabled,
     this.api,
     this.onMissingSession,
+    this.consentStore,
   });
 
   final String location;
   final bool enabled;
   final LegalApiAdapter? api;
   final Future<void> Function()? onMissingSession;
+  final LegalConsentStore? consentStore;
 
   @override
   State<LegalAcceptancePanel> createState() => _LegalAcceptancePanelState();
@@ -38,6 +41,7 @@ class _LegalAcceptancePanelState extends State<LegalAcceptancePanel>
     api:
         widget.api ??
         LegalApiAdapter(onMissingSession: widget.onMissingSession),
+    consentStore: widget.consentStore,
   );
 
   @override
@@ -72,7 +76,9 @@ class _LegalAcceptancePanelState extends State<LegalAcceptancePanel>
 
   Future<void> _read(LegalDocumentType type) async {
     final uri = Uri.parse(
-      type == LegalDocumentType.termsOfService ? _termsUrl : _privacyUrl,
+      type == LegalDocumentType.termsOfService
+          ? AppSettings.asodyaTermsUrl
+          : AppSettings.asodyaPrivacyUrl,
     );
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
@@ -154,18 +160,14 @@ class _LegalAcceptancePanelState extends State<LegalAcceptancePanel>
             Space.s16,
             Space.s4,
           ),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: p.surface,
-              border: Border(bottom: BorderSide(color: p.divider)),
+          child: AppCard(
+            accentEdge: AsodyaAccentEdge.left,
+            accentColor: p.brandCyan,
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.s12,
+              vertical: Space.s8,
             ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Space.s12,
-                vertical: Space.s8,
-              ),
-              child: child,
-            ),
+            child: child,
           ),
         ),
       ),
@@ -208,7 +210,7 @@ class _LegalAcceptancePanelState extends State<LegalAcceptancePanel>
                 padding: EdgeInsets.zero,
               ),
               onPressed: () => unawaited(_read(document.type)),
-              icon: const Icon(AppIcons.externalLink),
+              icon: const AppIcon(AppIcons.externalLink),
             ),
             IconButton(
               key: Key('legal-accept-${document.type.wireName}'),
@@ -226,13 +228,13 @@ class _LegalAcceptancePanelState extends State<LegalAcceptancePanel>
                       dimension: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(AppIcons.checkboxMark),
+                  : const AppIcon(AppIcons.checkboxMark),
             ),
           ] else ...[
             TextButton.icon(
               key: Key('legal-read-${document.type.wireName}'),
               onPressed: () => unawaited(_read(document.type)),
-              icon: const Icon(AppIcons.externalLink, size: IconSizes.small),
+              icon: const AppIcon(AppIcons.externalLink, size: IconSizes.small),
               label: Text(l.legalRead),
             ),
             const SizedBox(width: Space.s8),

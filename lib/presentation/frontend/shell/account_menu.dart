@@ -1,28 +1,28 @@
-import '../../../dal/local/desktop_installation.dart';
-import '../widgets/common/desktop_update_dialog.dart';
 import 'dart:async';
 
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../../core/settings.dart';
+import '../../../dal/local/desktop_installation.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../preferences.dart';
 import '../theme/app_icons.dart';
 import '../theme/tokens.dart';
+import '../widgets/common/desktop_update_dialog.dart';
 import '../widgets/common/segmented_switch.dart';
 import '../widgets/common/surfaces.dart';
 
-/// The three languages of the switch, as short codes (#62).
+/// The three supported languages of the segmented switch.
 const _languages = [
   ('en', Locale('en'), 'EN'),
   ('pt', Locale('pt', 'BR'), 'PT'),
   ('th', Locale('th'), 'TH'),
 ];
 
-/// Language switch "EN | PT | TH" (#62). With no saved choice it shows the
-/// language in use: the browser language when it is one of the three, else
-/// English.
+/// Language switch "EN | PT | TH".
 class LanguageSwitch extends StatelessWidget {
   const LanguageSwitch({super.key, required this.preferences});
   final Preferences preferences;
@@ -49,7 +49,7 @@ class LanguageSwitch extends StatelessWidget {
   }
 }
 
-/// Theme switch with 3 icon options: System, Light, Dark (#62).
+/// Theme switch with 3 Spectrum 2 icon options: System, Light, Dark.
 class ThemeSwitch extends StatelessWidget {
   const ThemeSwitch({super.key, required this.preferences});
   final Preferences preferences;
@@ -82,51 +82,90 @@ class ThemeSwitch extends StatelessWidget {
   }
 }
 
-/// 32 px circular avatar: the first letter of the email in `caption1Strong`
-/// on `tagBackground`, or the account icon when there is no email.
+/// Shared 32 px circular user avatar.
+///
+/// Loads `GET /user/avatar/v1/{user_uuid_id}` when [userUuidId] is available
+/// (ASB.FINAL) and falls back cleanly to the email initial or Spectrum 2 user
+/// icon when offline or when no custom avatar is uploaded.
 class AccountAvatar extends StatelessWidget {
-  const AccountAvatar({super.key, this.email});
+  const AccountAvatar({
+    super.key,
+    this.email,
+    this.userUuidId,
+    this.size = Space.s32,
+  });
+
   final String? email;
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.from(context);
+  final String? userUuidId;
+  final double size;
+
+  Widget _fallback(Palette p) {
     final letter = (email ?? '').trim();
     return Container(
-      width: Space.s32,
-      height: Space.s32,
+      width: size,
+      height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: p.tagBackground, shape: BoxShape.circle),
+      decoration: BoxDecoration(
+        color: p.brandBackground2,
+        shape: BoxShape.circle,
+        border: Border.all(color: p.stroke),
+      ),
       child: letter.isEmpty
-          ? Icon(AppIcons.account, size: IconSizes.small, color: p.text2)
+          ? AppIcon(AppIcons.account, size: IconSizes.small, color: p.text2)
           : Text(
               letter.characters.first.toUpperCase(),
               style: TextStyles.caption1Strong.copyWith(color: p.text),
             ),
     );
   }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.from(context);
+    final uuid = (userUuidId ?? '').trim();
+    if (uuid.isEmpty) return _fallback(p);
+    return ClipOval(
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Image.network(
+          AppSettings.userAvatarUrl(uuid),
+          key: const Key('shared-user-avatar-image'),
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _fallback(p),
+          loadingBuilder: (context, child, progress) =>
+              progress == null ? child : _fallback(p),
+        ),
+      ),
+    );
+  }
 }
 
-/// Account menu at the bottom of the sidebar (#62): avatar, "Account" and the
-/// email. The menu has Settings, the theme and language switches (one row
-/// each, no submenu), a divider and Log out.
+/// Account menu at the bottom of the workspace sidebar and collapsed rail.
 class AccountMenu extends StatefulWidget {
   const AccountMenu({
     super.key,
     required this.preferences,
     required this.onLogOut,
     this.email,
+    this.userUuidId,
     this.iconOnly = false,
     this.onSettings,
     this.onUsage,
     this.desktopUpdates = false,
   });
+
   final Preferences preferences;
   final VoidCallback onLogOut;
   final String? email;
+  final String? userUuidId;
   final bool iconOnly;
   final VoidCallback? onSettings;
   final VoidCallback? onUsage;
   final bool desktopUpdates;
+
   @override
   State<AccountMenu> createState() => _AccountMenuState();
 }
@@ -134,6 +173,7 @@ class AccountMenu extends StatefulWidget {
 class _AccountMenuState extends State<AccountMenu> {
   final focus = FocusNode();
   final first = FocusNode(debugLabel: 'account-settings');
+
   @override
   void dispose() {
     focus.dispose();
@@ -141,7 +181,6 @@ class _AccountMenuState extends State<AccountMenu> {
     super.dispose();
   }
 
-  /// A menu opened with the keyboard puts focus on its first item (Fluent).
   void _focusFirst() {
     if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) {
       return;
@@ -151,16 +190,10 @@ class _AccountMenuState extends State<AccountMenu> {
     });
   }
 
-  Future<void> _openLegal(String path) async {
-    await launchUrl(
-      Uri.parse('https://asodya.com/$path'),
-      mode: LaunchMode.externalApplication,
-    );
+  Future<void> _openUrl(String url) async {
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
   }
 
-  /// One menu row with a label and a switch. Arrow keys move in tab order
-  /// here: the default directional search would also see the pages under a
-  /// pushed page.
   Widget _switchRow(String label, Widget control) => Actions(
     actions: {
       DirectionalFocusIntent: CallbackAction<DirectionalFocusIntent>(
@@ -212,7 +245,7 @@ class _AccountMenuState extends State<AccountMenu> {
         onOpen: _focusFirst,
         style: style.copyWith(
           alignment: Alignment.topLeft,
-          minimumSize: const WidgetStatePropertyAll(Size(200, 0)),
+          minimumSize: const WidgetStatePropertyAll(Size(220, 0)),
         ),
         menuChildren: [
           if (widget.iconOnly) ...[
@@ -232,28 +265,47 @@ class _AccountMenuState extends State<AccountMenu> {
           ],
           MenuItemButton(
             focusNode: first,
-            leadingIcon: const Icon(AppIcons.settings),
+            leadingIcon: const AppIcon(AppIcons.settings),
             onPressed: widget.onSettings ?? () => context.push('/v1/settings'),
             child: Text(l.settings),
           ),
           MenuItemButton(
             key: const Key('account-usage'),
-            leadingIcon: const Icon(AppIcons.usage),
+            leadingIcon: const AppIcon(AppIcons.usage),
             onPressed:
                 widget.onUsage ?? () => context.push('/v1/settings/usage'),
             child: Text(l.usage),
           ),
           MenuItemButton(
+            key: const Key('menu-profile'),
+            leadingIcon: const AppIcon(AppIcons.profile),
+            onPressed: () => unawaited(_openUrl(AppSettings.asodyaProfileUrl)),
+            child: Text(l.profile),
+          ),
+          MenuItemButton(
+            key: const Key('menu-support'),
+            leadingIcon: const AppIcon(AppIcons.support),
+            onPressed: () => unawaited(_openUrl(AppSettings.cortexSupportUrl)),
+            child: Text(l.support),
+          ),
+          const MenuGroupDivider(),
+          MenuItemButton(
             key: const Key('menu-terms-of-service'),
-            leadingIcon: const Icon(AppIcons.document),
-            onPressed: () => unawaited(_openLegal('terms-of-service')),
+            leadingIcon: const AppIcon(AppIcons.document),
+            onPressed: () => unawaited(_openUrl(AppSettings.asodyaTermsUrl)),
             child: Text(l.legalTerms),
           ),
           MenuItemButton(
             key: const Key('menu-privacy-policy'),
-            leadingIcon: const Icon(AppIcons.securityBlock),
-            onPressed: () => unawaited(_openLegal('privacy-policy')),
+            leadingIcon: const AppIcon(AppIcons.securityBlock),
+            onPressed: () => unawaited(_openUrl(AppSettings.asodyaPrivacyUrl)),
             child: Text(l.legalPrivacy),
+          ),
+          MenuItemButton(
+            key: const Key('menu-consent'),
+            leadingIcon: const AppIcon(AppIcons.consent),
+            onPressed: () => unawaited(_openUrl(AppSettings.asodyaConsentUrl)),
+            child: Text(l.legalConsent),
           ),
           _switchRow(l.themeSwitch, ThemeSwitch(preferences: prefs)),
           _switchRow(l.language, LanguageSwitch(preferences: prefs)),
@@ -261,17 +313,16 @@ class _AccountMenuState extends State<AccountMenu> {
           if (widget.desktopUpdates && desktopPlatform != null)
             MenuItemButton(
               key: const Key('desktop-check-updates'),
-              leadingIcon: const Icon(AppIcons.retry),
+              leadingIcon: const AppIcon(AppIcons.retry),
               onPressed: () =>
                   showDesktopUpdateDialog(context, desktopPlatform!),
               child: Text(l.desktopUpdateCheck),
             ),
           MenuItemButton(
-            leadingIcon: const Icon(AppIcons.logOut),
+            leadingIcon: const AppIcon(AppIcons.logOut),
             onPressed: widget.onLogOut,
             child: Text(l.logOut),
           ),
-          // The version compiled into this running build (cortex 1.3).
           Padding(
             padding: const EdgeInsets.fromLTRB(
               Space.s12,
@@ -279,13 +330,13 @@ class _AccountMenuState extends State<AccountMenu> {
               Space.s12,
               Space.s8,
             ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: Space.sidebarWidth),
-              child: SelectableText(
-                AppSettings.buildVersion,
-                maxLines: 1,
+            child: SizedBox(
+              width: Space.sidebarWidth - Space.s24,
+              height: MediaQuery.textScalerOf(context).scale(20),
+              child: AsodyaVersionLabel(
                 key: const Key('account-version'),
-                style: TextStyles.caption1.copyWith(color: p.muted),
+                version: AppSettings.appVersion,
+                deployedAt: AppSettings.deployedAt,
               ),
             ),
           ),
@@ -299,7 +350,10 @@ class _AccountMenuState extends State<AccountMenu> {
               focusNode: focus,
               tooltip: l.account,
               onPressed: toggle,
-              icon: AccountAvatar(email: widget.email),
+              icon: AccountAvatar(
+                email: widget.email,
+                userUuidId: widget.userUuidId,
+              ),
             );
           }
           return TextButton(
@@ -314,7 +368,10 @@ class _AccountMenuState extends State<AccountMenu> {
             ),
             child: Row(
               children: [
-                AccountAvatar(email: widget.email),
+                AccountAvatar(
+                  email: widget.email,
+                  userUuidId: widget.userUuidId,
+                ),
                 const SizedBox(width: Space.s8),
                 Expanded(
                   child: Column(

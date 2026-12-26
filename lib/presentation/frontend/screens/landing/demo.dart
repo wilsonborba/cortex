@@ -229,7 +229,7 @@ class _DemoTranscript extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: Space.s4),
                 child: Row(
                   children: [
-                    Icon(
+                    AppIcon(
                       i == shown - 1 && !done
                           ? AppIcons.active
                           : AppIcons.copied,

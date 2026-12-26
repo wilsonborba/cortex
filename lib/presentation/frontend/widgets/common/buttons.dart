@@ -4,21 +4,12 @@ import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import 'progress.dart';
 
-/// Fluent button appearances for [AppButton] (#61).
+/// Asodya v3 button appearances for [AppButton].
 enum ButtonKind {
-  /// The one primary action of a view: brand fill.
   primary,
-
-  /// Default: background fill and 1 px stroke.
   secondary,
-
-  /// No fill and no border; hover shows the subtle fill.
   subtle,
-
-  /// No fill; hover changes only the text color.
   transparent,
-
-  /// Danger fill, only inside a delete confirmation dialog.
   destructive;
 
   ButtonAppearance get appearance => switch (this) {
@@ -30,9 +21,7 @@ enum ButtonKind {
   };
 }
 
-/// Fluent button. One primary button per view; when several actions have the
-/// same weight, all are secondary or subtle. Sentence case labels. The size
-/// is large at compact width and medium at other widths unless [size] is set.
+/// Asodya v3 button preserving fixed intrinsic proportions (`AS3.RULE.01`).
 class AppButton extends StatelessWidget {
   const AppButton({
     super.key,
@@ -62,10 +51,11 @@ class AppButton extends StatelessWidget {
     this.size,
     this.statesController,
   }) : kind = ButtonKind.destructive;
+
   final String label;
   final VoidCallback? onPressed;
   final ButtonKind kind;
-  final IconData? icon;
+  final AsodyaIconData? icon;
   final bool busy;
   final ButtonSize? size;
   final WidgetStatesController? statesController;
@@ -86,7 +76,7 @@ class AppButton extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (glyph != null) ...[
-          Icon(glyph, size: s.icon),
+          AppIcon(glyph, size: s.icon),
           SizedBox(width: s.gap),
         ],
         Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
