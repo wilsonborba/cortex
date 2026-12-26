@@ -818,7 +818,7 @@ void main() {
           expect(rect.top, greaterThanOrEqualTo(0));
           expect(rect.bottom, lessThanOrEqualTo(844));
           final menuItem = tester.widget<MenuItemButton>(find.byKey(key));
-          final selectedMark = menuItem.leadingIcon! as Icon;
+          final selectedMark = menuItem.leadingIcon! as AppIcon;
           expect(selectedMark.icon, AppIcons.copied);
           expect(selectedMark.color, isNot(Colors.transparent));
           expect(chat.selectedModelId, 'bonsai25-uncensored');
@@ -1011,7 +1011,12 @@ void main() {
       await pump(tester, api: api);
       await send(tester, 'bad');
       expect(find.text('Are you kidding me, clown?'), findsOneWidget);
-      expect(find.byIcon(AppIcons.securityBlock), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is AppIcon && w.icon == AppIcons.securityBlock,
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Retry'), findsNothing);
       api.streamFor = (_) => stream(
         done: false,

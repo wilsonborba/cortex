@@ -1,3 +1,4 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/gestures.dart';
 import '../../theme/app_icons.dart';
@@ -154,7 +155,11 @@ class _ChatListState extends State<ChatList> {
     if (list.chats.isEmpty) {
       return list.loading
           ? const Center(child: SkeletonBox(width: 160))
-          : EmptyState(title: l.noChatsYet, icon: AppIcons.chats);
+          : EmptyState(
+              title: l.noChatsYet,
+              icon: AppIcons.chats,
+              size: AsodyaStateSize.compact,
+            );
     }
     // Pinned chats first under "Pinned", the others under "Recent" (#62).
     final pinned = [
@@ -238,7 +243,7 @@ class _ChatListState extends State<ChatList> {
                         child: Row(
                           children: [
                             if (chat['is_pinned'] == true) ...[
-                              Icon(
+                              AppIcon(
                                 AppIcons.pinSelected,
                                 size: IconSizes.chip,
                                 color: p.muted,
@@ -286,7 +291,7 @@ class _ChatListState extends State<ChatList> {
                                     key: Key('menu-$id'),
                                     tooltip: l.chatActions,
                                     buttonSize: Space.s24,
-                                    icon: const Icon(
+                                    icon: const AppIcon(
                                       AppIcons.more,
                                       size: IconSizes.small,
                                     ),
@@ -324,12 +329,9 @@ class _ChatListState extends State<ChatList> {
                       Container(
                         width: Strokes.navIndicator,
                         height: Space.s20,
-                        decoration: BoxDecoration(
-                          color: selected
-                              ? p.brandForeground1
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(Radii.circular),
-                        ),
+                        color: selected
+                            ? p.brandForeground1
+                            : Colors.transparent,
                       ),
                     ],
                   ),

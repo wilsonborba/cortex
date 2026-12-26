@@ -1,7 +1,7 @@
 name: cortex
 description: Cortex AI chat workspace application for Android, web, and desktop.
 publish_to: none
-version: 2.10.1+27
+version: 2.11.0+28
 environment:
   sdk: ^3.11.1
 dependencies:
@@ -30,7 +30,10 @@ dependencies:
   file_picker: 8.3.7
   syntax_highlight: ^0.5.0
   intl: any
-  fluentui_system_icons: 1.1.273
+  asodya_ui:
+    git:
+      url: https://github.com/wilsonborba/asodya_ui.git
+      ref: v0.1.0
 dev_dependencies:
   integration_test:
     sdk: flutter
@@ -42,7 +45,6 @@ flutter:
   generate: true
   assets:
     - lib/presentation/frontend/assets/img/
-    - lib/presentation/frontend/assets/images/
     - lib/presentation/frontend/assets/snippets/
     - lib/dal/data/
   uses-material-design: true

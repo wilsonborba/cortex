@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:asodya_ui/asodya_ui.dart';
+import 'package:cortex/core/settings.dart';
 import 'package:cortex/dal/local/ui_preferences.dart';
 import 'package:cortex/dal/remote/auth_api_adapter.dart';
 import 'package:cortex/domain/services/auth_service.dart';
@@ -120,7 +122,7 @@ void main() {
     },
   );
   test(
-    'gateway adapter reads email only and handles failed requests',
+    'gateway adapter reads email and user_uuid_id for shared avatar URL',
     () async {
       final adapter = AuthApiAdapter(
         apiForAppsBaseUrl: 'https://gateway.test',
@@ -130,6 +132,7 @@ void main() {
             jsonEncode({
               'data': {
                 'email': 'reader@example.test',
+                'user_uuid_id': '0190d3c6-1b2c-7a3d-8e4f-5a6b7c8d9e0f',
                 'full_name': 'Synthetic ignored value',
               },
             }),
@@ -138,10 +141,56 @@ void main() {
         }),
       );
       expect(await adapter.currentEmail(), 'reader@example.test');
+      final account = await adapter.currentAccount();
+      expect(account?.email, 'reader@example.test');
+      expect(account?.userUuidId, '0190d3c6-1b2c-7a3d-8e4f-5a6b7c8d9e0f');
+      expect(
+        AppSettings.userAvatarUrl(account!.userUuidId!),
+        'https://api.asodya.com/user/avatar/v1/0190d3c6-1b2c-7a3d-8e4f-5a6b7c8d9e0f',
+      );
       final failed = AuthApiAdapter(
         httpClient: MockClient((_) async => http.Response('{}', 503)),
       );
       expect(await failed.currentEmail(), isNull);
+      expect(await failed.currentAccount(), isNull);
+    },
+  );
+  testWidgets(
+    'sidebar and rail open canonical Support and Profile portal links',
+    (tester) async {
+      final launchedUrls = <String>[];
+      const launcherChannel = MethodChannel('plugins.flutter.io/url_launcher');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        launcherChannel,
+        (call) async {
+          if (call.method == 'launch') {
+            launchedUrls.add(
+              (call.arguments as Map<Object?, Object?>)['url'] as String,
+            );
+          }
+          return true;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          launcherChannel,
+          null,
+        ),
+      );
+      await show(tester, 1300, email: 'reader@example.test');
+      await tester.tap(find.byKey(const Key('nav-support')));
+      await tester.tap(find.byKey(const Key('nav-profile')));
+      await tester.pump();
+      expect(launchedUrls, [
+        AppSettings.cortexSupportUrl,
+        AppSettings.asodyaProfileUrl,
+      ]);
+      await tester.tap(find.byKey(const Key('account-button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('menu-profile')), findsOneWidget);
+      expect(find.byKey(const Key('menu-support')), findsOneWidget);
+      expect(find.byKey(const Key('menu-consent')), findsOneWidget);
+      expect(find.byType(AsodyaVersionLabel), findsOneWidget);
     },
   );
   for (final width in [390.0, 800.0, 1300.0]) {

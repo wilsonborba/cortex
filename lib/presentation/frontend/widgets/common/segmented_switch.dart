@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_icons.dart';
 import '../../theme/tokens.dart';
 import 'surfaces.dart';
 
-/// One option of a [SegmentedSwitch]: a short text or a 16 px icon, and the
-/// tooltip that is also the reader label.
+/// One option of a [SegmentedSwitch]: short text or 16 px Spectrum 2 icon.
 class SegmentOption<T> {
   const SegmentOption({
     required this.value,
@@ -14,12 +14,10 @@ class SegmentOption<T> {
   final T value;
   final String tooltip;
   final String? text;
-  final IconData? icon;
+  final AsodyaIconData? icon;
 }
 
-/// The segmented switch of the Asodya apps (#62): height 28, 1 px `stroke`,
-/// radius 4, padding 2. Each option has padding 4 x 10 and `caption1Strong`.
-/// The selected option is inverse: `text` fill with `background` text, 150 ms.
+/// Asodya v3 segmented switch with `6px` outer radius and crisp selection fill.
 class SegmentedSwitch<T> extends StatelessWidget {
   const SegmentedSwitch({
     super.key,
@@ -29,7 +27,6 @@ class SegmentedSwitch<T> extends StatelessWidget {
     required this.onChanged,
   });
 
-  /// Reader label of the whole group (for example "Language").
   final String label;
   final List<SegmentOption<T>> options;
   final T selected;
@@ -46,6 +43,7 @@ class SegmentedSwitch<T> extends StatelessWidget {
         height: Space.s28,
         padding: const EdgeInsets.all(Space.s2),
         decoration: BoxDecoration(
+          color: p.surface,
           border: Border.all(color: p.stroke, width: Strokes.thin),
           borderRadius: BorderRadius.circular(Radii.control),
         ),
@@ -81,7 +79,7 @@ class _Segment<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.from(context);
-    final color = selected ? p.background : p.text2;
+    final color = selected ? p.onBrand : p.text2;
     return AppTooltip(
       message: option.tooltip,
       child: Semantics(
@@ -105,11 +103,11 @@ class _Segment<T> extends StatelessWidget {
                 vertical: Space.s4,
               ),
               decoration: BoxDecoration(
-                color: selected ? p.text : Colors.transparent,
+                color: selected ? p.brandBackground : Colors.transparent,
                 borderRadius: BorderRadius.circular(Radii.small),
               ),
               child: option.icon != null
-                  ? Icon(option.icon, size: IconSizes.small, color: color)
+                  ? AppIcon(option.icon!, size: IconSizes.small, color: color)
                   : Text(
                       option.text ?? '',
                       style: TextStyles.caption1Strong.copyWith(color: color),

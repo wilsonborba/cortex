@@ -9,6 +9,7 @@ import 'dal/remote/legal_api_adapter.dart';
 import 'domain/services/auth_service.dart';
 import 'domain/services/session_controller.dart';
 import 'domain/services/session_service.dart';
+import 'dal/local/legal_consent_store.dart';
 import 'dal/local/native_session_store.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'presentation/frontend/preferences.dart';
@@ -61,6 +62,9 @@ class _CortexAppState extends State<CortexApp> {
         );
   late final NativeSessionStore _nativeSessionStore =
       widget.nativeSessionStoreForTesting ?? const NativeSessionStore();
+  late final LegalConsentStore _legalConsentStore = LegalConsentStore(
+    nativeStore: _nativeSessionStore,
+  );
   late final SessionService _sessionService = SessionService(
     isNative: _nativePlatform != null,
     sessionStore: _nativeSessionStore,
@@ -104,6 +108,7 @@ class _CortexAppState extends State<CortexApp> {
           screen: widget.routerScreenForTesting,
           enableLegalAcceptance: true,
           legalApi: widget.legalApiForTesting,
+          legalConsentStore: _legalConsentStore,
         );
       });
     });

@@ -328,7 +328,7 @@ class InspectionRadar extends StatelessWidget {
               padding: const EdgeInsets.only(top: Space.s10),
               child: OutlinedButton.icon(
                 key: const Key('radar-continue'),
-                icon: const Icon(AppIcons.branchFork, size: IconSizes.small),
+                icon: const AppIcon(AppIcons.branchFork, size: IconSizes.small),
                 label: Text(l.inspectionContinue(optionLabel(selected))),
                 onPressed: () => onContinue!(selected),
               ),

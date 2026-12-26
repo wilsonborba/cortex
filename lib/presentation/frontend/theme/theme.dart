@@ -1,29 +1,57 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'tokens.dart';
 
-/// Material theme from the Fluent 2 tokens (issue #59): neutral surfaces,
-/// 1 px strokes, Fluent corners and Fluent shadows on cards, menus, toasts,
-/// tooltips and dialogs. No gradients.
-ThemeData cortexTheme(Brightness brightness) {
+/// Asodya v3 Material theme for Cortex (Obsidian Dark and crisp Light).
+///
+/// Registers [AsodyaThemeExtension], [AsodyaMotionTheme], [AsodyaCyber3dTheme],
+/// [Palette], and [FoundationTokens]. Uses calm bordered L1/L2 surfaces,
+/// clean full-outline inputs, and ergonomic keyboard focus rings (`F11`).
+ThemeData cortexTheme(
+  Brightness brightness, {
+  bool minimal3dMode = false,
+  bool reducedMotion = false,
+}) {
   final p = Palette.of(brightness);
   final b = brightness;
+  final dark = b == Brightness.dark;
+  final asodyaTokens = dark ? AsodyaColors.darkTokens : AsodyaColors.lightTokens;
+  final asodyaMotion = AsodyaMotionTheme.standard(
+    minimal3dMode: minimal3dMode,
+    reducedMotion: reducedMotion,
+  );
+  final asodyaExtension = AsodyaThemeExtension(
+    colors: asodyaTokens,
+    minimal3dMode: minimal3dMode,
+    motion: asodyaMotion,
+  );
+  final cyber3dTheme = AsodyaCyber3dTheme(minimal3dMode: minimal3dMode);
+
   final scheme = ColorScheme(
     brightness: brightness,
-    primary: p.text,
-    onPrimary: p.background,
-    secondary: p.text,
-    onSecondary: p.background,
+    primary: p.brandBackground,
+    onPrimary: p.onBrand,
+    secondary: p.brandCyan,
+    onSecondary: dark ? AsodyaColors.darkCanvas : AsodyaColors.ceramicWhite,
+    tertiary: p.brandGreen,
+    onTertiary: dark ? AsodyaColors.darkCanvas : AsodyaColors.ceramicWhite,
     error: p.dangerForeground,
     onError: p.onDanger,
     surface: p.surface,
     onSurface: p.text,
     onSurfaceVariant: p.muted,
+    surfaceContainerLowest: p.background,
+    surfaceContainerLow: p.surface,
+    surfaceContainer: p.surface,
+    surfaceContainerHigh: p.raised,
+    surfaceContainerHighest: p.subtleHover,
     outline: p.stroke,
     outlineVariant: p.divider,
     shadow: Shadows.key(b),
     scrim: p.overlay,
   );
+
   final text = TextTheme(
     displayLarge: TextStyles.display,
     headlineLarge: TextStyles.largeTitle,
@@ -36,30 +64,53 @@ ThemeData cortexTheme(Brightness brightness) {
     labelMedium: TextStyles.caption1,
     bodySmall: TextStyles.caption1,
   ).apply(bodyColor: p.text, displayColor: p.text);
-  final input = FluentInputBorder(
-    side: BorderSide(color: p.stroke),
-    bottom: BorderSide(color: p.strokeAccessible),
-    focus: p.brandStroke1,
+
+  final restingInputBorder = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(Radii.control),
+    borderSide: BorderSide(color: p.stroke),
   );
-  final dark = b == Brightness.dark;
+  final focusedInputBorder = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(Radii.control),
+    borderSide: BorderSide(color: p.focusOuter, width: Strokes.thick),
+  );
+  final errorInputBorder = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(Radii.control),
+    borderSide: BorderSide(color: p.dangerBorder),
+  );
+  final focusedErrorInputBorder = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(Radii.control),
+    borderSide: BorderSide(color: p.dangerSolid, width: Strokes.thick),
+  );
+  final disabledInputBorder = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(Radii.control),
+    borderSide: BorderSide(color: p.disabledStroke),
+  );
+
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
-    extensions: [p, const FoundationTokens()],
+    extensions: [
+      asodyaExtension,
+      asodyaMotion,
+      cyber3dTheme,
+      p,
+      const FoundationTokens(),
+    ],
     textSelectionTheme: TextSelectionThemeData(
-      cursorColor: p.text,
-      selectionColor: p.text.withValues(alpha: 0.25),
-      selectionHandleColor: p.text,
+      cursorColor: p.brandForeground1,
+      selectionColor: p.brandBackground.withValues(alpha: 0.25),
+      selectionHandleColor: p.brandForeground1,
     ),
     fontFamily: TextStyles.family,
     fontFamilyFallback: TextStyles.fallback,
     textTheme: text,
     iconTheme: IconThemeData(size: IconSizes.action, color: p.text),
     scaffoldBackgroundColor: p.background,
+    canvasColor: p.background,
+    cardColor: p.surface,
     shadowColor: Shadows.key(b),
     splashFactory: NoSplash.splashFactory,
-    // Fluent shows hover and pressed fills; focus is the keyboard ring only.
     hoverColor: p.subtleHover,
     highlightColor: p.subtlePressed,
     focusColor: Colors.transparent,
@@ -69,33 +120,29 @@ ThemeData cortexTheme(Brightness brightness) {
       thickness: Strokes.thin,
       space: Strokes.thin,
     ),
-    // Card: raised, radius 4, shadow4, no border (#61).
+    // Asodya v3 card: bordered L1 surface, 8px radius, zero elevation clutter.
     cardTheme: CardThemeData(
-      color: p.raised,
+      color: p.surface,
       elevation: 0,
       margin: EdgeInsets.zero,
       shadowColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
-      shape: ShadowedBorder(
-        borderRadius: BorderRadius.circular(Radii.control),
-        shadows: Shadows.shadow4(b),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Radii.dialog),
+        side: BorderSide(color: p.stroke),
       ),
     ),
-    // Input: 1 px stroke on three sides, strokeAccessible at the bottom and a
-    // 2 px brand bar at the bottom on focus (#61). Label above the field.
+    // Asodya v3 full-outline input with ergonomic focus ring (`F11`).
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: p.background,
+      fillColor: p.surface,
       isDense: true,
-      border: input,
-      enabledBorder: input,
-      focusedBorder: input.copyWith(focused: true),
-      errorBorder: input,
-      focusedErrorBorder: input.copyWith(focused: true),
-      disabledBorder: input.copyWith(
-        side: BorderSide(color: p.disabledStroke),
-        bottom: BorderSide(color: p.disabledStroke),
-      ),
+      border: restingInputBorder,
+      enabledBorder: restingInputBorder,
+      focusedBorder: focusedInputBorder,
+      errorBorder: errorInputBorder,
+      focusedErrorBorder: focusedErrorInputBorder,
+      disabledBorder: disabledInputBorder,
       floatingLabelBehavior: FloatingLabelBehavior.always,
       labelStyle: TextStyles.body1.copyWith(color: p.text),
       floatingLabelStyle: TextStyles.body1.copyWith(color: p.text),
@@ -106,7 +153,7 @@ ThemeData cortexTheme(Brightness brightness) {
       suffixIconColor: p.muted,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: Space.s12,
-        vertical: Space.s6,
+        vertical: Space.s8,
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -129,8 +176,6 @@ ThemeData cortexTheme(Brightness brightness) {
         padding: const WidgetStatePropertyAll(EdgeInsets.zero),
       ),
     ),
-    // Menu: raised, radius 4, padding 4, shadow16; a 1 px divider line in
-    // the dark theme only. Width 138 to 300.
     menuTheme: MenuThemeData(style: menuStyle(p, b)),
     menuButtonTheme: MenuButtonThemeData(style: menuItemStyle(p)),
     popupMenuTheme: PopupMenuThemeData(
@@ -144,14 +189,13 @@ ThemeData cortexTheme(Brightness brightness) {
         TextStyles.body1.copyWith(color: p.text),
       ),
       shape: ShadowedBorder(
-        borderRadius: BorderRadius.circular(Radii.control),
-        side: dark ? BorderSide(color: p.divider) : BorderSide.none,
+        borderRadius: BorderRadius.circular(Radii.dialog),
+        side: BorderSide(color: p.stroke),
         shadows: Shadows.shadow16(b),
       ),
     ),
-    // Dialog: background, radius 8, shadow64, no border, overlay scrim.
     dialogTheme: DialogThemeData(
-      backgroundColor: p.background,
+      backgroundColor: p.surface,
       elevation: 0,
       shadowColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
@@ -162,7 +206,8 @@ ThemeData cortexTheme(Brightness brightness) {
       contentTextStyle: TextStyles.body1.copyWith(color: p.text),
       actionsPadding: const EdgeInsets.all(Space.s24),
       shape: ShadowedBorder(
-        borderRadius: BorderRadius.circular(Radii.dialog),
+        borderRadius: BorderRadius.circular(Radii.modal),
+        side: BorderSide(color: p.stroke),
         shadows: Shadows.shadow64(b),
       ),
     ),
@@ -179,16 +224,20 @@ ThemeData cortexTheme(Brightness brightness) {
         shadows: Shadows.shadow64(b),
       ),
     ),
-    // Modal drawer: no corner radius, shadow64.
     drawerTheme: DrawerThemeData(
       backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrimColor: p.overlay,
-      shape: ShadowedBorder(shadows: Shadows.shadow64(b)),
-      endShape: ShadowedBorder(shadows: Shadows.shadow64(b)),
+      shape: ShadowedBorder(
+        side: BorderSide(color: p.divider),
+        shadows: Shadows.shadow64(b),
+      ),
+      endShape: ShadowedBorder(
+        side: BorderSide(color: p.divider),
+        shadows: Shadows.shadow64(b),
+      ),
     ),
-    // List row: 40 high (44 at compact width through the shell), radius 4.
     listTileTheme: ListTileThemeData(
       minTileHeight: Controls.height(SizeClass.compact),
       minVerticalPadding: 0,
@@ -247,7 +296,6 @@ ThemeData cortexTheme(Brightness brightness) {
         ),
       ),
     ),
-    // Checkbox: radius 2, strokeAccessible, brand fill when checked.
     checkboxTheme: CheckboxThemeData(
       fillColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.disabled)
@@ -271,7 +319,6 @@ ThemeData cortexTheme(Brightness brightness) {
               ),
       ),
     ),
-    // Switch: off = strokeAccessible outline, muted thumb; on = brand track.
     switchTheme: SwitchThemeData(
       trackColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected)
@@ -289,7 +336,6 @@ ThemeData cortexTheme(Brightness brightness) {
       trackOutlineWidth: const WidgetStatePropertyAll(Strokes.thin),
       overlayColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
-    // Toggle group: subtle toggles in a 1 px stroke frame, radius 4.
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         minimumSize: WidgetStatePropertyAll(
@@ -332,7 +378,6 @@ ThemeData cortexTheme(Brightness brightness) {
         ),
       ),
     ),
-    // Tag (small): 24 high, radius 4, tagBackground, caption1.
     chipTheme: ChipThemeData(
       backgroundColor: p.tagBackground,
       selectedColor: p.selected,
@@ -353,43 +398,43 @@ ThemeData cortexTheme(Brightness brightness) {
       side: WidgetStateBorderSide.resolveWith(
         (s) => keyboardFocus(s)
             ? BorderSide(color: p.focusOuter, width: Controls.focusRing)
-            : BorderSide.none,
+            : BorderSide(color: p.stroke),
       ),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Radii.control),
+        borderRadius: BorderRadius.circular(Radii.small),
       ),
     ),
-    // Toast look: floating, radius 4, padding 12, raised, shadow8.
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: p.raised,
       contentTextStyle: TextStyles.body1.copyWith(color: p.text),
-      actionTextColor: p.text,
+      actionTextColor: p.brandForeground1,
       closeIconColor: p.text2,
       elevation: 0,
       insetPadding: const EdgeInsets.all(Space.s16),
       shape: ShadowedBorder(
-        borderRadius: BorderRadius.circular(Radii.control),
+        borderRadius: BorderRadius.circular(Radii.dialog),
+        side: BorderSide(color: p.stroke),
         shadows: Shadows.shadow8(b),
       ),
     ),
-    // Tooltip: background (light) or raised (dark), caption1, padding 4 11 6,
-    // radius 4, max width 240, shadow8. The offset is half of the 32 px
-    // control height plus the 4 px gap.
     tooltipTheme: TooltipThemeData(
-      waitDuration: const Duration(milliseconds: 400),
+      waitDuration: const Duration(milliseconds: 350),
       verticalOffset: Controls.height(SizeClass.medium) / 2 + Space.s4,
-      textStyle: TextStyles.caption1.copyWith(color: p.text),
-      padding: const EdgeInsets.fromLTRB(
-        Space.s10 + Strokes.thin,
-        Space.s4,
-        Space.s10 + Strokes.thin,
-        Space.s6,
+      textStyle: TextStyles.caption1.copyWith(
+        color: dark ? AsodyaColors.lightInkPrimary : AsodyaColors.darkInkPrimary,
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.s10,
+        vertical: Space.s6,
       ),
       constraints: const BoxConstraints(maxWidth: Space.tooltipMaxWidth),
       decoration: BoxDecoration(
-        color: dark ? p.raised : p.background,
-        borderRadius: BorderRadius.circular(Radii.control),
+        color: dark ? AsodyaColors.lightSurfaceL1 : AsodyaColors.obsidianSurface,
+        borderRadius: BorderRadius.circular(Radii.small),
+        border: Border.all(
+          color: dark ? AsodyaColors.lightBorder : AsodyaColors.darkBorder,
+        ),
         boxShadow: Shadows.shadow8(b),
       ),
     ),
@@ -397,10 +442,8 @@ ThemeData cortexTheme(Brightness brightness) {
       thumbColor: WidgetStatePropertyAll(p.strokeAccessible),
       radius: const Radius.circular(Radii.circular),
     ),
-    // Progress bar: 2 px, round ends, divider track, brand fill. Spinners
-    // (AppSpinner) use the text color on the divider track.
     progressIndicatorTheme: ProgressIndicatorThemeData(
-      color: p.brandBackground,
+      color: p.brandForeground1,
       linearTrackColor: p.divider,
       circularTrackColor: p.divider,
       linearMinHeight: Strokes.thick,
@@ -421,7 +464,7 @@ ThemeData cortexTheme(Brightness brightness) {
   );
 }
 
-/// Page change: fade, Fluent fast (150 ms). Reduce Motion skips the fade.
+/// Fast fade page transition respecting Reduce Motion.
 class FadePageTransitionsBuilder extends PageTransitionsBuilder {
   const FadePageTransitionsBuilder();
 
@@ -450,12 +493,7 @@ class FadePageTransitionsBuilder extends PageTransitionsBuilder {
         );
 }
 
-/// A rounded rectangle border that paints Fluent shadows outside its shape.
-/// Material widgets take one elevation value; Fluent uses two shadows
-/// (ambient and key), so the theme sets elevation 0 and uses this border.
-/// The shadows are clipped to the outside of the shape, so the content of the
-/// surface stays clean. Material paints the border inside its clip, so the
-/// widget that uses this border must have `clipBehavior: Clip.none`.
+/// Outlined surface border painting calm external shadows outside the shape.
 class ShadowedBorder extends OutlinedBorder {
   const ShadowedBorder({
     super.side,
@@ -492,9 +530,6 @@ class ShadowedBorder extends OutlinedBorder {
       }
       canvas
         ..save()
-        // Even-odd fill cuts the shape out of the clip. Path.combine is not
-        // reliable on the web renderers and let the shadow cover the
-        // content (#72).
         ..clipPath(
           Path()
             ..fillType = PathFillType.evenOdd
@@ -564,11 +599,10 @@ class ShadowedBorder extends OutlinedBorder {
   int get hashCode => Object.hash(side, borderRadius, Object.hashAll(shadows));
 }
 
-/// Fluent button appearances (#61). FilledButton is primary, OutlinedButton
-/// secondary, TextButton and IconButton subtle.
+/// Button visual roles for Cortex buttons.
 enum ButtonAppearance { primary, secondary, subtle, transparent, destructive }
 
-/// Fluent button sizes (#61): height, padding, minimum width, icon size.
+/// Button dimensions preserving fixed intrinsic proportions (`AS3.RULE.01`).
 enum ButtonSize {
   small(24, EdgeInsets.symmetric(horizontal: 8, vertical: 3), 64, 16),
   medium(32, EdgeInsets.symmetric(horizontal: 12, vertical: 5), 96, 20),
@@ -578,24 +612,22 @@ enum ButtonSize {
   final double height, minWidth, icon;
   final EdgeInsets padding;
 
-  /// Large at compact width, medium at other widths (#59 section 9).
   static ButtonSize of(SizeClass size) =>
       size == SizeClass.compact ? large : medium;
-  double get radius => this == large ? Radii.large : Radii.control;
+  double get radius => Radii.control;
   double get gap => Space.s6;
 }
 
-/// True when the control has focus from the keyboard (not pointer or touch).
+/// True when the control has keyboard focus.
 bool keyboardFocus(Set<WidgetState> states) =>
     states.contains(WidgetState.focused) &&
     FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
 
-/// The Fluent focus ring colors when [states] has keyboard focus, else null.
+/// Ergonomic focus ring colors when [states] has keyboard focus, else null.
 (Color, Color)? keyboardRing(Palette p, Set<WidgetState> states) =>
     keyboardFocus(states) ? (p.focusOuter, p.focusInner) : null;
 
-/// Fluent button style for an [appearance] and [size]. Transition 100 ms
-/// easyEase. No splash. Disabled uses the disabled roles.
+/// Builds a canonical Asodya v3 [ButtonStyle] for [appearance] and [size].
 ButtonStyle buttonStyle(
   Palette p,
   ButtonAppearance appearance, {
@@ -603,6 +635,7 @@ ButtonStyle buttonStyle(
 }) {
   final primary = appearance == ButtonAppearance.primary;
   final destructive = appearance == ButtonAppearance.destructive;
+
   Color background(Set<WidgetState> s) {
     final disabled = s.contains(WidgetState.disabled);
     final pressed = s.contains(WidgetState.pressed);
@@ -619,13 +652,14 @@ ButtonStyle buttonStyle(
             : hovered
             ? p.brandBackgroundHover
             : p.brandBackground,
-      ButtonAppearance.destructive => p.dangerSolid,
+      ButtonAppearance.destructive =>
+        pressed || hovered ? AsodyaColors.dangerSolidHover : p.dangerSolid,
       ButtonAppearance.secondary =>
         pressed
             ? p.subtlePressed
             : hovered
             ? p.subtleHover
-            : p.background,
+            : p.surface,
       ButtonAppearance.subtle =>
         disabled
             ? Colors.transparent
@@ -678,7 +712,6 @@ ButtonStyle buttonStyle(
     splashFactory: NoSplash.splashFactory,
     animationDuration: MotionDurations.faster,
     visualDensity: VisualDensity.standard,
-    // Small buttons sit inside message bars and toasts: no extra tap area.
     tapTargetSize: size == ButtonSize.small
         ? MaterialTapTargetSize.shrinkWrap
         : null,
@@ -696,8 +729,7 @@ ButtonStyle buttonStyle(
   );
 }
 
-/// Fluent menu popover: raised, radius 4, padding 4, shadow16, width 138 to
-/// 300, a 1 px divider line in the dark theme only.
+/// Asodya v3 popover menu surface.
 MenuStyle menuStyle(Palette p, Brightness b) => MenuStyle(
   backgroundColor: WidgetStatePropertyAll(p.raised),
   surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
@@ -710,16 +742,14 @@ MenuStyle menuStyle(Palette p, Brightness b) => MenuStyle(
   ),
   shape: WidgetStatePropertyAll(
     ShadowedBorder(
-      borderRadius: BorderRadius.circular(Radii.control),
-      side: b == Brightness.dark
-          ? BorderSide(color: p.divider)
-          : BorderSide.none,
+      borderRadius: BorderRadius.circular(Radii.dialog),
+      side: BorderSide(color: p.stroke),
       shadows: Shadows.shadow16(b),
     ),
   ),
 );
 
-/// Fluent menu item: 32 high, padding 6 x 8, radius 4, body1, icon 20.
+/// Asodya v3 popover menu row style.
 ButtonStyle menuItemStyle(Palette p) => ButtonStyle(
   minimumSize: WidgetStatePropertyAll(
     Size(0, Controls.height(SizeClass.medium)),
@@ -753,13 +783,10 @@ ButtonStyle menuItemStyle(Palette p) => ButtonStyle(
   ),
 );
 
-/// A rounded control border with an optional Fluent keyboard focus ring:
-/// 2 px outer and 1 px inner color, inside the bounds, same radius.
+/// Rounded control border with an ergonomic keyboard focus ring (`F11`).
 class ControlBorder extends OutlinedBorder {
   const ControlBorder({super.side, this.radius = Radii.control, this.ring});
   final double radius;
-
-  /// Outer and inner ring colors, or null without keyboard focus.
   final (Color, Color)? ring;
 
   RoundedRectangleBorder get _shape => RoundedRectangleBorder(
@@ -811,169 +838,33 @@ class ControlBorder extends OutlinedBorder {
 }
 
 extension on Canvas {
-  /// Saves the canvas and moves the origin to the top left of [rect].
   void _save(Rect rect) {
     save();
     translate(rect.left, rect.top);
   }
 }
 
-/// Fluent input frame for Material text fields: 1 px [side] on top, left and
-/// right, 1 px [bottom], and a 2 px [focus] bar at the bottom inside the
-/// border when [focused]. Between two states the bar grows from the center.
-class FluentInputBorder extends InputBorder {
-  const FluentInputBorder({
-    required this.side,
-    required this.bottom,
-    required this.focus,
-    this.focused = false,
-    this.progress,
-    this.radius = Radii.control,
-  }) : super(borderSide: side);
-  final BorderSide side, bottom;
-  final Color focus;
-  final bool focused;
-  final double radius;
-
-  /// Width of the focus bar from 0 to 1 while the border animates.
-  final double? progress;
-  double get _bar => progress ?? (focused ? 1 : 0);
-
-  @override
-  bool get isOutline => true;
-
-  @override
-  EdgeInsetsGeometry get dimensions => EdgeInsets.all(side.width);
-
-  @override
-  FluentInputBorder copyWith({
-    BorderSide? borderSide,
-    BorderSide? side,
-    BorderSide? bottom,
-    Color? focus,
-    bool? focused,
-  }) => FluentInputBorder(
-    side: side ?? borderSide ?? this.side,
-    bottom: bottom ?? this.bottom,
-    focus: focus ?? this.focus,
-    focused: focused ?? this.focused,
-    radius: radius,
-  );
-
-  RRect _rrect(Rect rect) =>
-      RRect.fromRectAndRadius(rect, Radius.circular(radius));
-
-  @override
-  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
-      Path()..addRRect(_rrect(rect).deflate(side.width));
-
-  @override
-  Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
-      Path()..addRRect(_rrect(rect));
-
-  @override
-  void paintInterior(
-    Canvas canvas,
-    Rect rect,
-    Paint paint, {
-    TextDirection? textDirection,
-  }) => canvas.drawRRect(_rrect(rect), paint);
-
-  @override
-  bool get preferPaintInterior => true;
-
-  @override
-  void paint(
-    Canvas canvas,
-    Rect rect, {
-    double? gapStart,
-    double gapExtent = 0.0,
-    double gapPercentage = 0.0,
-    TextDirection? textDirection,
-  }) => paintFluentFrame(canvas, rect, side, bottom, focus, _bar, radius);
-
-  @override
-  ShapeBorder scale(double t) => FluentInputBorder(
-    side: side.scale(t),
-    bottom: bottom.scale(t),
-    focus: focus,
-    focused: focused,
-    progress: progress,
-    radius: radius * t,
-  );
-
-  @override
-  ShapeBorder? lerpFrom(ShapeBorder? a, double t) => a is FluentInputBorder
-      ? _lerp(a, this, MotionCurves.decelerateMid.transform(t))
-      : super.lerpFrom(a, t);
-
-  @override
-  ShapeBorder? lerpTo(ShapeBorder? b, double t) => b is FluentInputBorder
-      ? _lerp(this, b, MotionCurves.decelerateMid.transform(t))
-      : super.lerpTo(b, t);
-
-  static FluentInputBorder _lerp(
-    FluentInputBorder a,
-    FluentInputBorder b,
-    double t,
-  ) => FluentInputBorder(
-    side: BorderSide.lerp(a.side, b.side, t),
-    bottom: BorderSide.lerp(a.bottom, b.bottom, t),
-    focus: Color.lerp(a.focus, b.focus, t)!,
-    focused: t < 0.5 ? a.focused : b.focused,
-    progress: a._bar + (b._bar - a._bar) * t,
-    radius: a.radius + (b.radius - a.radius) * t,
-  );
-
-  @override
-  bool operator ==(Object other) =>
-      other is FluentInputBorder &&
-      other.side == side &&
-      other.bottom == bottom &&
-      other.focus == focus &&
-      other._bar == _bar &&
-      other.radius == radius;
-
-  @override
-  int get hashCode => Object.hash(side, bottom, focus, _bar, radius);
-}
-
-/// Paints the Fluent input frame: [side] on top, left and right, [bottom] at
-/// the bottom, and a 2 px [focus] bar of width [bar] (0 to 1) from the center.
-void paintFluentFrame(
+/// Paints an Asodya v3 full-outline input frame with ergonomic focus border.
+void paintAsodyaFieldFrame(
   Canvas canvas,
   Rect rect,
-  BorderSide side,
-  BorderSide bottom,
+  BorderSide resting,
   Color focus,
-  double bar,
+  double focusProgress,
   double radius,
 ) {
-  final outer = RRect.fromRectAndRadius(rect, Radius.circular(radius));
-  final inner = outer.deflate(side.width);
-  canvas
-    ..save()
-    ..clipRect(
-      Rect.fromLTRB(rect.left, rect.top, rect.right, rect.bottom - radius),
-    )
-    ..drawDRRect(outer, inner, Paint()..color = side.color)
-    ..restore()
-    ..save()
-    ..clipRect(
-      Rect.fromLTRB(rect.left, rect.bottom - radius, rect.right, rect.bottom),
-    )
-    ..drawDRRect(outer, inner, Paint()..color = bottom.color)
-    ..restore();
-  if (bar <= 0) return;
-  final width = (rect.width - 2 * radius) * bar.clamp(0, 1);
+  final t = focusProgress.clamp(0.0, 1.0);
+  final strokeWidth = resting.width + (Strokes.thick - resting.width) * t;
+  final color = Color.lerp(resting.color, focus, t)!;
+  final rrect = RRect.fromRectAndRadius(
+    rect.deflate(strokeWidth / 2),
+    Radius.circular(radius),
+  );
   canvas.drawRRect(
-    RRect.fromRectAndCorners(
-      Rect.fromCenter(
-        center: Offset(rect.center.dx, rect.bottom - Strokes.thick / 2),
-        width: width,
-        height: Strokes.thick,
-      ),
-    ),
-    Paint()..color = focus,
+    rrect,
+    Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth,
   );
 }
