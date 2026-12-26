@@ -280,7 +280,7 @@ class _Arrow extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
+        AppIcon(
           vertical ? AppIcons.jumpToLatest : AppIcons.next,
           size: IconSizes.action,
           color: Palette.from(context).muted,
@@ -422,7 +422,7 @@ class _Decision extends StatelessWidget {
                   'https://github.com/wilsonborba/cortex_api/blob/v2.1.1/${source.path}',
                 ),
               ),
-              icon: const Icon(AppIcons.externalLink, size: IconSizes.action),
+              icon: const AppIcon(AppIcons.externalLink, size: IconSizes.action),
               label: Text(l.engSource),
             ),
           ),

@@ -60,7 +60,7 @@ String _line(BuildContext context, AppLocalizations l, MemoryItem m) {
   };
 }
 
-IconData _kindIcon(String kind) => switch (kind) {
+AsodyaIconData _kindIcon(String kind) => switch (kind) {
   'chat' => AppIcons.chats,
   'file' => AppIcons.file,
   'person' || 'entity' => AppIcons.entity,
@@ -525,7 +525,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
     ),
   );
 
-  Widget _iconSquare(Palette p, IconData icon) => Container(
+  Widget _iconSquare(Palette p, AsodyaIconData icon) => Container(
     width: Space.s32,
     height: Space.s32,
     alignment: Alignment.center,
@@ -533,7 +533,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
       color: p.tagBackground,
       borderRadius: BorderRadius.circular(Radii.control),
     ),
-    child: Icon(icon, size: IconSizes.action, color: p.text2),
+    child: AppIcon(icon, size: IconSizes.action, color: p.text2),
   );
 
   Widget _row(AppLocalizations l, Palette p, MemoryItem m) {
@@ -1042,7 +1042,7 @@ class _MemoryDetailViewState extends State<_MemoryDetailView> {
     };
   }
 
-  IconData _connIcon(MemoryConnection x) => switch (x.kind) {
+  AsodyaIconData _connIcon(MemoryConnection x) => switch (x.kind) {
     'source_chat' => AppIcons.chats,
     'file' => AppIcons.file,
     'person' => AppIcons.entity,
@@ -1126,7 +1126,7 @@ class _MemoryDetailViewState extends State<_MemoryDetailView> {
                               ),
                             ),
                             const SizedBox(width: Space.s4),
-                            Icon(
+                            AppIcon(
                               AppIcons.externalLink,
                               size: IconSizes.small,
                               color: p.text2,
@@ -1193,7 +1193,7 @@ class _MemoryDetailViewState extends State<_MemoryDetailView> {
                         padding: const EdgeInsets.symmetric(vertical: Space.s4),
                         child: Row(
                           children: [
-                            Icon(
+                            AppIcon(
                               _connIcon(x),
                               size: IconSizes.small,
                               color: p.text2,
@@ -1232,7 +1232,7 @@ class _MemoryDetailViewState extends State<_MemoryDetailView> {
                       padding: const EdgeInsets.symmetric(vertical: Space.s4),
                       child: Row(
                         children: [
-                          Icon(
+                          AppIcon(
                             AppIcons.chats,
                             size: IconSizes.small,
                             color: p.text2,
@@ -1318,7 +1318,7 @@ class _MemoryDetailHeader extends StatelessWidget {
           IconButton(
             key: const Key('memory-detail-close'),
             tooltip: l.close,
-            icon: const Icon(AppIcons.close, size: IconSizes.action),
+            icon: const AppIcon(AppIcons.close, size: IconSizes.action),
             onPressed: onClose,
           ),
         ],
@@ -1343,7 +1343,7 @@ class _DangerSubtleButton extends StatelessWidget {
         iconColor: WidgetStatePropertyAll(p.dangerForeground),
       ),
       onPressed: onPressed,
-      icon: Icon(AppIcons.delete, size: size.icon),
+      icon: AppIcon(AppIcons.delete, size: size.icon),
       label: Text(label),
     );
   }

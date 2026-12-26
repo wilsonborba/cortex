@@ -483,7 +483,7 @@ class _PersonaFormState extends State<PersonaForm> {
                           iconColor: WidgetStatePropertyAll(p.dangerForeground),
                         ),
                     onPressed: busy ? null : remove,
-                    icon: const Icon(AppIcons.delete),
+                    icon: const AppIcon(AppIcons.delete),
                     label: Text(
                       l.deletePersona,
                       overflow: TextOverflow.ellipsis,

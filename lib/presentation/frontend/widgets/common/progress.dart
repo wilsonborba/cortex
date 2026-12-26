@@ -3,14 +3,10 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/tokens.dart';
 
-/// Fluent spinner (#61): 16 px with a 2 px stroke inline, 32 px with a 3 px
-/// stroke for a page. Color `text` on a `divider` track, linear rotation.
-/// With Reduce Motion it shows a still loading icon.
+/// Asodya v3 progress spinner respecting Reduce Motion.
 class AppSpinner extends StatelessWidget {
   const AppSpinner({super.key, this.page = false, this.label});
   final bool page;
-
-  /// Accessible name. Defaults to "Loading".
   final String? label;
 
   @override
@@ -27,14 +23,14 @@ class AppSpinner extends StatelessWidget {
       child: SizedBox.square(
         dimension: size,
         child: MediaQuery.disableAnimationsOf(context)
-            ? Icon(
+            ? AppIcon(
                 page ? AppIcons.large(AppIcons.loading) : AppIcons.loading,
                 size: size,
                 color: p.text,
               )
             : CircularProgressIndicator(
                 strokeWidth: page ? Strokes.thicker : Strokes.thick,
-                color: p.text,
+                color: p.brandForeground1,
                 backgroundColor: p.divider,
                 strokeCap: Strokes.cap,
               ),
@@ -43,8 +39,7 @@ class AppSpinner extends StatelessWidget {
   }
 }
 
-/// Fluent progress bar (#61): 2 px (4 px for the page level), round ends,
-/// `divider` track, brand fill. A null [value] is indeterminate.
+/// Asodya v3 linear progress bar.
 class AppProgressBar extends StatelessWidget {
   const AppProgressBar({super.key, this.value, this.page = false});
   final double? value;
@@ -56,15 +51,14 @@ class AppProgressBar extends StatelessWidget {
     return LinearProgressIndicator(
       value: MediaQuery.disableAnimationsOf(context) ? value ?? 0 : value,
       minHeight: page ? Strokes.thickest : Strokes.thick,
-      color: p.brandBackground,
+      color: p.brandForeground1,
       backgroundColor: p.divider,
       borderRadius: BorderRadius.circular(Radii.circular),
     );
   }
 }
 
-/// Skeleton (#61): `tagBackground` with a neutral light band moving left to
-/// right (1.5 s, linear). No brand color. No shimmer with Reduce Motion.
+/// Calm neutral skeleton placeholder.
 class SkeletonBox extends StatefulWidget {
   const SkeletonBox({super.key, this.width, this.height = 16});
   final double? width;
@@ -114,7 +108,7 @@ class _SkeletonBoxState extends State<SkeletonBox>
             gradient: still
                 ? null
                 : LinearGradient(
-                    colors: [p.tagBackground, p.background, p.tagBackground],
+                    colors: [p.tagBackground, p.subtleHover, p.tagBackground],
                     stops: const [0.3, 0.5, 0.7],
                     transform: _Slide(controller.value),
                   ),
@@ -125,7 +119,6 @@ class _SkeletonBoxState extends State<SkeletonBox>
   }
 }
 
-/// Moves the gradient band from one width left of the box to one width right.
 class _Slide extends GradientTransform {
   const _Slide(this.t);
   final double t;

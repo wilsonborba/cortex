@@ -1,3 +1,4 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/material.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../theme/app_icons.dart';
@@ -9,10 +10,7 @@ import 'buttons.dart';
 double fieldHeight(BuildContext context) =>
     Controls.height(SizeClass.of(MediaQuery.sizeOf(context).width));
 
-/// Fluent field frame (#61): `background` fill, radius 4, 1 px `stroke` on
-/// top, left and right, 1 px `strokeAccessible` at the bottom, and a 2 px
-/// `brandStroke1` bar at the bottom that grows from the center while
-/// [focus] goes from 0 to 1.
+/// Asodya v3 full-outline input frame with ergonomic focus border (`F11`).
 class AppFieldFrame extends StatelessWidget {
   const AppFieldFrame({
     super.key,
@@ -29,16 +27,13 @@ class AppFieldFrame extends StatelessWidget {
     final p = Palette.from(context);
     return CustomPaint(
       foregroundPainter: _FramePainter(
-        side: BorderSide(color: enabled ? p.stroke : p.disabledStroke),
-        bottom: BorderSide(
-          color: enabled ? p.strokeAccessible : p.disabledStroke,
-        ),
-        focus: p.brandStroke1,
+        resting: BorderSide(color: enabled ? p.stroke : p.disabledStroke),
+        focus: p.focusOuter,
         bar: enabled ? focus : 0,
       ),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: enabled ? p.background : Colors.transparent,
+          color: enabled ? p.surface : p.disabledBackground,
           borderRadius: BorderRadius.circular(Radii.control),
         ),
         child: child,
@@ -49,21 +44,19 @@ class AppFieldFrame extends StatelessWidget {
 
 class _FramePainter extends CustomPainter {
   const _FramePainter({
-    required this.side,
-    required this.bottom,
+    required this.resting,
     required this.focus,
     required this.bar,
   });
-  final BorderSide side, bottom;
+  final BorderSide resting;
   final Color focus;
   final double bar;
 
   @override
-  void paint(Canvas canvas, Size size) => paintFluentFrame(
+  void paint(Canvas canvas, Size size) => paintAsodyaFieldFrame(
     canvas,
     Offset.zero & size,
-    side,
-    bottom,
+    resting,
     focus,
     bar,
     Radii.control,
@@ -71,14 +64,10 @@ class _FramePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_FramePainter old) =>
-      old.side != side ||
-      old.bottom != bottom ||
-      old.focus != focus ||
-      old.bar != bar;
+      old.resting != resting || old.focus != focus || old.bar != bar;
 }
 
-/// Drives the focus bar: enter 200 ms decelerateMid, exit 100 ms
-/// accelerateMid, zero with Reduce Motion.
+/// Drives smooth focus outline transitions while respecting Reduce Motion.
 mixin _FocusBar<T extends StatefulWidget> on State<T>, TickerProvider {
   late final AnimationController bar = AnimationController(vsync: this);
 
@@ -106,10 +95,7 @@ mixin _FocusBar<T extends StatefulWidget> on State<T>, TickerProvider {
   }
 }
 
-/// Fluent input with the Field pattern (#61): label above (`body1`, 4 px
-/// gap), the input frame, and helper or validation text below (`caption1`).
-/// A validation error shows the 16 px error icon in `dangerForeground`.
-/// Multi line inputs have padding 6 x 12 and a minimum height of 52.
+/// Asodya v3 labeled field input with validation and helper messages.
 class AppInput extends StatefulWidget {
   const AppInput({
     super.key,
@@ -132,8 +118,6 @@ class AppInput extends StatefulWidget {
   final int? maxLines;
   final ValueChanged<String>? onSubmitted, onChanged;
   final bool enabled, autofocus;
-
-  /// Shows the required mark " *" in `dangerForeground` after the label.
   final bool required;
 
   @override
@@ -227,8 +211,7 @@ class _AppInputState extends State<AppInput>
   }
 }
 
-/// Fluent Field label (#61, #66): `body1`, and the required mark " *" in
-/// `dangerForeground`.
+/// Field label with optional required indicator.
 class FieldLabel extends StatelessWidget {
   const FieldLabel(this.text, {super.key, this.required = false});
   final String text;
@@ -252,7 +235,7 @@ class FieldLabel extends StatelessWidget {
   }
 }
 
-/// Helper or validation text below a field (#61).
+/// Helper or validation message below a field.
 class FieldMessage extends StatelessWidget {
   const FieldMessage({super.key, this.error, this.helper});
   final String? error, helper;
@@ -265,7 +248,7 @@ class FieldMessage extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
+            AppIcon(
               AppIcons.error,
               size: IconSizes.small,
               color: p.dangerForeground,
@@ -294,8 +277,7 @@ class FieldMessage extends StatelessWidget {
   }
 }
 
-/// Fluent tag as a choice chip (#61): 24 high, radius 4, `tagBackground`,
-/// `caption1`; selected uses the `selected` fill.
+/// Tag choice chip using Asodya v3 `4px` tag radius.
 class AppChip extends StatelessWidget {
   const AppChip({
     super.key,
@@ -316,9 +298,8 @@ class AppChip extends StatelessWidget {
   );
 }
 
-/// Fluent card (#61): `raised`, radius 4, padding 12, shadow4, no border.
-/// Clickable cards show shadow8 on hover. Selected: `brandBackground2` fill
-/// and a 1 px `brandStroke1` border.
+/// Asodya v3 surface card with bordered calm L1/L2 elevation and strict `0px`
+/// asymmetric straight corners on any colored accent edge (`AS3.RULE.02`).
 class AppCard extends StatefulWidget {
   const AppCard({
     super.key,
@@ -326,15 +307,24 @@ class AppCard extends StatefulWidget {
     this.onTap,
     this.padding,
     this.selected = false,
-    this.radius = Radii.control,
+    this.radius = Radii.dialog,
+    this.accentEdge,
+    this.accentColor,
+    this.accentThickness = AsodyaRadius.accentStripeThickness,
   });
+
   final Widget child;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry? padding;
-
-  /// Corner radius: 4 by default; landing feature cards use 8 (#70).
   final double radius;
   final bool selected;
+
+  /// Optional colored accent edge. Forces `0px` corners on the two corners
+  /// touching this edge (`AS3.RULE.02`). When [selected] is true and
+  /// [accentEdge] is null, defaults to [AsodyaAccentEdge.left].
+  final AsodyaAccentEdge? accentEdge;
+  final Color? accentColor;
+  final double accentThickness;
 
   @override
   State<AppCard> createState() => _AppCardState();
@@ -342,39 +332,123 @@ class AppCard extends StatefulWidget {
 
 class _AppCardState extends State<AppCard> {
   bool hovered = false;
+
+  EdgeInsets _resolvePadding(
+    TextDirection direction,
+    AsodyaAccentEdge? edge,
+  ) {
+    final base = (widget.padding ?? const EdgeInsets.all(Space.s16)).resolve(
+      direction,
+    );
+    if (edge == null) return base;
+    return switch (edge) {
+      AsodyaAccentEdge.top => base.copyWith(
+        top: base.top + widget.accentThickness,
+      ),
+      AsodyaAccentEdge.bottom => base.copyWith(
+        bottom: base.bottom + widget.accentThickness,
+      ),
+      AsodyaAccentEdge.left => base.copyWith(
+        left: base.left + widget.accentThickness,
+      ),
+      AsodyaAccentEdge.right => base.copyWith(
+        right: base.right + widget.accentThickness,
+      ),
+    };
+  }
+
+  Widget _stripe(AsodyaAccentEdge edge, Color color) => switch (edge) {
+    AsodyaAccentEdge.top => Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      height: widget.accentThickness,
+      child: ColoredBox(color: color),
+    ),
+    AsodyaAccentEdge.bottom => Positioned(
+      bottom: 0,
+      left: 0,
+      right: 0,
+      height: widget.accentThickness,
+      child: ColoredBox(color: color),
+    ),
+    AsodyaAccentEdge.left => Positioned(
+      top: 0,
+      bottom: 0,
+      left: 0,
+      width: widget.accentThickness,
+      child: ColoredBox(color: color),
+    ),
+    AsodyaAccentEdge.right => Positioned(
+      top: 0,
+      bottom: 0,
+      right: 0,
+      width: widget.accentThickness,
+      child: ColoredBox(color: color),
+    ),
+  };
+
   @override
   Widget build(BuildContext context) {
     final p = Palette.from(context);
     final b = Theme.of(context).brightness;
+    final direction = Directionality.of(context);
+    final edge =
+        widget.accentEdge ?? (widget.selected ? AsodyaAccentEdge.left : null);
+    final resolvedRadius = AsodyaRadius.forAccentEdge(
+      edge,
+      baseRadius: widget.radius,
+    );
+    final accent = widget.accentColor ?? p.brandForeground1;
     final lift = hovered && widget.onTap != null;
+    final fill = widget.selected
+        ? p.brandBackground2
+        : lift
+        ? p.subtleHover
+        : p.surface;
+    final borderColor = widget.selected
+        ? p.brandStroke1
+        : lift
+        ? p.strokeHover
+        : p.stroke;
+
+    Widget content = Padding(
+      padding: _resolvePadding(direction, edge),
+      child: widget.child,
+    );
+    if (widget.onTap != null) {
+      content = InkWell(
+        onTap: widget.onTap,
+        borderRadius: resolvedRadius,
+        onHover: (value) => setState(() => hovered = value),
+        hoverColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        child: content,
+      );
+    }
+
     return Material(
-      color: widget.selected ? p.brandBackground2 : p.raised,
-      // No clip: the Fluent shadow is painted outside the shape.
+      color: fill,
       clipBehavior: Clip.none,
       shape: ShadowedBorder(
-        borderRadius: BorderRadius.circular(widget.radius),
-        side: widget.selected
-            ? BorderSide(color: p.brandStroke1)
-            : BorderSide.none,
-        shadows: lift ? Shadows.shadow8(b) : Shadows.shadow4(b),
+        borderRadius: resolvedRadius,
+        side: BorderSide(color: borderColor),
+        shadows: lift ? Shadows.shadow8(b) : Shadows.shadow2(b),
       ),
       child: FoundationFocus(
-        child: InkWell(
-          onTap: widget.onTap,
-          onHover: (value) => setState(() => hovered = value),
-          hoverColor: Colors.transparent,
-          highlightColor: Colors.transparent,
-          child: Padding(
-            padding: widget.padding ?? const EdgeInsets.all(Space.s12),
-            child: widget.child,
-          ),
+        radius: widget.radius,
+        child: ClipRRect(
+          borderRadius: resolvedRadius,
+          child: edge == null
+              ? content
+              : Stack(children: [content, _stripe(edge, accent)]),
         ),
       ),
     );
   }
 }
 
-/// Bottom sheet with the token shape.
+/// Bottom sheet with the Asodya v3 `12px` modal radius.
 Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder) =>
     showModalBottomSheet<T>(
       context: context,
@@ -385,11 +459,7 @@ Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder) =>
       ),
     );
 
-/// Fluent dialog (#61): `background`, radius 8, padding 24, max width 600,
-/// shadow64, overlay scrim. Title `subtitle1`, body `body1`, gap 8. Actions
-/// at the bottom right, primary first. At compact width it fills the width
-/// with a 16 px margin. An [alert] closes only with its buttons; other
-/// dialogs close with Esc, an outside click or the close button.
+/// Asodya v3 modal dialog with `12px` radius and bordered calm surface.
 Future<T?> showAppDialog<T>(
   BuildContext context, {
   required String title,
@@ -452,7 +522,7 @@ class AppDialog extends StatelessWidget {
           if (!alert)
             IconButton(
               tooltip: AppLocalizations.of(context).close,
-              icon: const Icon(AppIcons.close),
+              icon: const AppIcon(AppIcons.close),
               onPressed: () => Navigator.of(context).maybePop(),
             ),
         ],
@@ -465,8 +535,7 @@ class AppDialog extends StatelessWidget {
   }
 }
 
-/// Delete or other confirmation (an alert dialog). The confirm button comes
-/// first: destructive (danger fill) or primary; Cancel is secondary.
+/// Confirmation alert dialog (`A10`).
 Future<bool> showConfirmDialog(
   BuildContext context, {
   required String title,
@@ -495,8 +564,7 @@ Future<bool> showConfirmDialog(
     ) ??
     false;
 
-/// Tooltip that also opens on keyboard focus (#61). Fluent: sentence case,
-/// no end period.
+/// Keyboard-accessible tooltip.
 class AppTooltip extends StatefulWidget {
   const AppTooltip({super.key, required this.message, required this.child});
   final String message;
@@ -524,9 +592,7 @@ class _AppTooltipState extends State<AppTooltip> {
   );
 }
 
-/// Fluent menu enter motion (#61): fade and a 4 px slide, 200 ms
-/// decelerateMid. Flutter removes a MenuAnchor menu at once on close, so
-/// there is no exit motion.
+/// Calm menu enter motion respecting Reduce Motion.
 class MenuEnter extends StatelessWidget {
   const MenuEnter({super.key, required this.child});
   final Widget child;
@@ -546,7 +612,7 @@ class MenuEnter extends StatelessWidget {
   );
 }
 
-/// A Fluent group divider inside a menu: 1 px line with 4 px space.
+/// Group divider inside popover menus.
 class MenuGroupDivider extends StatelessWidget {
   const MenuGroupDivider({super.key});
   @override
@@ -556,8 +622,7 @@ class MenuGroupDivider extends StatelessWidget {
   );
 }
 
-/// Fluent dropdown: the input frame with the chosen value and a chevron,
-/// and a Fluent menu with a check on the chosen item.
+/// Asodya v3 select dropdown with keyboard focus restoration.
 class AppSelect<T> extends StatefulWidget {
   const AppSelect({
     super.key,
@@ -619,7 +684,6 @@ class _AppSelectState<T> extends State<AppSelect<T>>
     );
     return MenuAnchor(
       childFocusNode: focus,
-      // No clip: the Fluent menu shadow is painted outside the shape.
       clipBehavior: Clip.none,
       onOpen: () {
         open = true;
@@ -640,7 +704,7 @@ class _AppSelectState<T> extends State<AppSelect<T>>
                       focus.requestFocus();
                     },
               trailingIcon: item.value == widget.value
-                  ? const Icon(AppIcons.copied)
+                  ? const AppIcon(AppIcons.copied)
                   : null,
               child: item.child,
             ),
@@ -683,7 +747,7 @@ class _AppSelectState<T> extends State<AppSelect<T>>
               else
                 Flexible(child: shown),
               const SizedBox(width: Space.s8),
-              Icon(
+              AppIcon(
                 AppIcons.expand,
                 size: IconSizes.action,
                 color: enabled ? p.text2 : p.disabledText,
@@ -696,7 +760,7 @@ class _AppSelectState<T> extends State<AppSelect<T>>
   }
 }
 
-/// [AppSelect] in a form: label above and validation text below.
+/// [AppSelect] wrapped as a [FormField].
 class AppSelectFormField<T> extends FormField<T> {
   AppSelectFormField({
     super.key,
@@ -736,8 +800,7 @@ class AppSelectFormField<T> extends FormField<T> {
        );
 }
 
-/// Fluent menu from an icon button. Destructive items (value 'delete') come
-/// last after a group divider, in `dangerForeground`.
+/// Popover menu launched from an icon button.
 class AppMenu<T> extends StatefulWidget {
   const AppMenu({
     super.key,
@@ -749,8 +812,6 @@ class AppMenu<T> extends StatefulWidget {
   });
   final String tooltip;
   final Widget icon;
-
-  /// Square size of the icon button (for example 24 for a nav sub item).
   final double? buttonSize;
   final List<PopupMenuEntry<T>> Function(BuildContext) itemBuilder;
   final ValueChanged<T> onSelected;
@@ -775,7 +836,6 @@ class _AppMenuState<T> extends State<AppMenu<T>> {
     );
     return MenuAnchor(
       childFocusNode: focus,
-      // No clip: the Fluent menu shadow is painted outside the shape.
       clipBehavior: Clip.none,
       menuChildren: [
         for (final item in widget.itemBuilder(context))
@@ -800,7 +860,6 @@ class _AppMenuState<T> extends State<AppMenu<T>> {
             ),
           ],
       ],
-      // IconButton keeps its own tooltip: it is also the reader label.
       builder: (context, controller, child) => IconButton(
         focusNode: focus,
         tooltip: widget.tooltip,
@@ -820,9 +879,7 @@ class _AppMenuState<T> extends State<AppMenu<T>> {
   }
 }
 
-/// Fluent switch (#61): 40 x 20 track, round, 14 px thumb with a 3 px inset.
-/// Off: 1 px `strokeAccessible` border, `muted` thumb. On: `brandBackground`
-/// track, `onBrand` thumb. 200 ms easyEase. Label on the right, `body1`.
+/// Asodya v3 toggle switch.
 class AppSwitch extends StatelessWidget {
   const AppSwitch({
     super.key,
@@ -890,8 +947,7 @@ class AppSwitch extends StatelessWidget {
   }
 }
 
-/// Fluent checkbox (#61): 16 x 16, radius 2, 1 px `strokeAccessible`;
-/// checked: `brandBackground` with the `onBrand` 12 px checkmark.
+/// Asodya v3 checkbox using Spectrum 2 checkmark.
 class AppCheckbox extends StatelessWidget {
   const AppCheckbox({
     super.key,
@@ -910,6 +966,7 @@ class AppCheckbox extends StatelessWidget {
     final box = Container(
       width: Space.s16,
       height: Space.s16,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: !value
             ? Colors.transparent
@@ -924,7 +981,7 @@ class AppCheckbox extends StatelessWidget {
               ),
       ),
       child: value
-          ? Icon(
+          ? AppIcon(
               AppIcons.checkboxMark,
               size: 12,
               color: enabled ? p.onBrand : p.disabledText,
@@ -943,7 +1000,7 @@ class AppCheckbox extends StatelessWidget {
   }
 }
 
-/// Keyboard, pointer and semantics for [AppSwitch] and [AppCheckbox].
+/// Keyboard, pointer, and semantics handler for [AppSwitch] and [AppCheckbox].
 class _Toggle extends StatefulWidget {
   const _Toggle({
     required this.checked,

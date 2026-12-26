@@ -227,7 +227,7 @@ class ComposerState extends State<Composer> {
     for (final profile in widget.chat.modelCatalog?.models ?? const [])
       MenuItemButton(
         key: ValueKey('model-${profile.id}'),
-        leadingIcon: Icon(
+        leadingIcon: AppIcon(
           AppIcons.copied,
           color: profile.id == widget.chat.selectedModelId
               ? null
@@ -271,7 +271,7 @@ class ComposerState extends State<Composer> {
       MenuItemButton(
         key: ValueKey('web-${mode.name}'),
         closeOnActivate: false,
-        leadingIcon: Icon(
+        leadingIcon: AppIcon(
           AppIcons.copied,
           color: mode == widget.chat.options.web ? null : Colors.transparent,
         ),
@@ -291,7 +291,7 @@ class ComposerState extends State<Composer> {
         MenuItemButton(
           key: ValueKey('effort-$effort'),
           closeOnActivate: false,
-          leadingIcon: Icon(
+          leadingIcon: AppIcon(
             AppIcons.copied,
             color: o.effort == effort ? null : Colors.transparent,
           ),
@@ -316,7 +316,7 @@ class ComposerState extends State<Composer> {
         MenuItemButton(
           key: ValueKey('memory-scope-$scope'),
           closeOnActivate: false,
-          leadingIcon: Icon(
+          leadingIcon: AppIcon(
             AppIcons.copied,
             color:
                 (o.memoryScope == scope ||
@@ -365,7 +365,7 @@ class ComposerState extends State<Composer> {
   List<Widget> _personaItems(AppLocalizations l) => [
     MenuItemButton(
       closeOnActivate: false,
-      leadingIcon: Icon(
+      leadingIcon: AppIcon(
         AppIcons.copied,
         color: widget.chat.options.personaId == null
             ? null
@@ -377,7 +377,7 @@ class ComposerState extends State<Composer> {
     for (final persona in widget.chat.personas)
       MenuItemButton(
         closeOnActivate: false,
-        leadingIcon: Icon(
+        leadingIcon: AppIcon(
           AppIcons.copied,
           color: widget.chat.options.personaId == '${persona['persona_id']}'
               ? null
@@ -393,7 +393,7 @@ class ComposerState extends State<Composer> {
   /// Subtle menu button of the toolbar (#64): icon and label `body1`.
   Widget _menuButton({
     required Key key,
-    required IconData icon,
+    required AsodyaIconData icon,
     required String label,
     required List<Widget> items,
   }) => MenuAnchor(
@@ -404,7 +404,7 @@ class ComposerState extends State<Composer> {
       style: _toolStyle(Palette.from(context), false),
       onPressed: () =>
           controller.isOpen ? controller.close() : controller.open(),
-      icon: Icon(icon, size: IconSizes.action),
+      icon: AppIcon(icon, size: IconSizes.action),
       label: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: Space.topicInputWidth),
         child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -416,8 +416,8 @@ class ComposerState extends State<Composer> {
   /// filled icon.
   Widget _toggle({
     required Key key,
-    required IconData icon,
-    required IconData selectedIcon,
+    required AsodyaIconData icon,
+    required AsodyaIconData selectedIcon,
     required String label,
     required bool value,
     required ValueChanged<bool> onChanged,
@@ -427,7 +427,7 @@ class ComposerState extends State<Composer> {
       key: key,
       style: _toolStyle(Palette.from(context), value),
       onPressed: () => onChanged(!value),
-      icon: Icon(value ? selectedIcon : icon, size: IconSizes.action),
+      icon: AppIcon(value ? selectedIcon : icon, size: IconSizes.action),
       label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
     ),
   );
@@ -456,7 +456,7 @@ class ComposerState extends State<Composer> {
           SubmenuButton(
             key: const Key('model-picker'),
             clipBehavior: Clip.none,
-            leadingIcon: const Icon(AppIcons.settings),
+            leadingIcon: const AppIcon(AppIcons.settings),
             menuChildren: _modelItems(l),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 260),
@@ -481,8 +481,8 @@ class ComposerState extends State<Composer> {
         MenuItemButton(
           key: const Key('thinking-switch'),
           closeOnActivate: false,
-          leadingIcon: Icon(o.thinking ? AppIcons.noteSelected : AppIcons.note),
-          trailingIcon: o.thinking ? const Icon(AppIcons.copied) : null,
+          leadingIcon: AppIcon(o.thinking ? AppIcons.noteSelected : AppIcons.note),
+          trailingIcon: o.thinking ? const AppIcon(AppIcons.copied) : null,
           onPressed: () => setState(() {
             unawaited(chat.setThinking(!o.thinking));
           }),
@@ -493,7 +493,7 @@ class ComposerState extends State<Composer> {
           MenuItemButton(
             key: const Key('use-account-defaults'),
             closeOnActivate: false,
-            leadingIcon: const Icon(AppIcons.settings),
+            leadingIcon: const AppIcon(AppIcons.settings),
             onPressed: () => setState(() {
               unawaited(chat.useAccountDefaults());
             }),
@@ -502,7 +502,7 @@ class ComposerState extends State<Composer> {
         ],
         if (chat.isNew && !chat.temporary && chat.personas.isNotEmpty)
           SubmenuButton(
-            leadingIcon: const Icon(AppIcons.personas),
+            leadingIcon: const AppIcon(AppIcons.personas),
             menuChildren: _personaItems(l),
             child: Text(l.personaPicker),
           ),
@@ -563,7 +563,7 @@ class ComposerState extends State<Composer> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
+                  AppIcon(
                     error == null ? AppIcons.file : AppIcons.error,
                     size: IconSizes.small,
                     color: error == null ? p.text2 : p.dangerForeground,
@@ -592,7 +592,7 @@ class ComposerState extends State<Composer> {
                       minimumSize: const Size.square(Space.s20),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    icon: const Icon(AppIcons.close, size: IconSizes.small),
+                    icon: const AppIcon(AppIcons.close, size: IconSizes.small),
                   ),
                 ],
               ),
@@ -642,7 +642,7 @@ class ComposerState extends State<Composer> {
             : reason == null && !_voiceBusy
             ? _send
             : null,
-        child: Icon(
+        child: AppIcon(
           running ? AppIcons.stopSelected : AppIcons.sendSelected,
           size: IconSizes.action,
         ),
@@ -829,7 +829,7 @@ class ComposerState extends State<Composer> {
                                     tapTargetSize:
                                         MaterialTapTargetSize.shrinkWrap,
                                   ),
-                                  icon: const Icon(
+                                  icon: const AppIcon(
                                     AppIcons.attach,
                                     size: IconSizes.action,
                                   ),
@@ -995,7 +995,7 @@ class ComposerState extends State<Composer> {
                                 padding: const EdgeInsets.only(top: Space.s4),
                                 child: Row(
                                   children: [
-                                    Icon(
+                                    AppIcon(
                                       AppIcons.error,
                                       size: IconSizes.small,
                                       color: p.dangerForeground,
