@@ -1,3 +1,17 @@
+## v2.11.1 - 2026-12-26
+
+
+### Bug Fixes
+
+- Add canonical viewport meta tag
+
+
+### Chores
+
+- Synchronize development with v2.11.0
+
+- Synchronize feature line with v2.11.0
+
 ## v2.11.0 - 2026-12-26
 
 
