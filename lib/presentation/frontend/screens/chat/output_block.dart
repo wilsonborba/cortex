@@ -256,7 +256,7 @@ class _OutputBlockState extends State<OutputBlock> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
+                  AppIcon(
                     AppIcons.branchFork,
                     size: IconSizes.small,
                     color: p.muted,
@@ -345,7 +345,7 @@ class _OutputBlockState extends State<OutputBlock> {
                                   alignment: PlaceholderAlignment.middle,
                                   child: Padding(
                                     padding: EdgeInsets.only(left: Space.s4),
-                                    child: Icon(
+                                    child: AppIcon(
                                       AppIcons.externalLink,
                                       size: IconSizes.small,
                                     ),
@@ -428,7 +428,7 @@ class _OutputBlockState extends State<OutputBlock> {
                     key: const Key('retry-output'),
                     tooltip: l.retry,
                     style: _smallIcon,
-                    icon: const Icon(AppIcons.retry, size: IconSizes.small),
+                    icon: const AppIcon(AppIcons.retry, size: IconSizes.small),
                     onPressed: widget.onRetry,
                   ),
               ],
@@ -530,7 +530,7 @@ class _OutputBlockState extends State<OutputBlock> {
                               turns: _thinking ? 0.5 : 0,
                               duration: duration,
                               curve: MotionCurves.easyEase,
-                              child: Icon(
+                              child: AppIcon(
                                 AppIcons.expand,
                                 size: IconSizes.small,
                                 color: p.text2,
@@ -886,7 +886,7 @@ class _CopyMessageButtonState extends State<CopyMessageButton> {
       child: IconButton(
         tooltip: copied ? l.copied : l.copy,
         style: _smallIcon,
-        icon: Icon(
+        icon: AppIcon(
           copied ? AppIcons.copied : AppIcons.copy,
           size: IconSizes.small,
         ),

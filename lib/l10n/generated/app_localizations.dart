@@ -487,7 +487,7 @@ abstract class AppLocalizations {
   /// No description provided for @cliTitle.
   ///
   /// In en, this message translates to:
-  /// **'Cortex CLI — command-line tool'**
+  /// **'Cortex CLI: command-line tool'**
   String get cliTitle;
 
   /// No description provided for @cliIntro.
@@ -5048,6 +5048,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download update'**
   String get desktopUpdateDownload;
+
+  /// No description provided for @overview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get overview;
+
+  /// No description provided for @about.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get about;
+
+  /// No description provided for @contact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get contact;
+
+  /// No description provided for @support.
+  ///
+  /// In en, this message translates to:
+  /// **'Support'**
+  String get support;
+
+  /// No description provided for @profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profile;
+
+  /// No description provided for @legalConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Consent'**
+  String get legalConsent;
+
+  /// No description provided for @legalPrivacyShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get legalPrivacyShort;
+
+  /// No description provided for @legalTermsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get legalTermsShort;
+
+  /// No description provided for @featuresTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Features'**
+  String get featuresTab;
+
+  /// No description provided for @workflowTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Workflow'**
+  String get workflowTab;
+
+  /// No description provided for @onboardingSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get onboardingSkip;
+
+  /// No description provided for @onboardingNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get onboardingNext;
+
+  /// No description provided for @onboardingBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get onboardingBack;
+
+  /// No description provided for @onboardingStepLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total}'**
+  String onboardingStepLabel(int current, int total);
+
+  /// No description provided for @onboardingFeaturesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory, web research and thinking'**
+  String get onboardingFeaturesTitle;
+
+  /// No description provided for @onboardingFeaturesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Search your scoped memories, verify answers with live web sources and inspect next-token predictions.'**
+  String get onboardingFeaturesBody;
+
+  /// No description provided for @onboardingLegalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review and accept before signing in'**
+  String get onboardingLegalTitle;
+
+  /// No description provided for @onboardingLegalBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept the Terms of Service and Privacy Policy to continue with your Asodya account.'**
+  String get onboardingLegalBody;
+
+  /// No description provided for @onboardingAcceptTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'I accept the Terms of Service'**
+  String get onboardingAcceptTerms;
+
+  /// No description provided for @onboardingAcceptPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'I accept the Privacy Policy'**
+  String get onboardingAcceptPrivacy;
 }
 
 class _AppLocalizationsDelegate

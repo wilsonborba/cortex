@@ -467,12 +467,12 @@ class GraphCanvasState extends State<GraphCanvas> {
                     IconButton(
                       tooltip: l.graphZoomIn,
                       onPressed: () => zoom(GraphTokens.zoomStep),
-                      icon: const Icon(AppIcons.zoomIn, size: IconSizes.action),
+                      icon: const AppIcon(AppIcons.zoomIn, size: IconSizes.action),
                     ),
                     IconButton(
                       tooltip: l.graphZoomOut,
                       onPressed: () => zoom(1 / GraphTokens.zoomStep),
-                      icon: const Icon(
+                      icon: const AppIcon(
                         AppIcons.zoomOut,
                         size: IconSizes.action,
                       ),
@@ -480,7 +480,7 @@ class GraphCanvasState extends State<GraphCanvas> {
                     IconButton(
                       tooltip: l.graphFit,
                       onPressed: fit,
-                      icon: const Icon(AppIcons.fit, size: IconSizes.action),
+                      icon: const AppIcon(AppIcons.fit, size: IconSizes.action),
                     ),
                   ],
                 ),
@@ -720,19 +720,21 @@ class _GraphPainter extends CustomPainter {
               : Controls.border,
       );
       final icon = nodeIcon(n.displayType);
-      final text = TextPainter(
-        text: TextSpan(
-          text: String.fromCharCode(icon.codePoint),
-          style: TextStyle(
-            fontFamily: icon.fontFamily,
-            package: icon.fontPackage,
-            fontSize: math.min(IconSizes.chip, r * GraphTokens.degreeRadius),
-            color: palette.text.withValues(alpha: opacity),
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      text.paint(canvas, pos - Offset(text.width / 2, text.height / 2));
+      final iconSize = math.min(IconSizes.chip, r * GraphTokens.degreeRadius);
+      if (icon.viewBoxWidth > 0 && icon.viewBoxHeight > 0) {
+        final iconPaint = Paint()
+          ..color = palette.text.withValues(alpha: opacity)
+          ..style = PaintingStyle.fill
+          ..isAntiAlias = true;
+        canvas
+          ..save()
+          ..translate(pos.dx - iconSize / 2, pos.dy - iconSize / 2)
+          ..scale(iconSize / icon.viewBoxWidth, iconSize / icon.viewBoxHeight);
+        for (final path in icon.parsedPaths) {
+          canvas.drawPath(path, iconPaint);
+        }
+        canvas.restore();
+      }
       final count = scene.stacks[n.id]?.length;
       if (count != null) {
         final badge = TextPainter(
@@ -802,7 +804,7 @@ class _GraphPainter extends CustomPainter {
   bool shouldRebuildSemantics(covariant _GraphPainter old) => true;
 }
 
-IconData nodeIcon(String type) => switch (type) {
+AsodyaIconData nodeIcon(String type) => switch (type) {
   'memory' => AppIcons.document,
   'chat' => AppIcons.chats,
   'tag' => AppIcons.tag,
@@ -842,7 +844,7 @@ class GraphLegend extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(nodeIcon(type), size: IconSizes.chip, color: p.muted),
+              AppIcon(nodeIcon(type), size: IconSizes.chip, color: p.muted),
               const SizedBox(width: Space.s4),
               Text(
                 nodeTypeName(l, type),

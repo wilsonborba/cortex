@@ -1,3 +1,4 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -7,11 +8,11 @@ import '../theme/tokens.dart';
 import '../widgets/common/surfaces.dart';
 import 'account_menu.dart';
 
-/// One tab of the Settings page: its path, icons and label (#62).
+/// One tab of the Settings page.
 class SettingsTab {
   const SettingsTab(this.path, this.icon, this.selectedIcon, this.label);
   final String path;
-  final IconData icon, selectedIcon;
+  final AsodyaIconData icon, selectedIcon;
   final String Function(AppLocalizations) label;
 }
 
@@ -48,15 +49,13 @@ final settingsTabs = [
   ),
 ];
 
-/// The selected tab: the longest tab path that the location starts with.
 SettingsTab settingsTabFor(String location) => settingsTabs.reversed.firstWhere(
   (t) => location == t.path || location.startsWith('${t.path}/'),
   orElse: () => settingsTabs.first,
 );
 
-/// Settings page (#62): title `title3`, a vertical tab list (width 200) at
-/// medium and expanded width, a scrollable tab row at compact width, and the
-/// content of the selected tab.
+/// Settings shell frame with vertical tab rail on tablet/desktop and horizontal
+/// tab bar on compact mobile.
 class SettingsFrame extends StatelessWidget {
   const SettingsFrame({super.key, required this.location, required this.child});
   final String location;
@@ -128,7 +127,7 @@ class SettingsFrame extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: Space.s8),
+                const SizedBox(width: Space.s12),
                 Expanded(child: child),
               ],
             ),
@@ -138,10 +137,7 @@ class SettingsFrame extends StatelessWidget {
   }
 }
 
-/// A Fluent tab: height 40, padding 10 10 10 8, radius 4, icon 20, gap 8,
-/// `body1` `text2`. Selected: `selected` fill, `body1Strong` `text`, filled
-/// icon and a 3 px `brandForeground1` bar (left when vertical, bottom when
-/// horizontal).
+/// Active tab with strict `0px` corners on the colored indicator edge (`AS3.RULE.02`, `N06`).
 class _Tab extends StatelessWidget {
   const _Tab({
     required this.tab,
@@ -157,23 +153,24 @@ class _Tab extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final p = Palette.from(context);
+    final accentEdge = vertical ? AsodyaAccentEdge.left : AsodyaAccentEdge.bottom;
+    final radius = selected
+        ? AsodyaRadius.forAccentEdge(accentEdge, baseRadius: Radii.control)
+        : BorderRadius.circular(Radii.control);
     final bar = Container(
       width: vertical ? Strokes.thicker : null,
-      height: vertical ? Space.s20 : Strokes.thicker,
-      decoration: BoxDecoration(
-        color: selected ? p.brandForeground1 : Colors.transparent,
-        borderRadius: BorderRadius.circular(Radii.circular),
-      ),
+      height: vertical ? Space.s24 : Strokes.thicker,
+      color: selected ? p.brandForeground1 : Colors.transparent,
     );
     return Semantics(
       selected: selected,
       button: true,
       child: Material(
         color: selected ? p.selected : Colors.transparent,
-        borderRadius: BorderRadius.circular(Radii.control),
+        borderRadius: radius,
         child: InkWell(
           key: Key('settings-tab-${tab.path}'),
-          borderRadius: BorderRadius.circular(Radii.control),
+          borderRadius: radius,
           hoverColor: p.subtleHover,
           onTap: onTap,
           child: SizedBox(
@@ -182,8 +179,8 @@ class _Tab extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    Space.s10,
-                    Space.s10,
+                    Space.s12,
+                    Space.s8,
                     Space.s10,
                     Space.s8,
                   ),
@@ -192,10 +189,10 @@ class _Tab extends StatelessWidget {
                         ? MainAxisSize.max
                         : MainAxisSize.min,
                     children: [
-                      Icon(
+                      AppIcon(
                         selected ? tab.selectedIcon : tab.icon,
                         size: IconSizes.navigation,
-                        color: selected ? p.text : p.text2,
+                        color: selected ? p.brandForeground1 : p.text2,
                       ),
                       const SizedBox(width: Space.s8),
                       Text(
@@ -210,7 +207,7 @@ class _Tab extends StatelessWidget {
                   ),
                 ),
                 if (vertical)
-                  Positioned(left: 0, top: Space.s10, child: bar)
+                  Positioned(left: 0, top: Space.s8, child: bar)
                 else
                   Positioned(left: 0, right: 0, bottom: 0, child: bar),
               ],
@@ -222,8 +219,6 @@ class _Tab extends StatelessWidget {
   }
 }
 
-/// One settings row: label and description, and the control beside them (or
-/// below them at compact width).
 Widget settingsField(
   BuildContext context,
   String label,
@@ -262,7 +257,7 @@ Widget settingsField(
   );
 }
 
-/// Settings > General (#62): theme and language as Fluent fields in a card.
+/// Settings > General bounded to `560px` (`AS3.RULE.01`) with asymmetric `0px` top stripe.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
   @override
@@ -287,11 +282,15 @@ class SettingsScreen extends StatelessWidget {
         child: Align(
           alignment: Alignment.topLeft,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: Space.personaFormWidth),
+            constraints: const BoxConstraints(
+              maxWidth: AsodyaSpacing.formMaxWidth,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 AppCard(
+                  accentEdge: AsodyaAccentEdge.top,
+                  accentColor: p.brandPurple,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

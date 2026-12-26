@@ -1,20 +1,44 @@
-import '../../../dal/local/desktop_installation.dart';
-import '../widgets/common/desktop_update_dialog.dart';
+import 'dart:async';
+
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-import '../../../dal/remote/auth_api_adapter.dart';
 import '../../../core/logs.dart';
+import '../../../core/settings.dart';
+import '../../../dal/local/desktop_installation.dart';
+import '../../../dal/local/legal_consent_store.dart';
+import '../../../dal/remote/auth_api_adapter.dart';
 import '../../../domain/services/auth_service.dart';
 import '../../../domain/services/session_controller.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../theme/app_icons.dart';
+import '../theme/tokens.dart';
+import '../widgets/common/desktop_update_dialog.dart';
+import '../widgets/common/surfaces.dart';
 
+/// Native entry and 3-step onboarding with mandatory legal consent gate (`AS3.NATIVE.01`).
+///
+/// Flow:
+/// - If a pending browser handoff exists, resumes the match-code finish flow.
+/// - If pre-login legal consent (`domain.legal::anon_acknowledged`) is already
+///   saved, opens directly on the branded Sign-In screen.
+/// - Otherwise presents 3 steps (Steps 1 and 2 skippable via Skip) ending on
+///   Step 3 where Privacy Policy and Terms of Service must be accepted before
+///   continuing to Sign In.
 class NativeEntryPage extends StatefulWidget {
-  const NativeEntryPage({super.key, required this.auth, required this.session});
+  const NativeEntryPage({
+    super.key,
+    required this.auth,
+    required this.session,
+    this.consentStore,
+  });
+
   final AuthService auth;
   final SessionController session;
+  final LegalConsentStore? consentStore;
 
   @override
   State<NativeEntryPage> createState() => _NativeEntryPageState();
@@ -22,12 +46,20 @@ class NativeEntryPage extends StatefulWidget {
 
 class _NativeEntryPageState extends State<NativeEntryPage>
     with WidgetsBindingObserver {
+  late final LegalConsentStore _consentStore =
+      widget.consentStore ?? const LegalConsentStore();
+
   NativeLoginAttempt? _attempt;
   bool _busy = false;
   bool _restoring = true;
   bool _restoreFailed = false;
   bool _storageUnavailable = false;
   String? _message;
+
+  bool _legalAcknowledged = false;
+  int _onboardingStep = 0;
+  bool _acceptedTerms = false;
+  bool _acceptedPrivacy = false;
 
   @override
   void initState() {
@@ -60,9 +92,11 @@ class _NativeEntryPageState extends State<NativeEntryPage>
       });
     }
     try {
+      final acknowledged = await _consentStore.isAcknowledged();
       final pending = await widget.auth.restoreNativeLogin();
       if (mounted) {
         setState(() {
+          _legalAcknowledged = acknowledged || pending != null;
           _attempt = pending;
           _restoring = false;
         });
@@ -86,6 +120,13 @@ class _NativeEntryPageState extends State<NativeEntryPage>
   }
 
   Future<void> _start() async {
+    if (!_legalAcknowledged) {
+      if (!_acceptedTerms || !_acceptedPrivacy) return;
+      await _consentStore.savePreLoginAcceptance();
+      if (mounted) {
+        setState(() => _legalAcknowledged = true);
+      }
+    }
     setState(() {
       _busy = true;
       _message = null;
@@ -227,35 +268,258 @@ class _NativeEntryPageState extends State<NativeEntryPage>
     });
   }
 
+  Future<void> _openUrl(String url) async {
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  }
+
+  Widget _buildOnboarding(BuildContext context, AppLocalizations l, Palette p) {
+    final canSignIn =
+        _acceptedTerms &&
+        _acceptedPrivacy &&
+        !_busy &&
+        !_restoring &&
+        !_restoreFailed;
+    final brightness = Theme.of(context).brightness;
+    final iconRef = AsodyaCyber3dCatalog.resolveIconById(
+      AsodyaCyber3dIconId.shield,
+      brightness: brightness,
+    );
+
+    return Column(
+      key: const Key('native-onboarding'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Text(
+              l.onboardingStepLabel(_onboardingStep + 1, 3),
+              key: const Key('onboarding-step-label'),
+              style: TextStyles.caption1Strong.copyWith(color: p.muted),
+            ),
+            const Spacer(),
+            if (_onboardingStep < 2)
+              TextButton(
+                key: const Key('onboarding-skip'),
+                onPressed: () => setState(() => _onboardingStep = 2),
+                child: Text(l.onboardingSkip),
+              ),
+          ],
+        ),
+        const SizedBox(height: Space.s8),
+        Row(
+          children: [
+            for (var i = 0; i < 3; i++) ...[
+              if (i > 0) const SizedBox(width: Space.s6),
+              Expanded(
+                child: Container(
+                  height: 3,
+                  color: i <= _onboardingStep ? p.brandForeground1 : p.divider,
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: Space.s24),
+        if (_onboardingStep == 0) ...[
+          const Center(
+            child: AsodyaFloatingAvatar(
+              castMember: AsodyaCastMember.woman,
+              pose: AsodyaCastPose.welcome,
+              height: 176,
+            ),
+          ),
+          const SizedBox(height: Space.s20),
+          Text(
+            l.nativeWelcomeTitle,
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          const SizedBox(height: Space.s8),
+          Text(
+            l.nativeWelcomeBody,
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+          const SizedBox(height: Space.s24),
+          FilledButton(
+            key: const Key('onboarding-next'),
+            onPressed: () => setState(() => _onboardingStep = 1),
+            child: Text(l.onboardingNext),
+          ),
+        ] else if (_onboardingStep == 1) ...[
+          Center(
+            child: SizedBox(
+              width: 96,
+              height: 96,
+              child: Image.asset(
+                iconRef.assetPath,
+                package: iconRef.packageName,
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
+              ),
+            ),
+          ),
+          const SizedBox(height: Space.s20),
+          Text(
+            l.onboardingFeaturesTitle,
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          const SizedBox(height: Space.s8),
+          Text(
+            l.onboardingFeaturesBody,
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+          const SizedBox(height: Space.s24),
+          Row(
+            children: [
+              OutlinedButton(
+                key: const Key('onboarding-back'),
+                onPressed: () => setState(() => _onboardingStep = 0),
+                child: Text(l.onboardingBack),
+              ),
+              const SizedBox(width: Space.s12),
+              Expanded(
+                child: FilledButton(
+                  key: const Key('onboarding-next'),
+                  onPressed: () => setState(() => _onboardingStep = 2),
+                  child: Text(l.onboardingNext),
+                ),
+              ),
+            ],
+          ),
+        ] else ...[
+          Text(
+            l.onboardingLegalTitle,
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          const SizedBox(height: Space.s8),
+          Text(
+            l.onboardingLegalBody,
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+          const SizedBox(height: Space.s20),
+          AppCard(
+            accentEdge: AsodyaAccentEdge.left,
+            accentColor: p.brandPurple,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppCheckbox(
+                        key: const Key('onboarding-terms-checkbox'),
+                        value: _acceptedTerms,
+                        onChanged: (v) =>
+                            setState(() => _acceptedTerms = v),
+                        label: l.onboardingAcceptTerms,
+                      ),
+                    ),
+                    TextButton.icon(
+                      key: const Key('onboarding-read-terms'),
+                      onPressed: () =>
+                          unawaited(_openUrl(AppSettings.asodyaTermsUrl)),
+                      icon: const AppIcon(
+                        AppIcons.externalLink,
+                        size: IconSizes.small,
+                      ),
+                      label: Text(l.legalRead),
+                    ),
+                  ],
+                ),
+                const Divider(),
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppCheckbox(
+                        key: const Key('onboarding-privacy-checkbox'),
+                        value: _acceptedPrivacy,
+                        onChanged: (v) =>
+                            setState(() => _acceptedPrivacy = v),
+                        label: l.onboardingAcceptPrivacy,
+                      ),
+                    ),
+                    TextButton.icon(
+                      key: const Key('onboarding-read-privacy'),
+                      onPressed: () =>
+                          unawaited(_openUrl(AppSettings.asodyaPrivacyUrl)),
+                      icon: const AppIcon(
+                        AppIcons.externalLink,
+                        size: IconSizes.small,
+                      ),
+                      label: Text(l.legalRead),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: Space.s24),
+          Row(
+            children: [
+              OutlinedButton(
+                key: const Key('onboarding-back'),
+                onPressed: () => setState(() => _onboardingStep = 1),
+                child: Text(l.onboardingBack),
+              ),
+              const SizedBox(width: Space.s12),
+              Expanded(
+                child: FilledButton(
+                  key: const Key('native-sign-in-button'),
+                  onPressed: canSignIn ? _start : null,
+                  child: Text(l.nativeSignIn),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final p = Palette.from(context);
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
+            constraints: const BoxConstraints(
+              maxWidth: AsodyaSpacing.dialogMaxWidth,
+            ),
             child: ListView(
               shrinkWrap: true,
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(Space.s24),
               children: [
-                Icon(AppIcons.chats, size: 42, color: colors.primary),
-                const SizedBox(height: 24),
-                Text(
-                  l.nativeWelcomeTitle,
-                  style: Theme.of(context).textTheme.headlineMedium,
+                Row(
+                  children: [
+                    const AsodyaLogo(
+                      AsodyaAppId.cortex,
+                      size: 40,
+                      excludeFromSemantics: true,
+                    ),
+                    const SizedBox(width: Space.s12),
+                    Text(
+                      'Cortex',
+                      style: TextStyles.title3.copyWith(color: p.text),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  l.nativeWelcomeBody,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
+                const SizedBox(height: Space.s24),
                 if (_attempt case final attempt?) ...[
-                  const SizedBox(height: 28),
+                  Text(
+                    l.nativeWelcomeTitle,
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                  const SizedBox(height: Space.s12),
+                  Text(
+                    l.nativeWelcomeBody,
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                  const SizedBox(height: Space.s24),
                   Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(20),
+                      padding: const EdgeInsets.all(Space.s20),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -263,7 +527,7 @@ class _NativeEntryPageState extends State<NativeEntryPage>
                             l.nativeMatchCode,
                             style: Theme.of(context).textTheme.bodyMedium,
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: Space.s12),
                           SelectableText(
                             attempt.matchCode,
                             textAlign: TextAlign.center,
@@ -273,7 +537,7 @@ class _NativeEntryPageState extends State<NativeEntryPage>
                                   fontWeight: FontWeight.w700,
                                 ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: Space.s12),
                           Text(
                             l.nativeBrowserOpened,
                             textAlign: TextAlign.center,
@@ -282,7 +546,7 @@ class _NativeEntryPageState extends State<NativeEntryPage>
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: Space.s16),
                   FilledButton(
                     onPressed: _busy ? null : _finish,
                     child: Text(
@@ -293,9 +557,23 @@ class _NativeEntryPageState extends State<NativeEntryPage>
                     onPressed: _busy ? null : _cancel,
                     child: Text(l.nativeCancelLogin),
                   ),
+                ] else if (!_legalAcknowledged &&
+                    !_restoring &&
+                    !_restoreFailed) ...[
+                  _buildOnboarding(context, l, p),
                 ] else ...[
-                  const SizedBox(height: 28),
+                  Text(
+                    l.nativeWelcomeTitle,
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                  const SizedBox(height: Space.s12),
+                  Text(
+                    l.nativeWelcomeBody,
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                  const SizedBox(height: Space.s28),
                   FilledButton(
+                    key: const Key('native-sign-in-button'),
                     onPressed: _busy || _restoring || _restoreFailed
                         ? null
                         : _start,
@@ -344,9 +622,16 @@ class _NativeEntryPageState extends State<NativeEntryPage>
                     ),
                 ],
                 if (_message != null) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: Space.s12),
                   Text(_message!, style: TextStyle(color: colors.error)),
                 ],
+                const SizedBox(height: Space.s24),
+                Center(
+                  child: AsodyaVersionLabel(
+                    version: AppSettings.appVersion,
+                    deployedAt: AppSettings.deployedAt,
+                  ),
+                ),
               ],
             ),
           ),

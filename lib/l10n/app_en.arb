@@ -66,7 +66,7 @@
   "stepAnswer": "Writing the answer",
   "sources": "Sources",
   "whatTitle": "What it does",
-  "cliTitle": "Cortex CLI — command-line tool",
+  "cliTitle": "Cortex CLI: command-line tool",
   "cliIntro": "Command-line tool for Linux, macOS and native Android Termux. Choose your operating system and CPU architecture.",
   "cliSourceTitle": "Build from source",
   "cliSourceDetail": "Requires Rust 1.91.1 or newer with Cargo. These commands install cortex from its source checkout.",
@@ -1250,5 +1250,31 @@
         "type": "String"
       }
     }
-  }
+  },
+  "overview": "Overview",
+  "about": "About",
+  "contact": "Contact",
+  "support": "Support",
+  "profile": "Profile",
+  "legalConsent": "Consent",
+  "legalPrivacyShort": "Privacy",
+  "legalTermsShort": "Terms",
+  "featuresTab": "Features",
+  "workflowTab": "Workflow",
+  "onboardingSkip": "Skip",
+  "onboardingNext": "Next",
+  "onboardingBack": "Back",
+  "onboardingStepLabel": "Step {current} of {total}",
+  "@onboardingStepLabel": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "onboardingFeaturesTitle": "Memory, web research and thinking",
+  "onboardingFeaturesBody": "Search your scoped memories, verify answers with live web sources and inspect next-token predictions.",
+  "onboardingLegalTitle": "Review and accept before signing in",
+  "onboardingLegalBody": "Accept the Terms of Service and Privacy Policy to continue with your Asodya account.",
+  "onboardingAcceptTerms": "I accept the Terms of Service",
+  "onboardingAcceptPrivacy": "I accept the Privacy Policy"
 }

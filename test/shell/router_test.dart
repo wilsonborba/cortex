@@ -1,3 +1,4 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:cortex/presentation/frontend/theme/tokens.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -329,14 +330,17 @@ void main() {
     expect(find.text('Remote sessions'), findsOneWidget);
     await tester.tap(find.byKey(const Key('account-button')));
     await tester.pumpAndSettle();
-    // The running build's version (BUILD_VERSION), not a fixed number.
-    expect(
-      tester
-          .widget<SelectableText>(find.byKey(const Key('account-version')))
-          .data,
-      AppSettings.buildVersion,
+    // Rule 29 single-line version stamp (`v{version} · YYYY-MM-DD HH:mm:ss ICT`).
+    final versionLabel = tester.widget<AsodyaVersionLabel>(
+      find.byKey(const Key('account-version')),
     );
-    expect(AppSettings.buildVersion, 'development');
+    expect(versionLabel.version, AppSettings.appVersion);
+    expect(versionLabel.formattedText, AppSettings.formattedVersionLabel);
+    expect(AppSettings.buildVersion, AppSettings.formattedVersionLabel);
+    expect(
+      AppSettings.formattedVersionLabel,
+      matches(RegExp(r'^v\S+ \u00B7 \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} ICT$')),
+    );
     await tester.tap(find.byKey(const Key('account-usage')));
     await tester.pumpAndSettle();
     expect(path(router), '/v1/settings/usage');
