@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +7,16 @@ import 'package:cortex/app.dart';
 import 'package:cortex/core/settings.dart';
 
 void main() {
+  test('web/index.html defines canonical mobile viewport meta tag', () {
+    final html = File('web/index.html').readAsStringSync();
+    expect(
+      html,
+      contains(
+        '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">',
+      ),
+    );
+  });
+
   testWidgets(
     'the public landing shows locked Cortex logo, clean title, login, and Rule 29 version stamp',
     (tester) async {
