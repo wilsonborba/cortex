@@ -7,7 +7,9 @@ import '../../domain/services/usage_controller.dart';
 import 'screens/usage/usage_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../dal/local/legal_consent_store.dart';
 import '../../dal/remote/android_download_api.dart';
+import '../../dal/remote/auth_api_adapter.dart';
 import '../../dal/remote/cortex_api.dart';
 import '../../dal/remote/legal_api_adapter.dart';
 import '../../dal/remote/reports_template_catalog_api.dart';
@@ -34,6 +36,7 @@ import '../../domain/services/remote_cli_gateway.dart';
 import 'screens/remote/remote_sessions_screen.dart';
 
 const homeSections = {
+  'overview',
   'downloads',
   'how-it-works',
   'memory',
@@ -72,8 +75,10 @@ GoRouter buildRouter({
   RemoteCliGateway? remoteGateway,
   ReportsTemplateCatalog? reportsTemplates,
   Future<String?> Function()? emailLoader,
+  Future<UserAccountInfo?> Function()? accountLoader,
   Future<AndroidDownloadAvailability> Function()? androidDownloadLoader,
   LegalApiAdapter? legalApi,
+  LegalConsentStore? legalConsentStore,
   bool enableLegalAcceptance = false,
 }) {
   final panel = details ?? DetailsController();
@@ -164,6 +169,11 @@ GoRouter buildRouter({
       : const NotFoundPage();
   // Public pages follow the session (#75): with a session the header shows
   // the account menu and "Start a chat" opens the chats with no new login.
+  final resolvedAccountLoader =
+      accountLoader ??
+      (emailLoader != null
+          ? () async => UserAccountInfo(email: await emailLoader())
+          : auth.adapter.currentAccount);
   Widget landing(BuildContext c, {Key? key, String? section}) =>
       ListenableBuilder(
         key: key,
@@ -176,6 +186,7 @@ GoRouter buildRouter({
           onOpenApp: () => GoRouter.of(c).go('/v1/chats'),
           onLogOut: signOut,
           emailLoader: emailLoader ?? auth.adapter.currentEmail,
+          accountLoader: resolvedAccountLoader,
         ),
       );
   router = GoRouter(
@@ -195,6 +206,8 @@ GoRouter buildRouter({
     },
     routes: [
       GoRoute(path: '/', redirect: (_, _) => '/v1/home'),
+      GoRoute(path: '/overview', redirect: (_, _) => '/v1/home/overview'),
+      GoRoute(path: '/downloads', redirect: (_, _) => '/v1/home/downloads'),
       // Memory and Personas moved into Settings (#62); old paths redirect.
       for (final old in ['memory', 'personas'])
         GoRoute(
@@ -218,7 +231,11 @@ GoRouter buildRouter({
       GoRoute(path: '/v1/home', builder: (c, _) => landing(c)),
       GoRoute(
         path: '/v1/entry',
-        builder: (_, _) => NativeEntryPage(auth: auth, session: session),
+        builder: (_, _) => NativeEntryPage(
+          auth: auth,
+          session: session,
+          consentStore: legalConsentStore,
+        ),
       ),
       // Flat public paths: each page contains only its own subject.
       GoRoute(
@@ -241,8 +258,11 @@ GoRouter buildRouter({
                   location: s.uri.path,
                   enabled: session.signedIn,
                   api: legalClient,
+                  consentStore: legalConsentStore,
                 ),
           emailLoader: emailLoader ?? auth.adapter.currentEmail,
+          accountLoader: resolvedAccountLoader,
+          legalConsentStore: legalConsentStore,
           details: panel,
           onLogOut: signOut,
           // Test screens replace the content, so they get no live list.

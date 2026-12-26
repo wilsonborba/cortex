@@ -210,7 +210,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get whatTitle => 'ทำอะไรได้บ้าง';
 
   @override
-  String get cliTitle => 'Cortex CLI — เครื่องมือบรรทัดคำสั่ง';
+  String get cliTitle => 'Cortex CLI: เครื่องมือบรรทัดคำสั่ง';
 
   @override
   String get cliIntro =>
@@ -2789,4 +2789,68 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get desktopUpdateDownload => 'ดาวน์โหลดการอัปเดต';
+
+  @override
+  String get overview => 'ภาพรวม';
+
+  @override
+  String get about => 'เกี่ยวกับ';
+
+  @override
+  String get contact => 'ติดต่อ';
+
+  @override
+  String get support => 'การสนับสนุน';
+
+  @override
+  String get profile => 'โปรไฟล์';
+
+  @override
+  String get legalConsent => 'ความยินยอม';
+
+  @override
+  String get legalPrivacyShort => 'ความเป็นส่วนตัว';
+
+  @override
+  String get legalTermsShort => 'ข้อกำหนด';
+
+  @override
+  String get featuresTab => 'คุณสมบัติ';
+
+  @override
+  String get workflowTab => 'เวิร์กโฟลว์';
+
+  @override
+  String get onboardingSkip => 'ข้าม';
+
+  @override
+  String get onboardingNext => 'ถัดไป';
+
+  @override
+  String get onboardingBack => 'ย้อนกลับ';
+
+  @override
+  String onboardingStepLabel(int current, int total) {
+    return 'ขั้นตอนที่ $current จาก $total';
+  }
+
+  @override
+  String get onboardingFeaturesTitle => 'ความจำ การค้นเว็บ และการคิด';
+
+  @override
+  String get onboardingFeaturesBody =>
+      'ค้นหาความจำตามขอบเขต ตรวจสอบคำตอบจากแหล่งเว็บจริง และตรวจสอบการคาดการณ์โทเค็นถัดไป';
+
+  @override
+  String get onboardingLegalTitle => 'ตรวจสอบและยอมรับก่อนเข้าสู่ระบบ';
+
+  @override
+  String get onboardingLegalBody =>
+      'ยอมรับข้อกำหนดการให้บริการและนโยบายความเป็นส่วนตัวเพื่อดำเนินการต่อด้วยบัญชี Asodya ของคุณ';
+
+  @override
+  String get onboardingAcceptTerms => 'ฉันยอมรับข้อกำหนดการให้บริการ';
+
+  @override
+  String get onboardingAcceptPrivacy => 'ฉันยอมรับนโยบายความเป็นส่วนตัว';
 }

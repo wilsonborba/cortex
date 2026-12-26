@@ -297,7 +297,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                             tooltip: AppLocalizations.of(context).expandSidebar,
                             onPressed: () =>
                                 setState(() => _sessionsCollapsed = false),
-                            icon: const Icon(AppIcons.menu),
+                            icon: const AppIcon(AppIcons.menu),
                           ),
                         ),
                       )
@@ -359,14 +359,14 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                   key: const Key('remote-collapse-sidebar'),
                   tooltip: l.collapseSidebar,
                   onPressed: () => setState(() => _sessionsCollapsed = true),
-                  icon: const Icon(AppIcons.menu),
+                  icon: const AppIcon(AppIcons.menu),
                 ),
               IconButton(
                 tooltip: l.remoteRefresh,
                 onPressed: remote.loadingSessions
                     ? null
                     : remote.refreshSessions,
-                icon: const Icon(AppIcons.retry),
+                icon: const AppIcon(AppIcons.retry),
               ),
             ],
           ),
@@ -452,7 +452,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                 for (final chat in remote.conversations)
                   ListTile(
                     key: ValueKey('remote-history-${chat.id}'),
-                    leading: const Icon(AppIcons.chats),
+                    leading: const AppIcon(AppIcons.chats),
                     title: Text(
                       chat.title,
                       maxLines: 2,
@@ -468,7 +468,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                       key: Key('remote-delete-history-${chat.id}'),
                       tooltip: l.delete,
                       onPressed: () => _deleteConversation(chat.id),
-                      icon: const Icon(AppIcons.delete),
+                      icon: const AppIcon(AppIcons.delete),
                     ),
                     onTap: () => remote.openConversation(chat),
                   ),
@@ -531,7 +531,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                 IconButton(
                   tooltip: l.remoteBackToSessions,
                   onPressed: remote.closeSession,
-                  icon: const Icon(AppIcons.back),
+                  icon: const AppIcon(AppIcons.back),
                 ),
               Expanded(
                 child: Column(
@@ -574,7 +574,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                     _deleteSession(session.id);
                   }
                 },
-                icon: const Icon(AppIcons.delete),
+                icon: const AppIcon(AppIcons.delete),
               ),
             ],
           ),
@@ -694,7 +694,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                 IconButton(
                   tooltip: l.remoteBackToSessions,
                   onPressed: remote.closeSession,
-                  icon: const Icon(AppIcons.back),
+                  icon: const AppIcon(AppIcons.back),
                 ),
               Expanded(
                 child: Text(
@@ -709,7 +709,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                   key: const Key('remote-resume-device'),
                   tooltip: l.remoteResumeOnDevice,
                   onPressed: () => _chooseResumeDevice(conversation),
-                  icon: const Icon(AppIcons.play),
+                  icon: const AppIcon(AppIcons.play),
                 ),
               IconButton(
                 key: const Key('remote-copy-resume'),
@@ -717,13 +717,13 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                 onPressed: () => Clipboard.setData(
                   ClipboardData(text: 'cortex resume ${conversation.id}'),
                 ),
-                icon: const Icon(AppIcons.copy),
+                icon: const AppIcon(AppIcons.copy),
               ),
               IconButton(
                 key: const Key('remote-delete-conversation'),
                 tooltip: l.delete,
                 onPressed: () => _deleteConversation(conversation.id),
-                icon: const Icon(AppIcons.delete),
+                icon: const AppIcon(AppIcons.delete),
               ),
             ],
           ),
@@ -799,7 +799,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                         children: [
                           for (final device in devices)
                             ListTile(
-                              leading: const Icon(AppIcons.systemTheme),
+                              leading: const AppIcon(AppIcons.systemTheme),
                               title: Text(device.deviceName),
                               subtitle: Text(device.platform),
                               onTap: () => Navigator.pop(context, device),
@@ -903,7 +903,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                                       maxWidth: 320,
                                     ),
                                     child: InputChip(
-                                      avatar: const Icon(
+                                      avatar: const AppIcon(
                                         AppIcons.attach,
                                         size: IconSizes.action,
                                       ),
@@ -968,7 +968,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                                           strokeWidth: 2,
                                         ),
                                       )
-                                    : const Icon(AppIcons.attach),
+                                    : const AppIcon(AppIcons.attach),
                               ),
                             ),
                             if (widget.transcribeVoice != null)
@@ -1070,7 +1070,7 @@ class _RemoteSessionsScreenState extends State<RemoteSessionsScreen> {
                                               strokeWidth: 2,
                                             ),
                                           )
-                                        : Icon(
+                                        : AppIcon(
                                             remote.turnRunning
                                                 ? AppIcons.stop
                                                 : AppIcons.send,
@@ -1175,7 +1175,7 @@ class _SessionTile extends StatelessWidget {
           padding: const EdgeInsets.all(Space.s12),
           child: Row(
             children: [
-              Icon(AppIcons.systemTheme, color: p.text2),
+              AppIcon(AppIcons.systemTheme, color: p.text2),
               const SizedBox(width: Space.s12),
               Expanded(
                 child: Column(
@@ -1216,7 +1216,7 @@ class _SessionTile extends StatelessWidget {
                 key: Key('remote-delete-session-${session.id}'),
                 tooltip: l.delete,
                 onPressed: onDelete,
-                icon: const Icon(AppIcons.delete),
+                icon: const AppIcon(AppIcons.delete),
               ),
             ],
           ),
@@ -1329,7 +1329,7 @@ class _TurnCard extends StatelessWidget {
                               );
                             }
                           },
-                          icon: const Icon(AppIcons.attach, size: 16),
+                          icon: const AppIcon(AppIcons.attach, size: 16),
                           label: Text(file.name.isEmpty ? l.attach : file.name),
                         ),
                     ],
@@ -1357,7 +1357,7 @@ class _TurnCard extends StatelessWidget {
               else
                 Padding(
                   padding: const EdgeInsets.only(right: Space.s8),
-                  child: Icon(
+                  child: AppIcon(
                     turn.status == RemoteCliTurnStatus.failed ||
                             turn.cancellationUnknown
                         ? AppIcons.warning
@@ -1540,7 +1540,7 @@ class _WorkTraceState extends State<_WorkTrace> {
             minimumSize: Size.zero,
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
-          icon: Icon(
+          icon: AppIcon(
             expanded ? AppIcons.collapse : AppIcons.expand,
             size: 16,
             color: p.muted,
@@ -1597,7 +1597,7 @@ class _ArtifactPreviewState extends State<_ArtifactPreview> {
       children: [
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(AppIcons.file),
+          leading: const AppIcon(AppIcons.file),
           title: Text(l.remoteArtifact(_name)),
           trailing: _fileId.isEmpty
               ? ConstrainedBox(
@@ -1612,12 +1612,12 @@ class _ArtifactPreviewState extends State<_ArtifactPreview> {
                   key: Key('remote-artifact-preview-$_fileId'),
                   tooltip: l.remoteArtifactPreview,
                   onPressed: _loading ? null : _togglePreview,
-                  icon: Icon(_expanded ? AppIcons.collapse : AppIcons.expand),
+                  icon: AppIcon(_expanded ? AppIcons.collapse : AppIcons.expand),
                 )
               : TextButton.icon(
                   key: Key('remote-artifact-preview-$_fileId'),
                   onPressed: _loading ? null : _togglePreview,
-                  icon: Icon(_expanded ? AppIcons.collapse : AppIcons.expand),
+                  icon: AppIcon(_expanded ? AppIcons.collapse : AppIcons.expand),
                   label: Text(l.remoteArtifactPreview),
                 ),
         ),
@@ -1663,7 +1663,7 @@ class _ArtifactPreviewState extends State<_ArtifactPreview> {
         IconButton(
           tooltip: l.remoteArtifactExpand,
           onPressed: () => _showExpanded(context, bytes),
-          icon: Icon(AppIcons.fit, color: p.text2),
+          icon: AppIcon(AppIcons.fit, color: p.text2),
         ),
       ],
     );
@@ -1746,7 +1746,7 @@ class _ArtifactPreviewState extends State<_ArtifactPreview> {
                 child: IconButton(
                   tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(AppIcons.close),
+                  icon: const AppIcon(AppIcons.close),
                 ),
               ),
               Flexible(
@@ -1821,7 +1821,7 @@ class _Notice extends StatelessWidget {
 class _EventLine extends StatelessWidget {
   const _EventLine({required this.text, required this.icon});
   final String text;
-  final IconData icon;
+  final AsodyaIconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -1832,7 +1832,7 @@ class _EventLine extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: IconSizes.action, color: p.muted),
+          AppIcon(icon, size: IconSizes.action, color: p.muted),
           const SizedBox(width: Space.s8),
           Expanded(
             child: Column(

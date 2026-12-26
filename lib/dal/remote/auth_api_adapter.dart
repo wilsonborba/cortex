@@ -58,13 +58,12 @@ class AuthApiAdapter {
       'name': 'Cortex',
       'description':
           'Intelligent neural workspace with autonomous multi-agent reasoning, deep research, and high-performance workflow execution.',
-      'logo_image_url':
-          'https://res.cloudinary.com/dhncdmb2t/image/upload/v1761907623/temp_logo_tw3grt.png',
+      'logo_image_url': '$returnOrigin/icons/Icon-512.png',
       'url_app': returnOrigin,
       'two_fa_auth': false,
-      'primary_color': '#0D0D0D',
-      'secondary_color': '#1A1A1A',
-      'tertiary_color': '#FFFFFF',
+      'primary_color': '#7C3AED',
+      'secondary_color': '#0B0C10',
+      'tertiary_color': '#F7F8FA',
       'quartary_color': null,
       'created_at': DateTime.now().toUtc().toIso8601String(),
     };
@@ -86,19 +85,34 @@ class AuthApiAdapter {
     return encrypter.encrypt(payload).base64;
   }
 
-  /// Read only the signed-in email. Other profile fields are discarded.
-  Future<String?> currentEmail() async {
+  /// Reads signed-in account email and account UUID for shared avatar loading.
+  Future<UserAccountInfo?> currentAccount() async {
     try {
       final response = await _httpClient.get(
         Uri.parse('$apiForAppsBaseUrl/user/info/v1/'),
       );
       if (response.statusCode != 200) return null;
       final data = (jsonDecode(utf8.decode(response.bodyBytes)) as Map)['data'];
-      final email = data is Map ? data['email'] : null;
-      return email is String && email.trim().isNotEmpty ? email.trim() : null;
+      if (data is! Map) return null;
+      final rawEmail = data['email'];
+      final email = rawEmail is String && rawEmail.trim().isNotEmpty
+          ? rawEmail.trim()
+          : null;
+      final rawUuid = data['user_uuid_id'] ?? data['uuid_id'];
+      final userUuidId = rawUuid is String && rawUuid.trim().isNotEmpty
+          ? rawUuid.trim()
+          : null;
+      if (email == null && userUuidId == null) return null;
+      return UserAccountInfo(email: email, userUuidId: userUuidId);
     } catch (_) {
       return null;
     }
+  }
+
+  /// Read only the signed-in email. Other profile fields are discarded.
+  Future<String?> currentEmail() async {
+    final account = await currentAccount();
+    return account?.email;
   }
 
   /// Checks the existing gateway session contract without relying on the
@@ -411,6 +425,12 @@ class AuthApiAdapter {
       AppLogger.warning('Logout request failed: $e');
     }
   }
+}
+
+class UserAccountInfo {
+  const UserAccountInfo({this.email, this.userUuidId});
+  final String? email;
+  final String? userUuidId;
 }
 
 class NativeLoginAttempt {

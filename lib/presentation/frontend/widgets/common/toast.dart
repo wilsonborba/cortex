@@ -7,18 +7,10 @@ import '../../theme/tokens.dart';
 import 'buttons.dart';
 import 'states.dart' show NoticeKind;
 
-/// Toast width at medium and expanded width. The issue gives no Fluent toast
-/// width, so it uses the menu maximum width until the owner confirms a value.
 const toastWidth = Space.menuMaxWidth;
-
-/// How long a toast without an action stays (#61).
 const toastTimeout = Duration(seconds: 7);
 
-/// Shows a Fluent toast (#61): floating, radius 4, padding 12, `raised`,
-/// shadow8, status icon on the left, title `body1Strong`, body `body1`.
-/// Bottom end at medium and expanded width, bottom full width (16 px margin)
-/// at compact width. Without an action it closes after 7 seconds; hover
-/// keeps it open. With an action it stays until the action or close.
+/// Shows an Asodya v3 floating toast notification.
 void showToast(
   BuildContext context, {
   required String message,
@@ -35,9 +27,7 @@ void showToast(
   late final ScaffoldFeatureController<SnackBar, SnackBarClosedReason> shown;
   shown = messenger.showSnackBar(
     SnackBar(
-      // The toast owns its timer so that hover can keep it open.
       duration: const Duration(days: 1),
-      // No clip: the Fluent toast shadow is painted outside the shape.
       clipBehavior: Clip.none,
       padding: const EdgeInsets.all(Space.s12),
       margin: compact
@@ -64,7 +54,7 @@ void showToast(
   );
 }
 
-/// The content of a toast. Public for the component gallery.
+/// Toast content widget.
 class Toast extends StatefulWidget {
   const Toast({
     super.key,
@@ -109,7 +99,7 @@ class _ToastState extends State<Toast> {
   Widget build(BuildContext context) {
     final p = Palette.from(context);
     final (icon, color) = switch (widget.kind) {
-      NoticeKind.info => (AppIcons.info, p.muted),
+      NoticeKind.info => (AppIcons.info, p.infoForeground),
       NoticeKind.success => (AppIcons.success, p.successForeground),
       NoticeKind.warning => (AppIcons.warning, p.warningForeground),
       NoticeKind.error => (AppIcons.error, p.dangerForeground),
@@ -122,7 +112,7 @@ class _ToastState extends State<Toast> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: IconSizes.action, color: color),
+            AppIcon(icon, size: IconSizes.action, color: color),
             const SizedBox(width: Space.s8),
             Expanded(
               child: Column(

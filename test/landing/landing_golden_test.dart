@@ -1,3 +1,4 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:cortex/l10n/generated/app_localizations.dart';
 import 'package:cortex/presentation/frontend/preferences.dart';
 import 'package:cortex/presentation/frontend/screens/landing/landing_page.dart';
@@ -6,15 +7,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../design/components_golden_test.dart' show loadFonts;
 
-/// Landing page with the 11 bundled images (#70): light and dark, 390 and
-/// 1300 px, the whole page height.
+/// Landing page redesigned with Asodya v3 tokens, locked Cortex logo, and
+/// transparent floating Cyber 3D assets: light and dark, 390 and 1300 px.
 void main() {
   setUpAll(loadFonts);
-  test('every landing image is a bundled asset path, no network URL', () {
-    for (final path in LandingImages.all) {
-      expect(path, startsWith('lib/presentation/frontend/assets/images/'));
+
+  test('Cyber 3D catalog stages transparent WebP icons and cast avatars', () {
+    expect(AsodyaCyber3dCatalog.stagedAssetPaths, isNotEmpty);
+    for (final path in AsodyaCyber3dCatalog.stagedAssetPaths) {
+      expect(path, startsWith('lib/presentation/assets/cyber_3d/'));
+      expect(path, endsWith('.webp'));
     }
   });
+
   for (final brightness in Brightness.values) {
     for (final width in [390.0, 1300.0]) {
       testWidgets('landing ${brightness.name} $width', (tester) async {
@@ -35,12 +40,12 @@ void main() {
             ),
           ),
         );
-        // Asset images decode outside the fake clock.
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 300)),
         );
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('hero-image')), findsOneWidget);
+        expect(find.byType(AsodyaFloatingAvatar), findsOneWidget);
         expect(find.byKey(const Key('landing-demo')), findsOneWidget);
         expect(find.byKey(const Key('landing-final-action')), findsOneWidget);
         final scroll = tester.state<ScrollableState>(
@@ -68,7 +73,7 @@ void main() {
       });
     }
   }
-  // With a session (#75): the account avatar replaces Log in; menu open.
+
   for (final brightness in Brightness.values) {
     for (final width in [390.0, 1300.0]) {
       testWidgets('landing signed in ${brightness.name} $width', (
