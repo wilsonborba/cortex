@@ -693,8 +693,8 @@ class _Empty extends StatelessWidget {
   }
 }
 
-/// User message (#63, Fluent Copilot "user message"): bubble on the right,
-/// at most 80 percent wide, `surface`, radius 8, padding 8 x 12, `body2`.
+/// User message (#63): bubble on the right, at most 80 percent wide, `surface`,
+/// radius 8, padding 8 x 12, `body2`.
 /// The time (`caption1` `muted`) and Copy are under the bubble on the right;
 /// they show on hover and focus, and always at compact width or without a
 /// mouse.

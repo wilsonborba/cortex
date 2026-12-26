@@ -58,8 +58,7 @@ class AuthApiAdapter {
       'name': 'Cortex',
       'description':
           'Intelligent neural workspace with autonomous multi-agent reasoning, deep research, and high-performance workflow execution.',
-      'logo_image_url':
-          'https://res.cloudinary.com/dhncdmb2t/image/upload/v1761907623/temp_logo_tw3grt.png',
+      'logo_image_url': '$returnOrigin/icons/Icon-512.png',
       'url_app': returnOrigin,
       'two_fa_auth': false,
       'primary_color': '#7C3AED',
