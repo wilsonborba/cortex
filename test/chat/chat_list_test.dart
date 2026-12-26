@@ -287,7 +287,12 @@ void main() {
       expect(find.text('3 h ago'), findsOneWidget);
       expect(find.byKey(const Key('running-$b')), findsOneWidget);
       expect(find.byKey(const Key('running-$a')), findsNothing);
-      expect(find.byIcon(AppIcons.pinSelected), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is AppIcon && w.icon == AppIcons.pinSelected,
+        ),
+        findsOneWidget,
+      );
     },
   );
 

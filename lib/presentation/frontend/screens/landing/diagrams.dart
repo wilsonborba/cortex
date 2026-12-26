@@ -113,7 +113,7 @@ class _PipelineDiagramState extends State<PipelineDiagram> {
                 setState(() => _playing = !_playing);
                 _sync();
               },
-              icon: Icon(_playing ? AppIcons.pause : AppIcons.play),
+              icon: AppIcon(_playing ? AppIcons.pause : AppIcons.play),
               label: Text(_playing ? l.pause : l.play),
             ),
         ],
@@ -129,7 +129,7 @@ class ScopeTree extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final p = Palette.from(context);
-    Widget row(int depth, IconData icon, String text) => Padding(
+    Widget row(int depth, AsodyaIconData icon, String text) => Padding(
       padding: EdgeInsets.only(left: depth * 24.0, bottom: Space.s4),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -142,7 +142,7 @@ class ScopeTree extends StatelessWidget {
                 fontFamily: TextStyles.mono,
               ),
             ),
-          Icon(icon, size: IconSizes.action, color: p.text),
+          AppIcon(icon, size: IconSizes.action, color: p.text),
           const SizedBox(width: Space.s8),
           Flexible(child: Text(text, style: TextStyles.body1)),
         ],

@@ -14,6 +14,8 @@ class NativeSessionStore {
   static const _sidKey = 'cortex.native.sid';
   static const _csrfKey = 'cortex.native.csrf';
   static const _pendingKey = 'cortex.native.pending_handoff';
+  static const _legalConsentKey = 'domain.legal::anon_record';
+  static const _legalAckKey = 'domain.legal::anon_acknowledged';
   static const _platform = MethodChannel('com.asodya.cortex/native');
 
   // The standalone Mac channel uses the user's login Keychain, without a
@@ -137,4 +139,12 @@ class NativeSessionStore {
   Future<String?> readPendingHandoff() => _read(_pendingKey);
   Future<void> writePendingHandoff(String value) => _write(_pendingKey, value);
   Future<void> clearPendingHandoff() => _delete(_pendingKey);
+
+  Future<bool> readLegalAcknowledged() async =>
+      await _read(_legalAckKey) == 'true';
+  Future<void> writeLegalAcknowledged(bool value) =>
+      _write(_legalAckKey, value ? 'true' : 'false');
+  Future<String?> readLegalConsentRecord() => _read(_legalConsentKey);
+  Future<void> writeLegalConsentRecord(String value) =>
+      _write(_legalConsentKey, value);
 }

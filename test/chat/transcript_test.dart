@@ -116,7 +116,12 @@ void main() {
     expect(output.status, 'failed');
     expect(output.errorNumber, securityBlock);
     expect(output.totalMs, 25);
-    expect(find.byIcon(AppIcons.securityBlock), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is AppIcon && w.icon == AppIcons.securityBlock,
+      ),
+      findsOneWidget,
+    );
     expect(find.byTooltip('Retry'), findsNothing);
     chat.dispose();
   });
@@ -149,7 +154,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(chat.exchanges.single.output.errorNumber, 1012);
     expect(find.byTooltip('Retry'), findsOneWidget);
-    expect(find.byIcon(AppIcons.securityBlock), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is AppIcon && w.icon == AppIcons.securityBlock,
+      ),
+      findsNothing,
+    );
     chat.dispose();
   });
 
@@ -340,7 +350,12 @@ void main() {
       );
       expect(find.byKey(const Key('ai-note')), findsOneWidget);
       if (state == 'blocked') {
-        expect(find.byIcon(AppIcons.securityBlock), findsOneWidget);
+        expect(
+      find.byWidgetPredicate(
+        (w) => w is AppIcon && w.icon == AppIcons.securityBlock,
+      ),
+      findsOneWidget,
+    );
       }
       if (state == 'cancelled') expect(find.text('Stopped'), findsOneWidget);
     });

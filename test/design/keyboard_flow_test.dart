@@ -211,7 +211,14 @@ void main() {
       await tester.pumpAndSettle();
       await activate(
         tester,
-        find.widgetWithIcon(IconButton, AppIcons.copy).last,
+        find
+            .ancestor(
+              of: find.byWidgetPredicate(
+                (w) => w is AppIcon && w.icon == AppIcons.copy,
+              ),
+              matching: find.byType(IconButton),
+            )
+            .last,
       );
       expect(copied, 'Partial synthetic answer.');
       // Memory and theme are in Settings (#62): open it from the account menu.

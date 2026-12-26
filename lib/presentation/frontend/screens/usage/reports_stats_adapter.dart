@@ -93,29 +93,37 @@ class ReportsStatsAdapter {
             locale: localeName,
             decimalDigits: metric.decimals!,
           );
-    return '${formatter.format(minimum)}–${formatter.format(maximum)}';
+    return '${formatter.format(minimum)} - ${formatter.format(maximum)}';
   }
 
-  static reports.ReportPalette palette(Palette palette) =>
-      reports.ReportPalette(
-        canvas: palette.background,
-        surface: palette.surface,
-        surfaceAlt: palette.raised,
-        border: palette.divider,
-        textPrimary: palette.text,
-        textMuted: palette.muted,
-        accent: palette.brandForeground1,
-        onAccent: palette.onBrand,
-        positive: palette.successForeground,
-        warning: palette.warningForeground,
-        negative: palette.dangerForeground,
-        info: palette.text2,
-        caution: palette.warningForeground,
-        series: List<Color>.filled(
-          reports.ReportPalette.slots,
-          palette.brandForeground1,
-        ),
-        other: palette.muted,
-        highlight: palette.brandForeground1,
-      );
+  /// Maps Asodya v3 Obsidian/Light tokens and Purple/Cyan/Green brand accents
+  /// into `reports_view` with zero Orange brand color.
+  static reports.ReportPalette palette(Palette palette) {
+    final brandSeries = <Color>[
+      palette.brandPurple,
+      palette.brandCyan,
+      palette.brandGreen,
+    ];
+    return reports.ReportPalette(
+      canvas: palette.background,
+      surface: palette.surface,
+      surfaceAlt: palette.raised,
+      border: palette.divider,
+      textPrimary: palette.text,
+      textMuted: palette.muted,
+      accent: palette.brandPurple,
+      onAccent: palette.onBrand,
+      positive: palette.successForeground,
+      warning: palette.warningForeground,
+      negative: palette.dangerForeground,
+      info: palette.infoForeground,
+      caution: palette.warningForeground,
+      series: List<Color>.generate(
+        reports.ReportPalette.slots,
+        (i) => brandSeries[i % brandSeries.length],
+      ),
+      other: palette.muted,
+      highlight: palette.brandCyan,
+    );
+  }
 }

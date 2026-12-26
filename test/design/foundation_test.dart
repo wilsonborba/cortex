@@ -1,3 +1,4 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:cortex/presentation/frontend/theme/theme.dart';
 import 'package:cortex/presentation/frontend/theme/tokens.dart';
 import 'package:flutter/material.dart';
@@ -5,19 +6,19 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   for (final brightness in Brightness.values) {
-    test('${brightness.name}: neutral Material roles and selection', () {
+    test('${brightness.name}: Asodya v3 theme registers tokens and roles', () {
       final theme = cortexTheme(brightness);
       final p = theme.extension<Palette>()!;
-      expect(theme.colorScheme.primary, p.text);
-      expect(theme.colorScheme.primary, isNot(p.brandBackground));
-      expect(theme.colorScheme.onPrimary, p.background);
-      expect(theme.textSelectionTheme.cursorColor, p.text);
-      expect(
-        theme.textSelectionTheme.selectionColor,
-        p.text.withValues(alpha: .25),
-      );
-      expect(theme.textSelectionTheme.selectionHandleColor, p.text);
-      // Fluent brand places and component roles (#61).
+      final ext = theme.extension<AsodyaThemeExtension>();
+      expect(ext, isNotNull);
+      expect(theme.extension<AsodyaMotionTheme>(), isNotNull);
+      expect(theme.extension<AsodyaCyber3dTheme>(), isNotNull);
+
+      expect(theme.colorScheme.primary, p.brandBackground);
+      expect(theme.colorScheme.onPrimary, p.onBrand);
+      expect(theme.colorScheme.secondary, p.brandCyan);
+      expect(theme.colorScheme.tertiary, p.brandGreen);
+
       const selected = {WidgetState.selected};
       expect(
         theme.switchTheme.trackColor!.resolve(selected),
@@ -28,7 +29,7 @@ void main() {
         theme.checkboxTheme.fillColor!.resolve(selected),
         p.brandBackground,
       );
-      expect(theme.progressIndicatorTheme.color, p.brandBackground);
+      expect(theme.progressIndicatorTheme.color, p.brandForeground1);
       expect(
         theme.segmentedButtonTheme.style!.backgroundColor!.resolve(selected),
         p.selected,
@@ -39,12 +40,11 @@ void main() {
       );
       expect(theme.chipTheme.selectedColor, p.selected);
       expect(theme.chipTheme.backgroundColor, p.tagBackground);
+
       final border =
-          theme.inputDecorationTheme.focusedBorder! as FluentInputBorder;
-      expect(border.focus, p.brandStroke1);
-      expect(border.focused, isTrue);
-      expect(border.side.color, p.stroke);
-      expect(border.bottom.color, p.strokeAccessible);
+          theme.inputDecorationTheme.focusedBorder! as OutlineInputBorder;
+      expect(border.borderSide.color, p.focusOuter);
+      expect(border.borderSide.width, Strokes.thick);
     });
   }
 
@@ -61,10 +61,10 @@ void main() {
       Color.lerp(Palette.dark.raised, Palette.light.raised, .5),
     );
     const tokens = FoundationTokens();
-    expect(tokens.controlRadius, 4);
-    expect(tokens.groupRadius, 4);
-    expect(tokens.composerRadius, 8);
-    expect(tokens.dialogRadius, 8);
+    expect(tokens.controlRadius, AsodyaRadius.control);
+    expect(tokens.groupRadius, AsodyaRadius.card);
+    expect(tokens.composerRadius, AsodyaRadius.card);
+    expect(tokens.dialogRadius, AsodyaRadius.modal);
     expect(tokens.hover.inMilliseconds, 100);
     expect(tokens.menu.inMilliseconds, 200);
     expect(tokens.menuExit.inMilliseconds, 100);
@@ -74,9 +74,9 @@ void main() {
     expect(FoundationTokens.hoverCurve, MotionCurves.easyEase);
     expect(FoundationTokens.enterCurve, MotionCurves.decelerateMid);
     expect(FoundationTokens.exitCurve, MotionCurves.accelerateMid);
-    final other = tokens.copyWith(hover: Duration.zero, groupRadius: 8);
+    final other = tokens.copyWith(hover: Duration.zero, groupRadius: 12);
     expect(tokens.lerp(other, .5).hover.inMilliseconds, 50);
-    expect(tokens.lerp(other, .5).groupRadius, 6);
+    expect(tokens.lerp(other, .5).groupRadius, 10);
   });
 
   testWidgets('Reduce Motion disables every foundation duration', (
