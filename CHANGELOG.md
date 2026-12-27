@@ -1,3 +1,13 @@
+## v2.13.0 - 2026-12-27
+
+
+### Features
+
+- Upgrade `asodya_ui` to `v0.6.0` and enforce `AS3.CHROME.MATRIX.01` responsive top-bar and right-drawer rules across landing and workspace shells while keeping the VR teenager and robot cast intact
+- Synchronize the locked Cortex L1 Extruded Cube mark across Web, Android, iOS, macOS, Linux, Windows, and bundled brand assets
+- Add `apple-release-ipa.yml` on `macos-15-intel` to build and publish `cortex-<version>-ios-manual.ipa` and `SHA256SUMS` on GitHub Releases
+
+
 ## v2.12.0 - 2026-12-27
 
 

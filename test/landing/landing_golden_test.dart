@@ -117,7 +117,11 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 300)),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const Key('landing-account')));
+        if (width < 1024) {
+          await tester.tap(find.byKey(const Key('section-menu')));
+        } else {
+          await tester.tap(find.byKey(const Key('landing-account')));
+        }
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         await expectLater(
