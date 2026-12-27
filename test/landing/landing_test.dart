@@ -402,13 +402,10 @@ void main() {
         AppSettings.asodyaAboutUrl,
         AppSettings.asodyaSupportUrl,
       ]);
-      // Preferences live cleanly inside the compact menu button.
-      await tester.tap(find.byKey(const Key('section-menu')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('language-switch')), findsOneWidget);
-      expect(find.byKey(const Key('theme-switch')), findsOneWidget);
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pumpAndSettle();
+      // Desktop exposes separate language selector and theme toggle directly in top bar.
+      expect(find.byKey(const Key('section-menu')), findsNothing);
+      expect(find.byKey(AsodyaLanguageSelector.buttonKey), findsOneWidget);
+      expect(find.byKey(AsodyaThemeToggle.buttonKey), findsOneWidget);
       // Canonical footer exposes Privacy, Terms, Consent, Support, About, and Rule 29 version stamp.
       for (final key in [
         'footer-privacy',
@@ -444,11 +441,11 @@ void main() {
       );
       expect(find.byKey(const Key('link-overview')), findsNothing);
       expect(find.text('Log in'), findsWidgets);
-      expect(find.byKey(const Key('theme-switch')), findsNothing);
+      expect(find.byKey(AsodyaThemeToggle.buttonKey), findsNothing);
       await tester.tap(find.byKey(const Key('section-menu')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('language-switch')), findsOneWidget);
-      expect(find.byKey(const Key('theme-switch')), findsOneWidget);
+      expect(find.byKey(AsodyaLanguageSelector.segmentedBarKey), findsOneWidget);
+      expect(find.byKey(AsodyaThemeToggle.drawerRowKey), findsOneWidget);
       await tester.tap(find.byKey(const Key('menu-overview')));
       await frames(tester);
       expect(path(router), '/v1/home/overview');

@@ -555,7 +555,7 @@ class _AppShellState extends State<AppShell> {
                   : null,
               drawer: compact
                   ? Drawer(
-                      width: Space.sidebarWidth,
+                      width: AsodyaWorkspaceShell.mobileDrawerWidth,
                       child: ListTileTheme.merge(
                         minTileHeight: Controls.minTouch,
                         child: Builder(
@@ -577,6 +577,54 @@ class _AppShellState extends State<AppShell> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (expanded)
+                          Container(
+                            key: const Key('workspace-desktop-chrome'),
+                            height: 44,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Space.s16,
+                            ),
+                            decoration: BoxDecoration(
+                              color: p.surface,
+                              border: Border(
+                                bottom: BorderSide(color: p.divider),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                AsodyaLanguageSelector(
+                                  activeLanguageCode: Localizations.localeOf(
+                                    context,
+                                  ).languageCode,
+                                  options: AsodyaLanguageOption.defaults,
+                                  tooltip: l.language,
+                                  height: 34,
+                                  onSelected: (code) {
+                                    final normalized = code
+                                        .trim()
+                                        .toLowerCase();
+                                    prefs.locale = normalized == 'pt'
+                                        ? const Locale('pt', 'BR')
+                                        : Locale(normalized);
+                                  },
+                                ),
+                                const SizedBox(width: Space.s8),
+                                AsodyaThemeToggle(
+                                  size: 34,
+                                  tooltip: l.themeSwitch,
+                                  onPressed: () {
+                                    final isDark =
+                                        Theme.of(context).brightness ==
+                                        Brightness.dark;
+                                    prefs.theme = isDark
+                                        ? ThemeMode.light
+                                        : ThemeMode.dark;
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
                         widget.legalPanel ??
                             LegalAcceptancePanel(
                               location: widget.location,

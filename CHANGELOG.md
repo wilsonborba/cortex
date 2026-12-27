@@ -1,3 +1,21 @@
+## v2.12.0 - 2026-12-27
+
+
+### Features
+
+- Upgrade `asodya_ui` to `v0.5.0`, regenerate web favicon and PWA icons from L1 Extruded Asodya Cube cortex mark, expose separate `AsodyaLanguageSelector` (`EN` / `PT` / `TH`) and Sun/Moon `AsodyaThemeToggle` controls on desktop top bars, and configure `288px` responsive drawers
+
+
+### Bug Fixes
+
+- Capture `Uri.base` before `usePathUrlStrategy()` so `/sync?auth_exchange_token=...` is preserved cleanly across web startup (`AS3.SSO.CALLBACK.01`)
+
+
+### Refactor
+
+- Apply `AS3.LAWS.v1` restraint across landing cards, install sections, usage metrics, settings, and native legal onboarding while keeping the VR teenager and robot cast intact
+
+
 ## v2.11.2 - 2026-12-27
 
 

@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -111,7 +110,6 @@ class _AppleInstallSectionState extends State<AppleInstallSection> {
               (constraints.maxWidth - Space.s16 * (columns - 1)) / columns,
               380.0,
             );
-            final p = Palette.from(context);
             return Wrap(
               spacing: Space.s16,
               runSpacing: Space.s16,
@@ -125,8 +123,6 @@ class _AppleInstallSectionState extends State<AppleInstallSection> {
                       label: entry.$2,
                       child: AppCard(
                         key: Key('apple-option-${entry.$1}'),
-                        accentEdge: AsodyaAccentEdge.top,
-                        accentColor: p.brandCyan,
                         radius: Radii.dialog,
                         padding: const EdgeInsets.all(Space.s24),
                         child: Column(

@@ -397,8 +397,6 @@ class _NativeEntryPageState extends State<NativeEntryPage>
           ),
           const SizedBox(height: Space.s20),
           AppCard(
-            accentEdge: AsodyaAccentEdge.left,
-            accentColor: p.brandPurple,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

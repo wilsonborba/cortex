@@ -526,6 +526,21 @@ class LandingHeader extends StatelessWidget {
       ),
     );
 
+    final String currentLang = Localizations.localeOf(context).languageCode;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    void setLang(String code) {
+      if (prefs == null) return;
+      final normalized = code.trim().toLowerCase();
+      prefs.locale = normalized == 'pt'
+          ? const Locale('pt', 'BR')
+          : Locale(normalized);
+    }
+
+    void toggleTheme() {
+      if (prefs == null) return;
+      prefs.theme = isDark ? ThemeMode.light : ThemeMode.dark;
+    }
+
     return Container(
       key: const Key('landing-header'),
       height: AsodyaSpacing.topBarHeight,
@@ -582,6 +597,38 @@ class LandingHeader extends StatelessWidget {
               ),
             ),
             const SizedBox(width: Space.s12),
+            if (prefs != null) ...[
+              ListenableBuilder(
+                listenable: prefs,
+                builder: (context, _) => Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AsodyaLanguageSelector(
+                      activeLanguageCode: currentLang,
+                      options: AsodyaLanguageOption.defaults,
+                      tooltip: l.language,
+                      height: 36,
+                      onSelected: setLang,
+                    ),
+                    const SizedBox(width: Space.s8),
+                    AsodyaThemeToggle(
+                      size: 36,
+                      tooltip: l.themeSwitch,
+                      onPressed: toggleTheme,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Space.s8),
+            ],
+            if (account != null)
+              account!
+            else
+              AppButton.primary(
+                label: l.logIn,
+                size: ButtonSize.medium,
+                onPressed: onSignIn,
+              ),
           ] else ...[
             Expanded(
               child: Align(
@@ -590,24 +637,24 @@ class LandingHeader extends StatelessWidget {
               ),
             ),
             const SizedBox(width: Space.s8),
-          ],
-          if (account != null)
-            account!
-          else
-            AppButton.primary(
-              label: l.logIn,
-              size: size == SizeClass.compact
-                  ? ButtonSize.small
-                  : ButtonSize.medium,
-              onPressed: onSignIn,
+            if (account != null)
+              account!
+            else
+              AppButton.primary(
+                label: l.logIn,
+                size: size == SizeClass.compact
+                    ? ButtonSize.small
+                    : ButtonSize.medium,
+                onPressed: onSignIn,
+              ),
+            SizedBox(width: size == SizeClass.compact ? Space.s4 : Space.s8),
+            _LandingMenu(
+              prefs: prefs,
+              includeNavigation: true,
+              onSection: onSection,
+              onOpenExternal: _openExternal,
             ),
-          SizedBox(width: size == SizeClass.compact ? Space.s4 : Space.s8),
-          _LandingMenu(
-            prefs: prefs,
-            includeNavigation: !desktop,
-            onSection: onSection,
-            onOpenExternal: _openExternal,
-          ),
+          ],
         ],
       ),
     );
@@ -772,30 +819,18 @@ class _LandingMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final p = Palette.from(context);
     final activePrefs = prefs;
-
-    Widget row(String label, Widget control) => Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Space.s8,
-        vertical: Space.s6,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyles.caption1.copyWith(color: p.muted),
-            ),
-          ),
-          const SizedBox(width: Space.s16),
-          control,
-        ],
-      ),
-    );
 
     return MenuAnchor(
       clipBehavior: Clip.none,
+      style: (Theme.of(context).menuTheme.style ?? const MenuStyle()).copyWith(
+        minimumSize: const WidgetStatePropertyAll(
+          Size(AsodyaWorkspaceShell.mobileDrawerWidth, 0),
+        ),
+        maximumSize: const WidgetStatePropertyAll(
+          Size(AsodyaWorkspaceShell.mobileDrawerWidth, double.infinity),
+        ),
+      ),
       menuChildren: [
         if (includeNavigation) ...[
           MenuEnter(
@@ -838,13 +873,40 @@ class _LandingMenu extends StatelessWidget {
           MenuEnter(
             child: ListenableBuilder(
               listenable: activePrefs,
-              builder: (context, _) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  row(l.language, LanguageSwitch(preferences: activePrefs)),
-                  row(l.themeSwitch, ThemeSwitch(preferences: activePrefs)),
-                ],
-              ),
+              builder: (context, _) {
+                final isDark = Theme.of(context).brightness == Brightness.dark;
+                final currentLang = Localizations.localeOf(
+                  context,
+                ).languageCode;
+                return Padding(
+                  padding: const EdgeInsets.all(Space.s12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AsodyaLanguageSelector.segmented(
+                        activeLanguageCode: currentLang,
+                        options: AsodyaLanguageOption.defaults,
+                        tooltip: l.language,
+                        sectionLabel: l.language,
+                        onSelected: (code) {
+                          final normalized = code.trim().toLowerCase();
+                          activePrefs.locale = normalized == 'pt'
+                              ? const Locale('pt', 'BR')
+                              : Locale(normalized);
+                        },
+                      ),
+                      const SizedBox(height: Space.s8),
+                      AsodyaThemeToggle.drawerRow(
+                        lightLabel: l.lightChoice,
+                        darkLabel: l.darkChoice,
+                        onPressed: () => activePrefs.theme = isDark
+                            ? ThemeMode.light
+                            : ThemeMode.dark,
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
           ),
         ],
@@ -912,8 +974,6 @@ class _FinalAction extends StatelessWidget {
     final button = AppButton.primary(label: l.startChat, onPressed: onSignIn);
     return AppCard(
       key: const Key('landing-final-action'),
-      accentEdge: AsodyaAccentEdge.top,
-      accentColor: p.brandPurple,
       padding: const EdgeInsets.all(Space.s32),
       child: size == SizeClass.compact
           ? Column(
@@ -949,12 +1009,6 @@ class _Hero extends StatelessWidget {
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AsodyaBadge(
-          label: l.heroLabel,
-          tone: AsodyaBadgeTone.info,
-          accentEdge: AsodyaAccentEdge.left,
-        ),
-        const SizedBox(height: Space.s16),
         Semantics(
           header: true,
           child: Text(
@@ -1075,14 +1129,11 @@ class _What extends StatelessWidget {
     final p = Palette.from(context);
 
     Widget featureCard({
-      required Color accent,
       required AsodyaCyber3dIconId iconId,
       required String title,
       required String body,
       required Widget preview,
     }) => AppCard(
-      accentEdge: AsodyaAccentEdge.left,
-      accentColor: accent,
       padding: const EdgeInsets.all(Space.s20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1100,7 +1151,6 @@ class _What extends StatelessWidget {
 
     final cards = [
       featureCard(
-        accent: p.brandPurple,
         iconId: AsodyaCyber3dIconId.folder,
         title: l.whatMemory,
         body: l.whatMemoryText,
@@ -1120,7 +1170,6 @@ class _What extends StatelessWidget {
         ),
       ),
       featureCard(
-        accent: p.brandCyan,
         iconId: AsodyaCyber3dIconId.chart,
         title: l.whatWeb,
         body: l.whatWebText,
@@ -1135,7 +1184,6 @@ class _What extends StatelessWidget {
         ),
       ),
       featureCard(
-        accent: p.brandGreen,
         iconId: AsodyaCyber3dIconId.note,
         title: l.whatFiles,
         body: l.whatFilesText,
@@ -1220,8 +1268,6 @@ class _What extends StatelessWidget {
           ),
           visual: AppCard(
             key: const Key('landing-demo'),
-            accentEdge: AsodyaAccentEdge.top,
-            accentColor: p.brandCyan,
             padding: const EdgeInsets.all(Space.s16),
             child: const ChatDemo(),
           ),
