@@ -272,4 +272,24 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(router.routeInformationProvider.value.uri.path, '/v1/login');
   });
+
+  testWidgets(
+    'expanded desktop workspace exposes separate AsodyaLanguageSelector and AsodyaThemeToggle',
+    (tester) async {
+      final (_, preferences) = await show(tester, 1300);
+      expect(find.byKey(const Key('workspace-desktop-chrome')), findsOneWidget);
+      expect(find.byKey(AsodyaLanguageSelector.buttonKey), findsOneWidget);
+      expect(find.byKey(AsodyaThemeToggle.buttonKey), findsOneWidget);
+
+      await tester.tap(find.byKey(AsodyaThemeToggle.buttonKey));
+      await tester.pumpAndSettle();
+      expect(preferences.theme, isNot(ThemeMode.system));
+
+      await tester.tap(find.byKey(AsodyaLanguageSelector.buttonKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(AsodyaLanguageSelector.optionKey('th')));
+      await tester.pumpAndSettle();
+      expect(preferences.locale, const Locale('th'));
+    },
+  );
 }

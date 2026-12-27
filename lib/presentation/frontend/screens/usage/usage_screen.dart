@@ -240,8 +240,6 @@ class UsageCard extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final p = Palette.from(context);
     return AppCard(
-      accentEdge: AsodyaAccentEdge.top,
-      accentColor: p.brandPurple,
       padding: const EdgeInsets.all(Space.s12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -300,65 +298,61 @@ class UsageSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final p = Palette.from(context);
     final weight = data.weight;
     String? v(num? value) => value == null ? null : number(l, value);
-    Widget title(String text) => Padding(
-      padding: const EdgeInsets.only(bottom: Space.s12),
-      child: Semantics(
-        header: true,
-        child: Text(text, style: TextStyles.subtitle2.copyWith(color: p.text)),
-      ),
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        title(l.usageWindow(data.windowHours)),
-        _CardGrid(
-          children: [
-            UsageCard(
-              label: l.usageInputTokens,
-              value: v(data.tokens['input']),
-            ),
-            UsageCard(
-              label: l.usageOutputTokens,
-              value: v(data.tokens['output']),
-            ),
-            UsageCard(
-              label: l.usageTotalTokens,
-              value: v(data.tokens['total']),
-            ),
-            UsageCard(label: l.usageImages, value: v(data.items['images'])),
-            UsageCard(label: l.usageAudio, value: v(data.items['audio'])),
-          ],
-        ),
-        const SizedBox(height: Space.s24),
-        title(l.usagePriority),
-        Padding(
-          padding: const EdgeInsets.only(bottom: Space.s12),
-          child: Text(
-            l.usagePriorityHelp,
-            style: TextStyles.body1.copyWith(color: p.text2),
+        AsodyaCanvasSection(
+          title: l.usageWindow(data.windowHours),
+          showTopDivider: false,
+          maxWidth: double.infinity,
+          headerBottomSpacing: Space.s12,
+          child: _CardGrid(
+            children: [
+              UsageCard(
+                label: l.usageInputTokens,
+                value: v(data.tokens['input']),
+              ),
+              UsageCard(
+                label: l.usageOutputTokens,
+                value: v(data.tokens['output']),
+              ),
+              UsageCard(
+                label: l.usageTotalTokens,
+                value: v(data.tokens['total']),
+              ),
+              UsageCard(label: l.usageImages, value: v(data.items['images'])),
+              UsageCard(label: l.usageAudio, value: v(data.items['audio'])),
+            ],
           ),
         ),
-        _CardGrid(
-          children: [
-            UsageCard(
-              label: l.usageWeight,
-              value: v(weight['value']),
-              sub: l.usageWeightFormula,
-            ),
-            UsageCard(label: l.usageAccountAge, value: v(weight['age'])),
-            UsageCard(label: l.usageFrequency, value: v(weight['frequency'])),
-            UsageCard(
-              label: l.usageAccountDays,
-              value: v(weight['account_days']),
-            ),
-            UsageCard(
-              label: l.usageSignInDays,
-              value: v(weight['sign_in_days_90']),
-            ),
-          ],
+        const SizedBox(height: Space.s24),
+        AsodyaCanvasSection(
+          title: l.usagePriority,
+          lead: l.usagePriorityHelp,
+          showTopDivider: true,
+          maxWidth: double.infinity,
+          headerBottomSpacing: Space.s12,
+          child: _CardGrid(
+            children: [
+              UsageCard(
+                label: l.usageWeight,
+                value: v(weight['value']),
+                sub: l.usageWeightFormula,
+              ),
+              UsageCard(label: l.usageAccountAge, value: v(weight['age'])),
+              UsageCard(label: l.usageFrequency, value: v(weight['frequency'])),
+              UsageCard(
+                label: l.usageAccountDays,
+                value: v(weight['account_days']),
+              ),
+              UsageCard(
+                label: l.usageSignInDays,
+                value: v(weight['sign_in_days_90']),
+              ),
+            ],
+          ),
         ),
       ],
     );
