@@ -81,7 +81,7 @@ void main() {
       final service = DesktopUpdateService(
         api: api(platform, release(platform)),
         currentVersion: () async => DesktopVersion.parse('2.10.0'),
-        managedInstallation: () async => platform == DesktopPlatform.linux,
+        managedInstallation: () async => true,
         install: (candidate) async {
           installed = candidate;
         },
@@ -114,15 +114,10 @@ void main() {
       expect(find.text('Cortex 2.10.1 is available.'), findsOneWidget);
       expect(installed, isNull);
       expect(opened, isNull);
-      final isLinux = platform == DesktopPlatform.linux;
-      await tester.tap(
-        find.text(isLinux ? 'Install and restart' : 'Download update'),
-      );
+      await tester.tap(find.text('Install and restart'));
       await tester.pumpAndSettle();
-      expect(
-        isLinux ? installed?.uri.path : opened?.path,
-        platform.artifactPath,
-      );
+      expect(installed?.uri.path, platform.artifactPath);
+      expect(opened, isNull);
     });
   }
 }

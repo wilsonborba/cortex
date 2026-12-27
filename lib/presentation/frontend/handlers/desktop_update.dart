@@ -43,7 +43,10 @@ class DesktopUpdateService {
     return DesktopUpdateCheck(
       DesktopUpdateState.available,
       release: release,
-      managed: platform == DesktopPlatform.linux && await managedInstallation(),
+      managed:
+          (platform == DesktopPlatform.linux ||
+              platform == DesktopPlatform.macos) &&
+          await managedInstallation(),
     );
   }
 
