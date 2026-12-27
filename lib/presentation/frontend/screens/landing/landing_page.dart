@@ -986,12 +986,28 @@ class _Hero extends StatelessWidget {
       ],
     );
 
-    const heroVisual = Center(
-      key: Key('hero-image'),
-      child: AsodyaFloatingAvatar(
-        castMember: AsodyaCastMember.woman,
-        pose: AsodyaCastPose.welcome,
-        height: 272,
+    final heroVisual = Center(
+      key: const Key('hero-image'),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.center,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            AsodyaFloatingAvatar(
+              castMember: AsodyaCastMember.teenager,
+              pose: AsodyaCastPose.thinking,
+              height: size == SizeClass.compact ? 236 : 272,
+            ),
+            SizedBox(width: size == SizeClass.compact ? Space.s8 : Space.s12),
+            AsodyaFloatingAvatar(
+              castMember: AsodyaCastMember.robotDog,
+              pose: AsodyaCastPose.searching,
+              height: size == SizeClass.compact ? 136 : 156,
+            ),
+          ],
+        ),
       ),
     );
 
