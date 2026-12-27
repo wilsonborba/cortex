@@ -327,24 +327,32 @@ class _AppShellState extends State<AppShell> {
                   style: TextStyles.subtitle2.copyWith(color: p.text),
                 ),
               ),
-              IconButton(
-                key: const Key('sidebar-toggle'),
-                tooltip: drawer ? l.close : l.collapseSidebar,
-                style: IconButton.styleFrom(
-                  fixedSize: const Size.square(Space.s32),
-                  minimumSize: const Size.square(Space.s32),
+              SizedBox(
+                width: drawer ? Controls.minTouch : Space.s32,
+                height: drawer ? Controls.minTouch : Space.s32,
+                child: IconButton(
+                  key: const Key('sidebar-toggle'),
+                  tooltip: drawer ? l.close : l.collapseSidebar,
+                  style: IconButton.styleFrom(
+                    fixedSize: Size.square(
+                      drawer ? Controls.minTouch : Space.s32,
+                    ),
+                    minimumSize: Size.square(
+                      drawer ? Controls.minTouch : Space.s32,
+                    ),
+                  ),
+                  icon: AppIcon(
+                    drawer ? AppIcons.close : AppIcons.menu,
+                    size: IconSizes.navigation,
+                  ),
+                  onPressed: () {
+                    if (drawer) {
+                      Navigator.of(context).pop();
+                    } else {
+                      prefs.collapsed = true;
+                    }
+                  },
                 ),
-                icon: AppIcon(
-                  drawer ? AppIcons.close : AppIcons.menu,
-                  size: IconSizes.navigation,
-                ),
-                onPressed: () {
-                  if (drawer) {
-                    Navigator.of(context).pop();
-                  } else {
-                    prefs.collapsed = true;
-                  }
-                },
               ),
             ],
           ),
@@ -414,6 +422,17 @@ class _AppShellState extends State<AppShell> {
               context.go('/v1/settings/usage');
             },
           ),
+          if (drawer) ...[
+            const SizedBox(height: Space.s8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.s8),
+              child: AsodyaVersionLabel(
+                key: const Key('drawer-version-label'),
+                version: AppSettings.appVersion,
+                deployedAt: AppSettings.deployedAt,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -510,8 +529,8 @@ class _AppShellState extends State<AppShell> {
       child: ListenableBuilder(
         listenable: prefs,
         builder: (context, _) {
-          final size = SizeClass.of(MediaQuery.sizeOf(context).width);
-          final compact = size == SizeClass.compact;
+          final double viewportWidth = MediaQuery.sizeOf(context).width;
+          final size = SizeClass.of(viewportWidth);
           final expanded = size == SizeClass.expanded;
           final l = AppLocalizations.of(context);
           final p = Palette.from(context);
@@ -521,16 +540,14 @@ class _AppShellState extends State<AppShell> {
                   widget.details.close,
             },
             child: Scaffold(
-              appBar: compact
+              appBar: !expanded
                   ? AppBar(
                       toolbarHeight: AsodyaSpacing.mobileHeaderHeight,
+                      automaticallyImplyLeading: false,
                       backgroundColor: p.surface,
                       surfaceTintColor: Colors.transparent,
                       elevation: 0,
-                      bottom: PreferredSize(
-                        preferredSize: const Size.fromHeight(1),
-                        child: Divider(height: 1, color: p.divider),
-                      ),
+                      shape: Border(bottom: BorderSide(color: p.divider)),
                       title: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -543,19 +560,33 @@ class _AppShellState extends State<AppShell> {
                           Text('Cortex'),
                         ],
                       ),
-                      leading: Builder(
-                        builder: (context) => IconButton(
-                          key: const Key('drawer-button'),
-                          tooltip: l.menu,
-                          icon: const AppIcon(AppIcons.menu),
-                          onPressed: () => Scaffold.of(context).openDrawer(),
+                      actions: [
+                        SizedBox(
+                          width: Controls.minTouch,
+                          height: Controls.minTouch,
+                          child: Builder(
+                            builder: (context) => IconButton(
+                              key: const Key('drawer-button'),
+                              tooltip: l.menu,
+                              icon: const AppIcon(AppIcons.menu),
+                              onPressed: () =>
+                                  Scaffold.of(context).openEndDrawer(),
+                            ),
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: Space.s8),
+                      ],
                     )
                   : null,
-              drawer: compact
+              endDrawer: !expanded
                   ? Drawer(
-                      width: AsodyaWorkspaceShell.mobileDrawerWidth,
+                      key: const Key('workspace-drawer'),
+                      width: AsodyaSpacing.drawerWidthFor(viewportWidth),
+                      backgroundColor: p.surface,
+                      surfaceTintColor: Colors.transparent,
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: BorderRadius.zero,
+                      ),
                       child: ListTileTheme.merge(
                         minTileHeight: Controls.minTouch,
                         child: Builder(
@@ -568,10 +599,10 @@ class _AppShellState extends State<AppShell> {
                   : null,
               body: Row(
                 children: [
-                  if (!compact)
-                    expanded && !prefs.collapsed
-                        ? _sidebar(context, prefs)
-                        : _rail(context, prefs, expanded),
+                  if (expanded)
+                    prefs.collapsed
+                        ? _rail(context, prefs, expanded)
+                        : _sidebar(context, prefs),
                   Expanded(
                     key: const ValueKey('workspace'),
                     child: Column(
@@ -580,7 +611,7 @@ class _AppShellState extends State<AppShell> {
                         if (expanded)
                           Container(
                             key: const Key('workspace-desktop-chrome'),
-                            height: 44,
+                            height: AsodyaSpacing.workspaceDesktopTopBarHeight,
                             padding: const EdgeInsets.symmetric(
                               horizontal: Space.s16,
                             ),
@@ -589,40 +620,6 @@ class _AppShellState extends State<AppShell> {
                               border: Border(
                                 bottom: BorderSide(color: p.divider),
                               ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                AsodyaLanguageSelector(
-                                  activeLanguageCode: Localizations.localeOf(
-                                    context,
-                                  ).languageCode,
-                                  options: AsodyaLanguageOption.defaults,
-                                  tooltip: l.language,
-                                  height: 34,
-                                  onSelected: (code) {
-                                    final normalized = code
-                                        .trim()
-                                        .toLowerCase();
-                                    prefs.locale = normalized == 'pt'
-                                        ? const Locale('pt', 'BR')
-                                        : Locale(normalized);
-                                  },
-                                ),
-                                const SizedBox(width: Space.s8),
-                                AsodyaThemeToggle(
-                                  size: 34,
-                                  tooltip: l.themeSwitch,
-                                  onPressed: () {
-                                    final isDark =
-                                        Theme.of(context).brightness ==
-                                        Brightness.dark;
-                                    prefs.theme = isDark
-                                        ? ThemeMode.light
-                                        : ThemeMode.dark;
-                                  },
-                                ),
-                              ],
                             ),
                           ),
                         widget.legalPanel ??

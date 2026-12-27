@@ -304,14 +304,15 @@ void main() {
     },
   );
 
-  testWidgets('medium: icon rail and details in a sheet', (tester) async {
+  testWidgets('medium: right drawer instead of rail and details in a sheet', (tester) async {
     final (_, _, details) = await pump(
       tester,
       '/v1/usage',
       size: const Size(800, 800),
     );
-    expect(find.byKey(const Key('rail')), findsOneWidget);
+    expect(find.byKey(const Key('rail')), findsNothing);
     expect(find.byKey(const Key('sidebar')), findsNothing);
+    expect(find.byKey(const Key('drawer-button')), findsOneWidget);
     details.show(const Text('source detail'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('details-sheet')), findsOneWidget);

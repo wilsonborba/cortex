@@ -200,17 +200,12 @@ void main() {
         width,
         email: 'synthetic.long.account.for.layout.review@example.test',
       );
-      if (width < 600) {
+      if (width < 1024) {
         await tester.tap(find.byKey(const Key('drawer-button')));
         await tester.pumpAndSettle();
       }
       expect(find.byKey(const Key('account-button')), findsOneWidget);
-      // The sidebar row shows the email; the rail shows it in the menu.
-      final rail = width >= 600 && width <= 1000;
-      expect(
-        find.byKey(const Key('account-email')),
-        rail ? findsNothing : findsOneWidget,
-      );
+      expect(find.byKey(const Key('account-email')), findsOneWidget);
       await tester.tap(find.byKey(const Key('account-button')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('account-email')), findsOneWidget);
@@ -222,10 +217,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('theme-switch')), findsNothing);
-      expect(
-        find.byKey(const Key('account-email')),
-        rail ? findsNothing : findsOneWidget,
-      );
+      expect(find.byKey(const Key('account-email')), findsOneWidget);
     });
   }
   testWidgets('account fallback, live preferences, settings and browser Back', (
@@ -274,22 +266,42 @@ void main() {
   });
 
   testWidgets(
-    'expanded desktop workspace exposes separate AsodyaLanguageSelector and AsodyaThemeToggle',
+    'AS3.CHROME.MATRIX.01 workspace chrome keeps desktop top bar minimal and <1024px as 2-element bar + right endDrawer',
     (tester) async {
-      final (_, preferences) = await show(tester, 1300);
-      expect(find.byKey(const Key('workspace-desktop-chrome')), findsOneWidget);
-      expect(find.byKey(AsodyaLanguageSelector.buttonKey), findsOneWidget);
-      expect(find.byKey(AsodyaThemeToggle.buttonKey), findsOneWidget);
+      final (_, preferences) = await show(tester, 1440);
+      final chrome = find.byKey(const Key('workspace-desktop-chrome'));
+      expect(chrome, findsOneWidget);
+      expect(tester.getSize(chrome).height, 56.0);
+      expect(find.byKey(AsodyaLanguageSelector.buttonKey), findsNothing);
+      expect(find.byKey(AsodyaThemeToggle.buttonKey), findsNothing);
+      expect(find.byKey(const Key('drawer-button')), findsNothing);
 
-      await tester.tap(find.byKey(AsodyaThemeToggle.buttonKey));
+      // Theme & Language switching live in the bottom-left expandable AccountMenu.
+      await tester.tap(find.byKey(const Key('account-button')));
       await tester.pumpAndSettle();
-      expect(preferences.theme, isNot(ThemeMode.system));
-
-      await tester.tap(find.byKey(AsodyaLanguageSelector.buttonKey));
+      await tester.tap(find.byTooltip('Dark'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(AsodyaLanguageSelector.optionKey('th')));
+      expect(preferences.theme, ThemeMode.dark);
+      await tester.tap(find.text('TH'));
       await tester.pumpAndSettle();
       expect(preferences.locale, const Locale('th'));
+
+      // Check Mobile (390px) and Tablet Option A (768px): ZERO tablet rail, 56px 2-element top bar + right endDrawer.
+      for (final width in [390.0, 768.0]) {
+        await show(tester, width);
+        expect(find.byKey(const Key('rail')), findsNothing);
+        expect(find.byKey(const Key('sidebar')), findsNothing);
+        expect(find.byKey(const Key('drawer-button')), findsOneWidget);
+        expect(tester.getSize(find.byType(AppBar)).height, 56.0);
+        await tester.tap(find.byKey(const Key('drawer-button')));
+        await tester.pumpAndSettle();
+        final drawerRect = tester.getRect(
+          find.byKey(const Key('workspace-drawer')),
+        );
+        expect(drawerRect.width, width == 390.0 ? 288.0 : 300.0);
+        expect(drawerRect.right, closeTo(width, 0.5));
+        expect(find.byKey(const Key('drawer-version-label')), findsOneWidget);
+      }
     },
   );
 }
