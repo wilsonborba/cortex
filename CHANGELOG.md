@@ -1,3 +1,11 @@
+## v2.11.2 - 2026-12-27
+
+
+### Features
+
+- Replace woman cast with futuristic robot, VR teenager, and robot dog
+
+
 ## v2.11.1 - 2026-12-26
 
 
