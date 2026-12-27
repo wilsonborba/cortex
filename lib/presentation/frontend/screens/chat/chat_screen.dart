@@ -650,7 +650,7 @@ class _Empty extends StatelessWidget {
               children: [
                 if (wide) ...[
                   const AsodyaFloatingAvatar(
-                    castMember: AsodyaCastMember.blackGuy,
+                    castMember: AsodyaCastMember.robot,
                     pose: AsodyaCastPose.welcome,
                     height: 168,
                   ),
