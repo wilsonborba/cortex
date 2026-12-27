@@ -35,12 +35,32 @@ AsodyaVisualState _visualStateForIcon(AsodyaIconData icon) {
   return AsodyaVisualState.emptyTasks;
 }
 
+AsodyaCastMember _techCastForState(AsodyaVisualState state) {
+  return switch (state) {
+    AsodyaVisualState.welcome ||
+    AsodyaVisualState.emptyProjects ||
+    AsodyaVisualState.security => AsodyaCastMember.robot,
+    AsodyaVisualState.analytics ||
+    AsodyaVisualState.documents => AsodyaCastMember.teenager,
+    AsodyaVisualState.emptySearch => AsodyaCastMember.robotDog,
+    AsodyaVisualState.notifications => AsodyaCastMember.drone,
+    AsodyaVisualState.emptyTasks ||
+    AsodyaVisualState.emptyTickets ||
+    AsodyaVisualState.error ||
+    AsodyaVisualState.offline ||
+    AsodyaVisualState.success ||
+    AsodyaVisualState.thinking ||
+    AsodyaVisualState.loading ||
+    AsodyaVisualState.settings => AsodyaCastMember.droid,
+  };
+}
+
 /// Asodya v3 adaptive empty state powered by [AsodyaEmptyState].
 ///
 /// Renders 1 theme-paired sculptural Cyberpunk 3D icon in compact containers
-/// (`< 520px`) and 1 transparent floating 3D cast character with an angled
-/// ground shadow in medium-to-large containers (`>= 520px`), with clean
-/// Spectrum 2 vector fallback when `minimal3dMode` is active.
+/// (`< 520px`) and 1 transparent floating futuristic tech 3D cast character
+/// with an angled ground shadow in medium-to-large containers (`>= 520px`),
+/// with clean Spectrum 2 vector fallback when `minimal3dMode` is active.
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -48,6 +68,7 @@ class EmptyState extends StatelessWidget {
     this.message,
     this.icon = AppIcons.empty,
     this.visualState,
+    this.castMember,
     this.size = AsodyaStateSize.auto,
     this.action,
   });
@@ -56,6 +77,7 @@ class EmptyState extends StatelessWidget {
   final String? message;
   final AsodyaIconData icon;
   final AsodyaVisualState? visualState;
+  final AsodyaCastMember? castMember;
   final AsodyaStateSize size;
   final Widget? action;
 
@@ -63,6 +85,8 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.from(context);
     final resolvedState = visualState ?? _visualStateForIcon(icon);
+    final resolvedCastMember =
+        castMember ?? _techCastForState(resolvedState);
     return LayoutBuilder(
       builder: (context, constraints) {
         final effectiveSize =
@@ -76,6 +100,7 @@ class EmptyState extends StatelessWidget {
             padding: const EdgeInsets.all(Space.s16),
             child: AsodyaEmptyState(
               state: resolvedState,
+              castMember: resolvedCastMember,
               title: title,
               body: message,
               size: effectiveSize,
