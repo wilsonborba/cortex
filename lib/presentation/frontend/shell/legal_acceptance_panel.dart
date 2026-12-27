@@ -148,7 +148,6 @@ class _LegalAcceptancePanelState extends State<LegalAcceptancePanel>
   }
 
   Widget _frame(BuildContext context, Widget child) {
-    final p = Palette.from(context);
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -162,7 +161,9 @@ class _LegalAcceptancePanelState extends State<LegalAcceptancePanel>
           ),
           child: AppCard(
             accentEdge: AsodyaAccentEdge.left,
-            accentColor: p.brandCyan,
+            accentColor: AsodyaThemeExtension.of(
+              context,
+            ).colors.semantic.warning.accent,
             padding: const EdgeInsets.symmetric(
               horizontal: Space.s12,
               vertical: Space.s8,

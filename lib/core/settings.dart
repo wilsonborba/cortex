@@ -13,19 +13,19 @@ class AppSettings {
   /// Single-line version stamp passed by `scripts/build_version.sh` at release time.
   static const String buildVersion = String.fromEnvironment(
     'BUILD_VERSION',
-    defaultValue: 'v2.10.1 \u00B7 2026-12-27 00:00:00 ICT',
+    defaultValue: 'v2.12.0 \u00B7 2026-12-27 20:30:00 ICT',
   );
 
   /// Machine-readable release version string (Rule 29).
   static const String rawAppVersion = String.fromEnvironment(
     'APP_VERSION',
-    defaultValue: '2.10.1',
+    defaultValue: '2.12.0',
   );
 
   /// Machine-readable ICT deployment timestamp (Rule 29).
   static const String rawDeployedAtIso = String.fromEnvironment(
     'DEPLOYED_AT',
-    defaultValue: '2026-12-27T00:00:00+07:00',
+    defaultValue: '2026-12-27T20:30:00+07:00',
   );
 
   static final RegExp _rule29StampPattern = RegExp(
