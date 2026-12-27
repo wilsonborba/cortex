@@ -1,6 +1,7 @@
 import 'dart:ffi';
 import 'dart:io';
 
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
@@ -24,6 +25,7 @@ String? get _managedRoot {
 }
 
 Future<bool> isManagedDesktopInstallation() async {
+  if (desktopPlatform == DesktopPlatform.macos) return true;
   final root = _managedRoot;
   if (desktopPlatform != DesktopPlatform.linux || root == null) return false;
   try {
@@ -77,6 +79,30 @@ Future<DesktopVersion?> currentDesktopVersion() async {
 }
 
 Future<void> updateManagedDesktop(DesktopRelease release) async {
+  if (desktopPlatform == DesktopPlatform.macos) {
+    const config = AsodyaDesktopUpdateConfig(
+      appSlug: 'cortex',
+      linuxExecutableName: 'cortex',
+      macosBundleId: 'com.asodya.cortex',
+      macosAppBundleName: 'Cortex.app',
+    );
+    final filename = release.uri.pathSegments.isNotEmpty
+        ? release.uri.pathSegments.last
+        : 'cortex-macos.zip';
+    await AsodyaDesktopUpdater().installAndRestart(
+      config: config,
+      release: AsodyaDesktopRelease(
+        platform: AsodyaDesktopPlatform.macos,
+        version: release.version.version,
+        buildNumber: release.version.build?.toString(),
+        filename: filename,
+        downloadUrl: release.uri,
+        sha256: release.sha256,
+        sizeBytes: release.size,
+      ),
+    );
+    return;
+  }
   if (!await isManagedDesktopInstallation()) {
     throw StateError('Cortex is not a managed desktop installation');
   }
