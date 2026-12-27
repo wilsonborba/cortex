@@ -1,3 +1,4 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -896,8 +897,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Step 1 shows welcome + Skip + Next.
+        // Step 1 shows welcome + Skip + Next + futuristic robot cast (never woman).
         expect(find.byKey(const Key('native-onboarding')), findsOneWidget);
+        final stepOneAvatar = tester.widget<AsodyaFloatingAvatar>(
+          find.byType(AsodyaFloatingAvatar),
+        );
+        expect(stepOneAvatar.castMember, AsodyaCastMember.robot);
+        expect(stepOneAvatar.pose, AsodyaCastPose.welcome);
         expect(find.byKey(const Key('onboarding-skip')), findsOneWidget);
         await tester.tap(find.byKey(const Key('onboarding-next')));
         await tester.pumpAndSettle();
