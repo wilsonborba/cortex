@@ -5,7 +5,6 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../preferences.dart';
 import '../theme/app_icons.dart';
 import '../theme/tokens.dart';
-import '../widgets/common/surfaces.dart';
 import 'account_menu.dart';
 
 /// One tab of the Settings page.
@@ -257,7 +256,7 @@ Widget settingsField(
   );
 }
 
-/// Settings > General bounded to `560px` (`AS3.RULE.01`) with asymmetric `0px` top stripe.
+/// Settings > General open-canvas section bounded to `560px` (`AS3.LAWS.v1` Archetype C).
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
   @override
@@ -279,41 +278,29 @@ class SettingsScreen extends StatelessWidget {
           compact ? Space.s16 : Space.s24,
           Space.s24,
         ),
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: AsodyaSpacing.formMaxWidth,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppCard(
-                  accentEdge: AsodyaAccentEdge.top,
-                  accentColor: p.brandPurple,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      field(
-                        l.themeSwitch,
-                        l.themeDescription,
-                        ThemeSwitch(preferences: prefs),
-                      ),
-                      field(
-                        l.language,
-                        l.languageDescription,
-                        LanguageSwitch(preferences: prefs),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: Space.s12),
-                Text(
-                  l.browserPreferenceNote,
-                  style: TextStyles.caption1.copyWith(color: p.muted),
-                ),
-              ],
-            ),
+        child: AsodyaCanvasSection(
+          title: l.settingsGeneral,
+          lead: l.browserPreferenceNote,
+          showTopDivider: false,
+          maxWidth: AsodyaSpacing.formMaxWidth,
+          headerBottomSpacing: Space.s12,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Divider(height: 1, color: p.divider),
+              field(
+                l.themeSwitch,
+                l.themeDescription,
+                ThemeSwitch(preferences: prefs),
+              ),
+              Divider(height: 1, color: p.divider),
+              field(
+                l.language,
+                l.languageDescription,
+                LanguageSwitch(preferences: prefs),
+              ),
+              Divider(height: 1, color: p.divider),
+            ],
           ),
         ),
       ),
