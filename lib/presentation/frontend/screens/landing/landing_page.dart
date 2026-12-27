@@ -196,7 +196,19 @@ class LandingPage extends StatelessWidget {
       ],
     );
 
+    final desktop = size == SizeClass.expanded;
     return Scaffold(
+      endDrawer: desktop
+          ? null
+          : _LandingEndDrawer(
+              current: current,
+              signedIn: signedIn,
+              onSignIn: onSignIn,
+              onLogOut: onLogOut ?? () {},
+              emailLoader: emailLoader,
+              accountLoader: accountLoader,
+              onSection: go,
+            ),
       body: Column(
         children: [
           LandingHeader(
@@ -541,9 +553,13 @@ class LandingHeader extends StatelessWidget {
       prefs.theme = isDark ? ThemeMode.light : ThemeMode.dark;
     }
 
+    final double barHeight = desktop
+        ? AsodyaSpacing.publicDesktopTopBarHeight
+        : AsodyaSpacing.mobileHeaderHeight;
+
     return Container(
       key: const Key('landing-header'),
-      height: AsodyaSpacing.topBarHeight,
+      height: barHeight,
       padding: EdgeInsets.symmetric(
         horizontal: size == SizeClass.compact ? Space.s12 : Space.s24,
       ),
@@ -637,22 +653,17 @@ class LandingHeader extends StatelessWidget {
               ),
             ),
             const SizedBox(width: Space.s8),
-            if (account != null)
-              account!
-            else
-              AppButton.primary(
-                label: l.logIn,
-                size: size == SizeClass.compact
-                    ? ButtonSize.small
-                    : ButtonSize.medium,
-                onPressed: onSignIn,
+            SizedBox(
+              width: 44,
+              height: 44,
+              child: Builder(
+                builder: (context) => IconButton(
+                  key: const Key('section-menu'),
+                  tooltip: l.menu,
+                  icon: const AppIcon(AppIcons.menu),
+                  onPressed: () => Scaffold.of(context).openEndDrawer(),
+                ),
               ),
-            SizedBox(width: size == SizeClass.compact ? Space.s4 : Space.s8),
-            _LandingMenu(
-              prefs: prefs,
-              includeNavigation: true,
-              onSection: onSection,
-              onOpenExternal: _openExternal,
             ),
           ],
         ],
@@ -802,121 +813,295 @@ class _LandingAccountMenuState extends State<LandingAccountMenu> {
   }
 }
 
-/// Compact menu holding theme/language preferences and mobile navigation links.
-class _LandingMenu extends StatelessWidget {
-  const _LandingMenu({
-    required this.prefs,
-    required this.includeNavigation,
+/// Slide right navigation drawer for mobile and tablet public viewports
+/// (`AS3.CHROME.MATRIX.01`: `288px` mobile / `300px` tablet, `X` close,
+/// navigation links, Account/Sign In, PREFERENCES, and Rule 29 version footer).
+class _LandingEndDrawer extends StatefulWidget {
+  const _LandingEndDrawer({
+    required this.current,
+    required this.signedIn,
+    required this.onSignIn,
+    required this.onLogOut,
     required this.onSection,
-    required this.onOpenExternal,
+    this.emailLoader,
+    this.accountLoader,
   });
 
-  final Preferences? prefs;
-  final bool includeNavigation;
+  final LandingSection current;
+  final bool signedIn;
+  final VoidCallback onSignIn;
+  final VoidCallback onLogOut;
   final ValueChanged<LandingSection> onSection;
-  final Future<void> Function(String url) onOpenExternal;
+  final Future<String?> Function()? emailLoader;
+  final Future<UserAccountInfo?> Function()? accountLoader;
+
+  @override
+  State<_LandingEndDrawer> createState() => _LandingEndDrawerState();
+}
+
+class _LandingEndDrawerState extends State<_LandingEndDrawer> {
+  String? email;
+  String? userUuidId;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.signedIn) return;
+    if (widget.accountLoader != null) {
+      widget.accountLoader!().then((account) {
+        if (mounted && account != null) {
+          setState(() {
+            email = account.email;
+            userUuidId = account.userUuidId;
+          });
+        }
+      });
+    } else {
+      widget.emailLoader?.call().then((value) {
+        if (mounted && value != null) setState(() => email = value);
+      });
+    }
+  }
+
+  Future<void> _openExternal(String url) async {
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final activePrefs = prefs;
+    final p = Palette.from(context);
+    final prefs = PreferencesScope.maybeOf(context);
+    final double width = AsodyaSpacing.drawerWidthFor(
+      MediaQuery.sizeOf(context).width,
+    );
 
-    return MenuAnchor(
-      clipBehavior: Clip.none,
-      style: (Theme.of(context).menuTheme.style ?? const MenuStyle()).copyWith(
-        minimumSize: const WidgetStatePropertyAll(
-          Size(AsodyaWorkspaceShell.mobileDrawerWidth, 0),
-        ),
-        maximumSize: const WidgetStatePropertyAll(
-          Size(AsodyaWorkspaceShell.mobileDrawerWidth, double.infinity),
-        ),
-      ),
-      menuChildren: [
-        if (includeNavigation) ...[
-          MenuEnter(
-            child: MenuItemButton(
-              key: const Key('menu-overview'),
-              leadingIcon: const AppIcon(AppIcons.overview),
-              onPressed: () => onSection(LandingSection.overview),
-              child: Text(l.overview),
-            ),
-          ),
-          MenuEnter(
-            child: MenuItemButton(
-              key: const Key('menu-downloads'),
-              leadingIcon: const AppIcon(AppIcons.download),
-              onPressed: () => onSection(LandingSection.downloads),
-              child: Text(l.downloads),
-            ),
-          ),
-          MenuEnter(
-            child: MenuItemButton(
-              key: const Key('menu-about'),
-              leadingIcon: const AppIcon(AppIcons.info),
-              onPressed: () =>
-                  unawaited(onOpenExternal(AppSettings.asodyaAboutUrl)),
-              child: Text(l.about),
-            ),
-          ),
-          MenuEnter(
-            child: MenuItemButton(
-              key: const Key('menu-contact'),
-              leadingIcon: const AppIcon(AppIcons.support),
-              onPressed: () =>
-                  unawaited(onOpenExternal(AppSettings.asodyaSupportUrl)),
-              child: Text(l.contact),
-            ),
-          ),
-        ],
-        if (activePrefs != null) ...[
-          if (includeNavigation) const MenuEnter(child: MenuGroupDivider()),
-          MenuEnter(
-            child: ListenableBuilder(
-              listenable: activePrefs,
-              builder: (context, _) {
-                final isDark = Theme.of(context).brightness == Brightness.dark;
-                final currentLang = Localizations.localeOf(
-                  context,
-                ).languageCode;
-                return Padding(
-                  padding: const EdgeInsets.all(Space.s12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      AsodyaLanguageSelector.segmented(
-                        activeLanguageCode: currentLang,
-                        options: AsodyaLanguageOption.defaults,
-                        tooltip: l.language,
-                        sectionLabel: l.language,
-                        onSelected: (code) {
-                          final normalized = code.trim().toLowerCase();
-                          activePrefs.locale = normalized == 'pt'
-                              ? const Locale('pt', 'BR')
-                              : Locale(normalized);
-                        },
-                      ),
-                      const SizedBox(height: Space.s8),
-                      AsodyaThemeToggle.drawerRow(
-                        lightLabel: l.lightChoice,
-                        darkLabel: l.darkChoice,
-                        onPressed: () => activePrefs.theme = isDark
-                            ? ThemeMode.light
-                            : ThemeMode.dark,
-                      ),
-                    ],
+    void closeAnd(VoidCallback action) {
+      Navigator.of(context).pop();
+      action();
+    }
+
+    return Drawer(
+      key: const Key('landing-drawer'),
+      width: width,
+      backgroundColor: p.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              height: AsodyaSpacing.mobileHeaderHeight,
+              padding: const EdgeInsets.fromLTRB(Space.s16, 0, Space.s8, 0),
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: p.divider)),
+              ),
+              child: Row(
+                children: [
+                  const AsodyaLogo(
+                    AsodyaAppId.cortex,
+                    size: Space.s24,
+                    excludeFromSemantics: true,
                   ),
-                );
-              },
+                  const SizedBox(width: Space.s8),
+                  Expanded(
+                    child: Text(
+                      'Cortex',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyles.subtitle2.copyWith(color: p.text),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: IconButton(
+                      key: const Key('landing-drawer-close'),
+                      tooltip: l.close,
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const AppIcon(AppIcons.close),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
-      ],
-      builder: (context, controller, _) => IconButton(
-        key: const Key('section-menu'),
-        tooltip: l.menu,
-        icon: const AppIcon(AppIcons.menu),
-        onPressed: () =>
-            controller.isOpen ? controller.close() : controller.open(),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(Space.s12),
+                children: [
+                  ListTile(
+                    key: const Key('menu-overview'),
+                    leading: const AppIcon(AppIcons.overview),
+                    title: Text(l.overview),
+                    selected: widget.current.isOverviewFamily,
+                    onTap: () => closeAnd(
+                      () => widget.onSection(LandingSection.overview),
+                    ),
+                  ),
+                  ListTile(
+                    key: const Key('menu-downloads'),
+                    leading: const AppIcon(AppIcons.download),
+                    title: Text(l.downloads),
+                    selected: widget.current == LandingSection.downloads,
+                    onTap: () => closeAnd(
+                      () => widget.onSection(LandingSection.downloads),
+                    ),
+                  ),
+                  ListTile(
+                    key: const Key('menu-about'),
+                    leading: const AppIcon(AppIcons.info),
+                    title: Text(l.about),
+                    onTap: () => closeAnd(
+                      () => unawaited(_openExternal(AppSettings.asodyaAboutUrl)),
+                    ),
+                  ),
+                  ListTile(
+                    key: const Key('menu-contact'),
+                    leading: const AppIcon(AppIcons.support),
+                    title: Text(l.contact),
+                    onTap: () => closeAnd(
+                      () => unawaited(
+                        _openExternal(AppSettings.asodyaSupportUrl),
+                      ),
+                    ),
+                  ),
+                  const Divider(),
+                  if (widget.signedIn) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Space.s12,
+                        vertical: Space.s8,
+                      ),
+                      child: Row(
+                        children: [
+                          AccountAvatar(
+                            email: email,
+                            userUuidId: userUuidId,
+                          ),
+                          const SizedBox(width: Space.s12),
+                          Expanded(
+                            child: Text(
+                              email ?? l.account,
+                              key: const Key('landing-account-email'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyles.caption1.copyWith(
+                                color: p.muted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    ListTile(
+                      key: const Key('landing-profile'),
+                      leading: const AppIcon(AppIcons.profile),
+                      title: Text(l.profile),
+                      onTap: () => closeAnd(
+                        () => unawaited(
+                          _openExternal(AppSettings.asodyaProfileUrl),
+                        ),
+                      ),
+                    ),
+                    ListTile(
+                      key: const Key('landing-support'),
+                      leading: const AppIcon(AppIcons.support),
+                      title: Text(l.support),
+                      onTap: () => closeAnd(
+                        () => unawaited(
+                          _openExternal(AppSettings.cortexSupportUrl),
+                        ),
+                      ),
+                    ),
+                    ListTile(
+                      key: const Key('landing-log-out'),
+                      leading: AppIcon(
+                        AppIcons.logOut,
+                        color: p.dangerForeground,
+                      ),
+                      title: Text(
+                        l.logOut,
+                        style: TextStyle(color: p.dangerForeground),
+                      ),
+                      onTap: () => closeAnd(widget.onLogOut),
+                    ),
+                  ] else
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: Space.s4),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: AppButton.primary(
+                          key: const Key('drawer-log-in'),
+                          label: l.logIn,
+                          size: ButtonSize.medium,
+                          onPressed: () => closeAnd(widget.onSignIn),
+                        ),
+                      ),
+                    ),
+                  if (prefs != null) ...[
+                    const Divider(),
+                    ListenableBuilder(
+                      listenable: prefs,
+                      builder: (context, _) {
+                        final isDark =
+                            Theme.of(context).brightness == Brightness.dark;
+                        final currentLang = Localizations.localeOf(
+                          context,
+                        ).languageCode;
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: Space.s4,
+                            vertical: Space.s8,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              AsodyaLanguageSelector.segmented(
+                                activeLanguageCode: currentLang,
+                                options: AsodyaLanguageOption.defaults,
+                                tooltip: l.language,
+                                sectionLabel: l.language,
+                                onSelected: (code) {
+                                  final normalized = code.trim().toLowerCase();
+                                  prefs.locale = normalized == 'pt'
+                                      ? const Locale('pt', 'BR')
+                                      : Locale(normalized);
+                                },
+                              ),
+                              const SizedBox(height: Space.s8),
+                              AsodyaThemeToggle.drawerRow(
+                                lightLabel: l.lightChoice,
+                                darkLabel: l.darkChoice,
+                                onPressed: () => prefs.theme = isDark
+                                    ? ThemeMode.light
+                                    : ThemeMode.dark,
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.s16,
+                vertical: Space.s12,
+              ),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: p.divider)),
+              ),
+              child: AsodyaVersionLabel(
+                key: const Key('landing-drawer-version'),
+                version: AppSettings.appVersion,
+                deployedAt: AppSettings.deployedAt,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

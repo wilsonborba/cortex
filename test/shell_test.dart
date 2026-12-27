@@ -20,6 +20,9 @@ void main() {
   testWidgets(
     'the public landing shows locked Cortex logo, clean title, login, and Rule 29 version stamp',
     (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(
         CortexApp(
           initialLocation: '/v1/home',

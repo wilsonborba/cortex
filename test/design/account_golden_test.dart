@@ -35,7 +35,7 @@ void main() {
               prefs.theme = mode;
               prefs.locale = locale;
               await tester.pumpAndSettle();
-              if (width < 600) {
+              if (width < 1024) {
                 await tester.tap(find.byKey(const Key('drawer-button')));
                 await tester.pumpAndSettle();
               }

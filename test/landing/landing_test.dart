@@ -380,7 +380,10 @@ void main() {
       );
       final (_, auth) = await pump(tester, '/v1/home');
       final header = find.byKey(const Key('landing-header'));
-      expect(tester.getSize(header).height, AsodyaSpacing.topBarHeight);
+      expect(
+        tester.getSize(header).height,
+        AsodyaSpacing.publicDesktopTopBarHeight,
+      );
       expect(find.byKey(const Key('brand-home-link')), findsOneWidget);
       expect(
         find.descendant(
@@ -428,22 +431,42 @@ void main() {
   );
 
   testWidgets(
-    'medium and compact collapse canonical links and preferences into section menu',
+    'medium and compact collapse canonical links and preferences into right endDrawer',
     (tester) async {
       await pump(tester, '/v1/home', size: const Size(800, 900));
       expect(find.byKey(const Key('link-overview')), findsNothing);
       expect(find.byKey(const Key('section-menu')), findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(const Key('landing-header'))).height,
+        AsodyaSpacing.mobileHeaderHeight,
+      );
+      expect(find.byKey(const Key('landing-account')), findsNothing);
+      expect(find.text('Log in'), findsNothing);
       expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(const Key('section-menu')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSize(find.byKey(const Key('landing-drawer'))).width,
+        AsodyaSpacing.tabletDrawerWidth,
+      );
+      expect(tester.takeException(), isNull);
+
       final (router, _) = await pump(
         tester,
         '/v1/home',
         size: const Size(390, 800),
       );
       expect(find.byKey(const Key('link-overview')), findsNothing);
-      expect(find.text('Log in'), findsWidgets);
+      expect(find.text('Log in'), findsNothing);
       expect(find.byKey(AsodyaThemeToggle.buttonKey), findsNothing);
       await tester.tap(find.byKey(const Key('section-menu')));
       await tester.pumpAndSettle();
+      expect(
+        tester.getSize(find.byKey(const Key('landing-drawer'))).width,
+        AsodyaSpacing.mobileDrawerWidth,
+      );
+      expect(find.byKey(const Key('drawer-log-in')), findsOneWidget);
+      expect(find.byKey(const Key('landing-drawer-version')), findsOneWidget);
       expect(find.byKey(AsodyaLanguageSelector.segmentedBarKey), findsOneWidget);
       expect(find.byKey(AsodyaThemeToggle.drawerRowKey), findsOneWidget);
       await tester.tap(find.byKey(const Key('menu-overview')));
@@ -497,7 +520,7 @@ void main() {
       expect(auth.returns, isEmpty);
     });
 
-    testWidgets('compact: avatar instead of Log in on every public page', (
+    testWidgets('compact: top bar keeps strictly 2 elements and drawer holds account/logout', (
       tester,
     ) async {
       for (final page in [
@@ -512,11 +535,20 @@ void main() {
         expect(find.text('Log in'), findsNothing, reason: page);
         expect(
           find.byKey(const Key('landing-account')),
+          findsNothing,
+          reason: page,
+        );
+        expect(
+          find.byKey(const Key('section-menu')),
           findsOneWidget,
           reason: page,
         );
         expect(tester.takeException(), isNull, reason: page);
       }
+      await tester.tap(find.byKey(const Key('section-menu')));
+      await tester.pumpAndSettle();
+      expect(find.text('ana@example.com'), findsOneWidget);
+      expect(find.byKey(const Key('landing-log-out')), findsOneWidget);
     });
 
     testWidgets('the final card opens the chats', (tester) async {
@@ -803,17 +835,20 @@ void main() {
         expect(tester.takeException(), isNull, reason: '$locale $width');
         expect(
           tester.getSize(find.byKey(const Key('landing-header'))).height,
-          AsodyaSpacing.topBarHeight,
+          width >= AsodyaSpacing.desktopMinWidth
+              ? AsodyaSpacing.publicDesktopTopBarHeight
+              : AsodyaSpacing.mobileHeaderHeight,
         );
         final l = await AppLocalizations.delegate.load(locale);
-        expect(find.text(l.logIn), findsOneWidget);
         if (width > 1000) {
+          expect(find.text(l.logIn), findsOneWidget);
           final target = find.byKey(const Key('link-downloads'));
           await tester.ensureVisible(target);
           await tester.tap(target);
           await tester.pumpAndSettle();
           expect(selected, isTrue);
         } else {
+          expect(find.text(l.logIn), findsNothing);
           expect(find.byKey(const Key('section-menu')), findsOneWidget);
         }
       }
@@ -916,4 +951,53 @@ void main() {
     expect(credits, contains('Adobe Spectrum 2'));
     expect(credits, contains('asodya_ui'));
   });
+
+  for (final size in const [
+    Size(390, 844),
+    Size(768, 1024),
+    Size(1440, 900),
+  ]) {
+    testWidgets(
+      'AS3.CHROME.MATRIX.01 public chrome at ${size.width.toInt()}x${size.height.toInt()} preserves VR hero',
+      (tester) async {
+        await pump(tester, '/v1/home', size: size);
+        final header = find.byKey(const Key('landing-header'));
+        final bool isDesktop = AsodyaSpacing.isDesktop(size.width);
+        expect(
+          tester.getSize(header).height,
+          isDesktop
+              ? AsodyaSpacing.publicDesktopTopBarHeight
+              : AsodyaSpacing.mobileHeaderHeight,
+        );
+        final heroAvatars = tester
+            .widgetList<AsodyaFloatingAvatar>(find.byType(AsodyaFloatingAvatar))
+            .toList();
+        expect(heroAvatars, hasLength(2));
+        expect(heroAvatars[0].castMember, AsodyaCastMember.teenager);
+        expect(heroAvatars[1].castMember, AsodyaCastMember.robotDog);
+        if (isDesktop) {
+          expect(find.byKey(const Key('section-menu')), findsNothing);
+          expect(find.byKey(AsodyaLanguageSelector.buttonKey), findsOneWidget);
+          expect(find.byKey(AsodyaThemeToggle.buttonKey), findsOneWidget);
+        } else {
+          expect(find.byKey(const Key('section-menu')), findsOneWidget);
+          expect(find.byKey(AsodyaLanguageSelector.buttonKey), findsNothing);
+          expect(find.byKey(AsodyaThemeToggle.buttonKey), findsNothing);
+          expect(find.text('Log in'), findsNothing);
+          await tester.tap(find.byKey(const Key('section-menu')));
+          await tester.pumpAndSettle();
+          final drawerRect = tester.getRect(
+            find.byKey(const Key('landing-drawer')),
+          );
+          expect(drawerRect.width, AsodyaSpacing.drawerWidthFor(size.width));
+          expect(drawerRect.right, closeTo(size.width, 0.5));
+          expect(
+            find.byKey(const Key('landing-drawer-close')),
+            findsOneWidget,
+          );
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 }
