@@ -45,7 +45,18 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('hero-image')), findsOneWidget);
-        expect(find.byType(AsodyaFloatingAvatar), findsOneWidget);
+        final heroAvatars = tester
+            .widgetList<AsodyaFloatingAvatar>(find.byType(AsodyaFloatingAvatar))
+            .toList();
+        expect(heroAvatars, hasLength(2));
+        expect(heroAvatars[0].castMember, AsodyaCastMember.teenager);
+        expect(heroAvatars[0].pose, AsodyaCastPose.thinking);
+        expect(heroAvatars[1].castMember, AsodyaCastMember.robotDog);
+        expect(heroAvatars[1].pose, AsodyaCastPose.searching);
+        expect(
+          heroAvatars.where((w) => w.castMember == AsodyaCastMember.woman),
+          isEmpty,
+        );
         expect(find.byKey(const Key('landing-demo')), findsOneWidget);
         expect(find.byKey(const Key('landing-final-action')), findsOneWidget);
         final scroll = tester.state<ScrollableState>(

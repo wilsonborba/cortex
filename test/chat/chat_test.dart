@@ -1,3 +1,4 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:cortex/presentation/frontend/theme/app_icons.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -1927,4 +1928,22 @@ void main() {
       await tester.runAsync(() async {});
     },
   );
+
+  testWidgets('empty chat greeting renders futuristic robot cast on wide screen', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final (chat, _) = await pump(tester, session: null);
+    addTearDown(chat.dispose);
+
+    final avatar = tester.widget<AsodyaFloatingAvatar>(
+      find.byType(AsodyaFloatingAvatar),
+    );
+    expect(avatar.castMember, AsodyaCastMember.robot);
+    expect(avatar.pose, AsodyaCastPose.welcome);
+    expect(tester.takeException(), isNull);
+  });
 }
