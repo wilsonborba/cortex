@@ -1,0 +1,109 @@
+name: Apple release IPA
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Optional GitHub release tag (defaults to pubspec version tag)
+        required: false
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: cortex-apple-release-ipa-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  ios-ipa:
+    runs-on: macos-15-intel
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install exact project Flutter SDK
+        run: |
+          git clone --depth 1 --branch 3.41.4 https://github.com/flutter/flutter.git .cache/flutter
+          echo "$GITHUB_WORKSPACE/.cache/flutter/bin" >> "$GITHUB_PATH"
+      - name: Fetch release metadata and dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PYMETA' >> "$GITHUB_ENV"
+          import json, os, re, urllib.request
+          from pathlib import Path
+          url = f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+          req = urllib.request.Request(
+              url,
+              headers={
+                  'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                  'Accept': 'application/vnd.github+json',
+              },
+          )
+          print('CORTEX_DEPLOYED_AT=' + json.load(urllib.request.urlopen(req, timeout=30))['created_at'])
+          version = re.search(r'^version:\s*([^+\s]+)\+', Path('pubspec.yaml').read_text(), re.MULTILINE).group(1)
+          print('CORTEX_VERSION=' + version)
+          PYMETA
+          flutter --version
+          flutter pub get
+      - name: Generate native version document
+        run: python3 scripts/release_metadata.py --native
+      - name: Build unsigned iOS Runner bundle
+        run: flutter build ios --release --no-codesign --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
+      - name: Build macOS release bundle
+        run: |
+          flutter build macos --release --dart-define=BUILD_VERSION="$(scripts/build_version.sh)"
+          python3 scripts/package_apple_app.py --app build/macos/Build/Products/Release/Cortex.app --arch x86_64 --qa --output "$RUNNER_TEMP/cortex-apple-release"
+      - name: Package unsigned IPA and merge SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          DIST_DIR="$RUNNER_TEMP/cortex-apple-release"
+          mkdir -p "$DIST_DIR"
+          STAGE="$RUNNER_TEMP/ipa-stage"
+          rm -rf "$STAGE"
+          mkdir -p "$STAGE/Payload"
+          cp -R build/ios/iphoneos/Runner.app "$STAGE/Payload/Runner.app"
+          IPA_NAME="cortex-${CORTEX_VERSION}-ios-manual.ipa"
+          (cd "$STAGE" && zip -r -y "$DIST_DIR/$IPA_NAME" Payload)
+          MAC_DEV_NAME="cortex-${CORTEX_VERSION}-macos-universal-development.zip"
+          (cd build/macos/Build/Products/Release && ditto -c -k --sequesterRsrc --keepParent Cortex.app "$DIST_DIR/$MAC_DEV_NAME")
+          TAG="${{ github.event.inputs.release_tag }}"
+          if [ -z "$TAG" ]; then
+            if [ "${{ github.ref_type }}" = "tag" ]; then
+              TAG="${{ github.ref_name }}"
+            else
+              TAG="v${CORTEX_VERSION}"
+            fi
+          fi
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          cd "$DIST_DIR"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release download "$TAG" -p SHA256SUMS || true
+          fi
+          if [ -f SHA256SUMS ]; then
+            grep -v -E "  (${IPA_NAME}|${MAC_DEV_NAME})$" SHA256SUMS > SHA256SUMS.tmp || true
+            mv SHA256SUMS.tmp SHA256SUMS
+          else
+            : > SHA256SUMS
+          fi
+          shasum -a 256 "$IPA_NAME" "$MAC_DEV_NAME" >> SHA256SUMS
+          cat SHA256SUMS
+      - name: Upload iOS IPA and SHA256SUMS to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          DIST_DIR="$RUNNER_TEMP/cortex-apple-release"
+          IPA_PATH="$DIST_DIR/cortex-${CORTEX_VERSION}-ios-manual.ipa"
+          MAC_PATH="$DIST_DIR/cortex-${CORTEX_VERSION}-macos-universal-development.zip"
+          SUMS_PATH="$DIST_DIR/SHA256SUMS"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$IPA_PATH" "$MAC_PATH" "$SUMS_PATH" --clobber
+          else
+            gh release create "$RELEASE_TAG" "$IPA_PATH" "$MAC_PATH" "$SUMS_PATH" --target "$GITHUB_SHA" --title "Cortex $RELEASE_TAG" --notes "Cortex $RELEASE_TAG Apple release artifacts."
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cortex-ios-ipa-${{ github.sha }}
+          path: ${{ runner.temp }}/cortex-apple-release/
+          retention-days: 7
