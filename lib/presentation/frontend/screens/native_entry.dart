@@ -323,7 +323,7 @@ class _NativeEntryPageState extends State<NativeEntryPage>
         if (_onboardingStep == 0) ...[
           const Center(
             child: AsodyaFloatingAvatar(
-              castMember: AsodyaCastMember.woman,
+              castMember: AsodyaCastMember.robot,
               pose: AsodyaCastPose.welcome,
               height: 176,
             ),
