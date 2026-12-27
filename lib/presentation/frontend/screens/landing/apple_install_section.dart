@@ -31,7 +31,7 @@ class _AppleInstallSectionState extends State<AppleInstallSection> {
   Future<void> _download(String platform) => _manualOpen(
     Uri.parse(
       platform == 'macos'
-          ? 'https://api.asodya.com/apps/cortex/v1/downloads/macos/development.zip'
+          ? 'https://api.asodya.com/apps/cortex/v1/downloads/macos/installer.dmg'
           : 'https://api.asodya.com/apps/cortex/v1/downloads/ios/manual.ipa',
     ),
   );

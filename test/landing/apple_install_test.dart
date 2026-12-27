@@ -211,7 +211,7 @@ void main() {
               await tester.pumpAndSettle();
             }
             expect(opened.map((uri) => uri.toString()), [
-              'https://api.asodya.com/apps/cortex/v1/downloads/macos/development.zip',
+              'https://api.asodya.com/apps/cortex/v1/downloads/macos/installer.dmg',
               'https://api.asodya.com/apps/cortex/v1/downloads/ios/manual.ipa',
               'https://api.asodya.com/apps/cortex/v1/downloads/ios/manual.ipa',
             ]);
@@ -224,7 +224,7 @@ void main() {
             expect(opened.length, 4);
             expect(
               opened.last.toString(),
-              'https://api.asodya.com/apps/cortex/v1/downloads/macos/development.zip',
+              'https://api.asodya.com/apps/cortex/v1/downloads/macos/installer.dmg',
             );
             expect(find.byKey(const Key('apple-option-macos')), findsOneWidget);
             expect(
