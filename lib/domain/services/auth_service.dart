@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/settings.dart';
 import '../../core/utils/csrf.dart';
@@ -14,8 +15,9 @@ class AuthService {
   /// (28.2); the SSO itself always returns to /sync.
   Future<void> signIn({String? returnPath}) async {
     if (returnPath != null) saveReturnPath(returnPath);
+    final origin = kIsWeb ? Uri.base.origin : 'https://cortex.asodya.com';
     await launchUrl(
-      adapter.buildSsoRedirectUri(returnOrigin: Uri.base.origin),
+      adapter.buildSsoRedirectUri(returnOrigin: origin),
       webOnlyWindowName: '_self',
     );
   }

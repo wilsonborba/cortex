@@ -82,7 +82,7 @@ class AuthApiAdapter {
     final fernet = encrypt.Fernet(key);
     final encrypter = encrypt.Encrypter(fernet);
     final payload = jsonEncode(appContext);
-    return encrypter.encrypt(payload).base64;
+    return base64Url.encode(encrypter.encrypt(payload).bytes);
   }
 
   /// Reads signed-in account email and account UUID for shared avatar loading.
