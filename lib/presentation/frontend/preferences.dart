@@ -1,26 +1,65 @@
+import 'dart:async';
+
+import '../../dal/local/native_session_store.dart';
 import '../../dal/local/ui_preferences.dart';
 import 'package:flutter/material.dart';
 
 /// Language and theme switches of the header (24.A.7).
 class Preferences extends ChangeNotifier {
-  Preferences({UiPreferenceStore? store})
-    : _store = store ?? const UiPreferenceStore() {
-    final theme = _read('cortex.ui.theme');
-    _theme = switch (theme) {
-      'light' => ThemeMode.light,
-      'dark' => ThemeMode.dark,
-      _ => ThemeMode.system,
-    };
-    _locale = switch (_read('cortex.ui.locale')) {
-      'en' => const Locale('en'),
-      'pt_BR' => const Locale('pt', 'BR'),
-      'th' => const Locale('th'),
-      _ => null,
-    };
-    _collapsed = _read('cortex.ui.sidebarCollapsed') == 'true';
-    _inspectionSeen = _read('cortex.ui.inspectionSeen') == 'true';
+  Preferences({UiPreferenceStore? store, NativeSessionStore? nativeStore})
+    : _store = store ?? const UiPreferenceStore(),
+      _nativeStore = nativeStore {
+    _applyValues(
+      theme: _read('cortex.ui.theme'),
+      locale: _read('cortex.ui.locale'),
+      collapsed: _read('cortex.ui.sidebarCollapsed'),
+      inspectionSeen: _read('cortex.ui.inspectionSeen'),
+    );
   }
   final UiPreferenceStore _store;
+  final NativeSessionStore? _nativeStore;
+
+  void _applyValues({
+    String? theme,
+    String? locale,
+    String? collapsed,
+    String? inspectionSeen,
+  }) {
+    if (theme != null) {
+      _theme = switch (theme) {
+        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.system,
+      };
+    }
+    if (locale != null) {
+      _locale = switch (locale) {
+        'en' => const Locale('en'),
+        'pt_BR' => const Locale('pt', 'BR'),
+        'th' => const Locale('th'),
+        _ => null,
+      };
+    }
+    if (collapsed != null) _collapsed = collapsed == 'true';
+    if (inspectionSeen != null) _inspectionSeen = inspectionSeen == 'true';
+  }
+
+  Future<void> loadNative() async {
+    final store = _nativeStore;
+    if (store == null) return;
+    final theme = await store.readUiPreference('cortex.ui.theme');
+    final locale = await store.readUiPreference('cortex.ui.locale');
+    final collapsed = await store.readUiPreference('cortex.ui.sidebarCollapsed');
+    final seen = await store.readUiPreference('cortex.ui.inspectionSeen');
+    _applyValues(
+      theme: theme,
+      locale: locale,
+      collapsed: collapsed,
+      inspectionSeen: seen,
+    );
+    notifyListeners();
+  }
+
   String? _read(String key) {
     try {
       return _store.read(key);
@@ -33,6 +72,10 @@ class Preferences extends ChangeNotifier {
     try {
       _store.write(key, value);
     } catch (_) {}
+    final store = _nativeStore;
+    if (store != null) {
+      unawaited(store.writeUiPreference(key, value));
+    }
   }
 
   bool _collapsed = false;

@@ -14,6 +14,7 @@ class NativeSessionStore {
   static const _sidKey = 'cortex.native.sid';
   static const _csrfKey = 'cortex.native.csrf';
   static const _pendingKey = 'cortex.native.pending_handoff';
+  static const _lastRouteKey = 'cortex.native.last_route';
   static const _legalConsentKey = 'domain.legal::anon_record';
   static const _legalAckKey = 'domain.legal::anon_acknowledged';
   static const _platform = MethodChannel('com.asodya.cortex/native');
@@ -139,6 +140,41 @@ class NativeSessionStore {
   Future<String?> readPendingHandoff() => _read(_pendingKey);
   Future<void> writePendingHandoff(String value) => _write(_pendingKey, value);
   Future<void> clearPendingHandoff() => _delete(_pendingKey);
+
+  Future<String?> readLastNativeRoute() async {
+    try {
+      final val = await _read(_lastRouteKey);
+      return (val != null && val.trim().isNotEmpty) ? val.trim() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> writeLastNativeRoute(String route) async {
+    try {
+      await _write(_lastRouteKey, route.trim());
+    } catch (_) {}
+  }
+
+  Future<void> clearLastNativeRoute() async {
+    try {
+      await _delete(_lastRouteKey);
+    } catch (_) {}
+  }
+
+  Future<String?> readUiPreference(String key) async {
+    try {
+      return await _read('cortex.pref.$key');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> writeUiPreference(String key, String value) async {
+    try {
+      await _write('cortex.pref.$key', value);
+    } catch (_) {}
+  }
 
   Future<bool> readLegalAcknowledged() async =>
       await _read(_legalAckKey) == 'true';
