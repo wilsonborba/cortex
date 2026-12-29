@@ -80,6 +80,7 @@ GoRouter buildRouter({
   LegalApiAdapter? legalApi,
   LegalConsentStore? legalConsentStore,
   bool enableLegalAcceptance = false,
+  Future<void> Function()? onSignedOut,
 }) {
   final panel = details ?? DetailsController();
   final useNativeEntry = isNativeApp ?? isNativeAppPlatform;
@@ -151,6 +152,9 @@ GoRouter buildRouter({
 
   session.addListener(syncUserEvents);
   Future<void> signOut() async {
+    if (onSignedOut != null) {
+      await onSignedOut();
+    }
     await auth.signOut();
     await session.refresh();
   }
